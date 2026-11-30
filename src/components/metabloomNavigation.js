@@ -251,7 +251,7 @@ const createMetabloomNavigationStreamBridge = (baseDecoder, { allowNavigation = 
     },
   };
   // Other bridges expose decoder state (such as a visual offer) through getters.
-  for (const key of ['offer', 'calendarProposal', 'calendarReceipt']) {
+  for (const key of ['offer', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems']) {
     Object.defineProperty(bridge, key, { enumerable: true, get: () => baseDecoder[key] });
   }
   return bridge;

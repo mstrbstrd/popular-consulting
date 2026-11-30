@@ -188,7 +188,7 @@ export function createMetabloomTraceStreamBridge(baseDecoder, { allowTrace = fal
       return baseDecoder.finish();
     },
   };
-  for (const key of ['offer', 'calendarProposal', 'calendarReceipt', 'navigation']) {
+  for (const key of ['offer', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'navigation']) {
     Object.defineProperty(bridge, key, { enumerable: true, get: () => baseDecoder[key] });
   }
   return bridge;

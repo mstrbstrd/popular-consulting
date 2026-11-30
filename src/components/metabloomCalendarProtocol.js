@@ -478,6 +478,160 @@ function findCalendarFreeSlots(events, {
   return slots;
 }
 
+// ---------------------------------------------------------------------------
+// Zoned wall-clock time. Models say what the user said ("5:40 PM on Dec 4"),
+// never UTC offsets: offset arithmetic across DST is where they go wrong. The
+// server owns the conversion, so a December time in America/Vancouver always
+// resolves to -08:00 and a July time to -07:00.
+// ---------------------------------------------------------------------------
+
+const LOCAL_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+const OFFSET_DATE_TIME_PATTERN = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?)(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
+const zonedPartsFormatters = new Map();
+
+function zonedPartsFormatter(timeZone) {
+  let formatter = zonedPartsFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    if (zonedPartsFormatters.size > 64) zonedPartsFormatters.clear();
+    zonedPartsFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+function zonedParts(ms, timeZone) {
+  const parts = {};
+  for (const part of zonedPartsFormatter(timeZone).formatToParts(new Date(ms))) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value);
+  }
+  return parts;
+}
+
+// Offset of timeZone from UTC at the instant ms, in minutes (east positive).
+function zoneOffsetMinutes(ms, timeZone) {
+  const p = zonedParts(ms, timeZone);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
+}
+
+function formatOffset(minutes) {
+  const sign = minutes < 0 ? '-' : '+';
+  const abs = Math.abs(minutes);
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+const pad2 = n => String(n).padStart(2, '0');
+
+// Wall-clock string for an instant in a zone: YYYY-MM-DDTHH:mm.
+function formatZonedLocalDateTime(ms, timeZone) {
+  const p = zonedParts(ms, timeZone);
+  return `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour)}:${pad2(p.minute)}`;
+}
+
+// Resolves a local wall-clock time in an IANA zone to canonical ISO-8601 with
+// the zone's real offset on that date. Returns { ok, value, ms } or
+// { ok: false, hint } with a fixed explanation the model can act on.
+function resolveZonedDateTime(value, timeZone) {
+  if (!isValidTimeZone(timeZone)) {
+    return { ok: false, hint: 'timeZone must be a valid IANA zone such as America/Vancouver.' };
+  }
+  if (typeof value !== 'string') return { ok: false, hint: 'Times must be strings in YYYY-MM-DDTHH:mm form.' };
+  let wall = value;
+  let suppliedOffset = null;
+  const offsetMatch = OFFSET_DATE_TIME_PATTERN.exec(value);
+  if (offsetMatch) {
+    wall = offsetMatch[1];
+    suppliedOffset = offsetMatch[2] === 'Z' ? '+00:00' : offsetMatch[2];
+  }
+  const match = LOCAL_DATE_TIME_PATTERN.exec(wall);
+  if (!match) {
+    return { ok: false, hint: 'Timed events need local wall-clock times as YYYY-MM-DDTHH:mm (for example 2026-12-04T17:40), with no offset or Z.' };
+  }
+  const [year, month, day, hour, minute, second = 0] = match.slice(1).map(part => Number(part || 0));
+  if (!isIsoDate(wall.slice(0, 10)) || hour > 23 || minute > 59 || second > 59) {
+    return { ok: false, hint: 'That date or time does not exist on the calendar.' };
+  }
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second);
+  // Two passes settle the offset on either side of a DST transition; when a
+  // wall time occurs twice (fall back) the earlier instant wins.
+  const firstOffset = zoneOffsetMinutes(guess, timeZone);
+  let ms = guess - firstOffset * 60000;
+  const secondOffset = zoneOffsetMinutes(ms, timeZone);
+  if (secondOffset !== firstOffset) ms = guess - secondOffset * 60000;
+  const earlier = guess - Math.max(firstOffset, secondOffset) * 60000;
+  if (formatZonedLocalDateTime(earlier, timeZone) === `${wall.slice(0, 10)}T${pad2(hour)}:${pad2(minute)}`) ms = earlier;
+  if (formatZonedLocalDateTime(ms, timeZone) !== `${wall.slice(0, 10)}T${pad2(hour)}:${pad2(minute)}`) {
+    return { ok: false, hint: `That local time is skipped by a daylight-saving change in ${timeZone}. Ask the user for another time.` };
+  }
+  const offset = formatOffset(zoneOffsetMinutes(ms, timeZone));
+  if (suppliedOffset !== null && suppliedOffset !== offset) {
+    return {
+      ok: false,
+      hint: `The offset ${suppliedOffset} is wrong for ${timeZone} on ${wall.slice(0, 10)} (it is ${offset}). Send the user's local wall-clock time as YYYY-MM-DDTHH:mm with no offset; the server applies the zone.`,
+    };
+  }
+  const iso = `${wall.slice(0, 10)}T${pad2(hour)}:${pad2(minute)}:${pad2(second)}${offset}`;
+  return { ok: true, value: iso, ms };
+}
+
+// Inclusive start of a local calendar day, as canonical ISO with offset.
+function resolveZonedDayStart(date, timeZone) {
+  if (!isIsoDate(date)) return { ok: false, hint: 'Dates must be YYYY-MM-DD.' };
+  const exact = resolveZonedDateTime(`${date}T00:00`, timeZone);
+  if (exact.ok) return exact;
+  // A midnight skipped by DST (rare zones): the day starts at 01:00.
+  return resolveZonedDateTime(`${date}T01:00`, timeZone);
+}
+
+function shiftIsoDateBy(date, days) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+// Range bound for reads: a date, a local wall-clock time, or a full ISO
+// timestamp. A date used as an end bound covers that whole day.
+function resolveCalendarRangeBound(value, timeZone, { end = false } = {}) {
+  if (isIsoDate(value)) return resolveZonedDayStart(end ? shiftIsoDateBy(value, 1) : value, timeZone);
+  if (isIsoDateTime(value)) return { ok: true, value, ms: Date.parse(value) };
+  return resolveZonedDateTime(value, timeZone);
+}
+
+// Human-readable schedule for model-facing tool output, so the model can
+// check what was saved against what the user asked for.
+function describeCalendarEventTime(event) {
+  if (!event || typeof event !== 'object') return '';
+  if (event.allDay) {
+    return event.end && event.end !== event.start ? `${event.start} to ${event.end} (all day)` : `${event.start} (all day)`;
+  }
+  const startMs = Date.parse(event.start);
+  const endMs = Date.parse(event.end);
+  const timeZone = isValidTimeZone(event.timeZone) ? event.timeZone : 'UTC';
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return '';
+  try {
+    const day = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+    // Numeric offset, not an abbreviation: abbreviations are ambiguous and go
+    // stale when a region changes its rules (B.C. stays on UTC-07:00 from 2026).
+    const zone = `UTC${formatOffset(zoneOffsetMinutes(startMs, timeZone))}`;
+    const startDay = day.format(new Date(startMs));
+    const endDay = day.format(new Date(endMs));
+    return startDay === endDay
+      ? `${startDay}, ${time.format(new Date(startMs))} – ${time.format(new Date(endMs))} ${zone} (${timeZone})`
+      : `${startDay}, ${time.format(new Date(startMs))} – ${endDay}, ${time.format(new Date(endMs))} ${zone} (${timeZone})`;
+  } catch {
+    return '';
+  }
+}
+
 function escapeIcsText(value) {
   return sanitizeUntrustedCalendarText(value, 2000)
     .replace(/\\/g, '\\\\')
@@ -557,4 +711,10 @@ module.exports = {
   canonicalCalendarPayload,
   findCalendarFreeSlots,
   exportCalendarEventsToIcs,
+  zoneOffsetMinutes,
+  formatZonedLocalDateTime,
+  resolveZonedDateTime,
+  resolveZonedDayStart,
+  resolveCalendarRangeBound,
+  describeCalendarEventTime,
 };

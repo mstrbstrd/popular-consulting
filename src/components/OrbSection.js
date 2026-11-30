@@ -393,7 +393,19 @@ const cloneActionChain = (actionChain = []) =>
     talking,
   }));
 
-const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, gmailProposal, gmailReceipt }) => {
+// Further calendar cards from one turn (for example a return flight).
+const parseCalendarMoreItems = (items, requestId) => {
+  if (!Array.isArray(items) || !items.length || items.length > 3) return null;
+  const parsed = items.map(item => {
+    const proposal = item?.proposal ? parseCalendarProposal(item.proposal, requestId) : null;
+    const receipt = item?.receipt ? parseCalendarReceipt(item.receipt) : null;
+    if ((item?.proposal && !proposal) || (item?.receipt && !receipt) || (!proposal && !receipt)) return null;
+    return { proposal, receipt };
+  });
+  return parsed.every(Boolean) ? parsed : null;
+};
+
+const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, calendarMoreItems, gmailProposal, gmailReceipt }) => {
   const researchReport = role === "assistant" ? parseMetabloomResearchReport(researchDetails) : null;
   const researchSources = researchReport ? parseMetabloomResearchAnswerSources(sources, { report: researchReport })
     : parseMetabloomResearchSources(sources);
@@ -403,6 +415,7 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
   const baseline = artifact ? parseMetabloomSavedWorkBaseline(savedWorkBaseline, artifact) : null;
   const calProposal = role === 'assistant' && calendarProposal ? parseCalendarProposal(calendarProposal) : null;
   const calReceipt = role === 'assistant' && calendarReceipt ? parseCalendarReceipt(calendarReceipt) : null;
+  const calMore = role === 'assistant' && calendarMoreItems ? parseCalendarMoreItems(calendarMoreItems) : null;
   const mailProposal = role === 'assistant' && gmailProposal ? parseGmailProposal(gmailProposal) : null;
   const mailReceipt = role === 'assistant' && gmailReceipt ? parseGmailReceipt(gmailReceipt) : null;
   return {
@@ -418,6 +431,7 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
     ...(baseline ? { savedWorkBaseline: baseline } : {}),
     ...(calProposal ? { calendarProposal: calProposal } : {}),
     ...(calReceipt ? { calendarReceipt: calReceipt } : {}),
+    ...(calMore ? { calendarMoreItems: calMore } : {}),
     ...(mailProposal ? { gmailProposal: mailProposal } : {}),
     ...(mailReceipt ? { gmailReceipt: mailReceipt } : {}),
     ...(researchSources ? { sources: researchSources } : {}),
@@ -2032,8 +2046,12 @@ const OrbSection = ({
       const gmailActive = activeRequest.toolset
         && process.env.REACT_APP_METABLOOM_GMAIL_ENABLED !== '0'
         && process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED === '1';
+      // Calendar turns get the extended budget too (two flights, or read + fix);
+      // gmailActive already implies the calendar flag, so this only widens it.
+      const extendedToolBudget = gmailActive || (activeRequest.toolset
+        && process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED === '1');
       const agentLifecycle = createMetabloomAgentLifecycle({
-        maxCalls: gmailActive ? MAX_METABLOOM_GMAIL_AGENT_CALLS : MAX_METABLOOM_AGENT_CALLS,
+        maxCalls: extendedToolBudget ? MAX_METABLOOM_GMAIL_AGENT_CALLS : MAX_METABLOOM_AGENT_CALLS,
       });
       const onAgentEvent = event => {
         if (!current() || !activeRequest.toolset || activeRequest.answerStarted || session.snapshot().segments.length) return false;
@@ -2236,6 +2254,11 @@ const OrbSection = ({
         const valid = parseCalendarReceipt(receipt);
         if (valid && valid.requestId === requestId) activeRequest.calendarReceipt = valid;
       };
+      const onCalendarMoreItems = (items) => {
+        if (!current()) return;
+        const valid = parseCalendarMoreItems(items, requestId);
+        if (valid && valid.every(item => !item.receipt || item.receipt.requestId === requestId)) activeRequest.calendarMoreItems = valid;
+      };
       const onGmailProposal = (proposal) => {
         if (!current()) return;
         const valid = parseGmailProposal(proposal, requestId);
@@ -2269,7 +2292,7 @@ const OrbSection = ({
         ...(latency ? { latency } : {}),
         ...(activeRequest.toolset ? { orbContext: getOrbContext() } : {}),
         ...(capturedCalendarContext ? { calendarContext: capturedCalendarContext } : {}),
-        onCalendarProposal, onCalendarReceipt,
+        onCalendarProposal, onCalendarReceipt, onCalendarMoreItems,
         onGmailProposal, onGmailReceipt,
         onToolProgress: onAgentEvent, onAgentStatus: onAgentEvent,
         requestId, ...(threadSession?.id ? { conversationId: threadSession.id } : {}), message, history, ...(artifactContext ? { artifactContext } : {}), ...(researchContext ? { researchContext } : {}), allowMultiple, actionMode: activeRequest.actionMode, onToolActivity,
@@ -2365,12 +2388,14 @@ const OrbSection = ({
             || activeRequest.calendarProposal || null;
           const calReceipt = (payload?.calendarReceipt ? parseCalendarReceipt(payload.calendarReceipt) : null)
             || activeRequest.calendarReceipt || null;
+          const calMore = (payload?.calendarMoreItems ? parseCalendarMoreItems(payload.calendarMoreItems, requestId) : null)
+            || activeRequest.calendarMoreItems || null;
           const mailProposal = (payload?.gmailProposal ? parseGmailProposal(payload.gmailProposal, requestId) : null)
             || activeRequest.gmailProposal || null;
           const mailReceipt = (payload?.gmailReceipt ? parseGmailReceipt(payload.gmailReceipt) : null)
             || activeRequest.gmailReceipt || null;
-          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.gmailProposal || payload?.gmailReceipt)
-            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'gmailProposal', 'gmailReceipt'].includes(key)))
+          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.calendarMoreItems || payload?.gmailProposal || payload?.gmailReceipt)
+            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt'].includes(key)))
             : payload;
           const parsed = parseMetabloomChatEnvelope(answer, { allowMultiple });
           if (proposal) {
@@ -2388,11 +2413,12 @@ const OrbSection = ({
             finishReply(session, { version: '2.0.0', segments: [{ response: receipt.message }] });
           } else if (parsed.ok) {
             finishReply(session, answer);
-            if (calProposal || calReceipt || mailProposal || mailReceipt) {
+            if (calProposal || calReceipt || calMore || mailProposal || mailReceipt) {
               publishMessages(messagesRef.current.map(item => item.id === session.messageId ? {
                 ...item,
                 ...(calProposal ? { calendarProposal: calProposal } : {}),
                 ...(calReceipt ? { calendarReceipt: calReceipt } : {}),
+                ...(calMore ? { calendarMoreItems: calMore } : {}),
                 ...(mailProposal ? { gmailProposal: mailProposal } : {}),
                 ...(mailReceipt ? { gmailReceipt: mailReceipt } : {}),
               } : item));
@@ -2422,6 +2448,9 @@ const OrbSection = ({
                   view: focus.view || null,
                   eventId: calReceipt.eventId || focus.eventId || null,
                 });
+              } else if (calMore?.some(item => ['applied', 'duplicate'].includes(item.receipt?.status))) {
+                // The first card did not change data, but a later one did.
+                metabloomCalendarBridge.notifyRefresh?.({ date: null, view: null, eventId: null });
               }
             }
           } else receiveModelResponse(answer, { requestId, source: "model" });
@@ -3133,6 +3162,18 @@ const OrbSection = ({
                         }}
                       />
                     )}
+                    {message.role === "assistant" && (message.calendarMoreItems || []).map((item) => (
+                      <MetabloomCalendarCard
+                        key={item.receipt?.operationId || item.proposal?.operationId}
+                        proposal={item.proposal || null}
+                        receipt={item.receipt || null}
+                        disabled={pending || !isActive}
+                        onOpenCalendar={(focus) => {
+                          if (focus) metabloomCalendarBridge.notifyRefresh?.(focus);
+                          navigation?.navigate('/calendar');
+                        }}
+                      />
+                    ))}
                     {message.role === "assistant" && (message.gmailProposal || message.gmailReceipt) && (
                       <MetabloomGmailCard
                         proposal={message.gmailProposal || null}

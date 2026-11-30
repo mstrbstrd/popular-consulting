@@ -65,8 +65,21 @@ const parseMetabloomCalendarStreamEvent = (value, expectedRequestId) => {
     if (expectedRequestId !== undefined && receipt.requestId !== expectedRequestId) return null;
     return { type: 'calendar_receipt', receipt };
   }
+  // A further calendar card in the same turn (for example a return flight).
+  if (exactKeys(value, ['type', 'proposal', 'receipt']) && value.type === 'calendar_item') {
+    if (value.proposal === null && value.receipt === null) return null;
+    const proposal = value.proposal === null ? null : parseCalendarProposal(value.proposal, expectedRequestId);
+    const receipt = value.receipt === null ? null : parseCalendarReceipt(value.receipt);
+    if ((value.proposal !== null && !proposal) || (value.receipt !== null && !receipt)) return null;
+    if (receipt && expectedRequestId !== undefined && receipt.requestId !== expectedRequestId) return null;
+    return { type: 'calendar_item', item: { proposal, receipt } };
+  }
   return null;
 };
+
+// The first calendar card travels as calendar_proposal/calendar_receipt; up to
+// three more follow as calendar_item events.
+const MAX_METABLOOM_CALENDAR_MORE_ITEMS = 3;
 
 // Intercepts additive calendar_proposal / calendar_receipt NDJSON events after
 // text_complete and before done without altering existing stream ordering.
@@ -75,6 +88,7 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
   requestId,
   onCalendarProposal,
   onCalendarReceipt,
+  onCalendarMoreItems,
   maxRecordChars = MAX_CALENDAR_PROPOSAL_BYTES,
 } = {}) => {
   let buffer = '';
@@ -83,6 +97,7 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
   let sawDone = false;
   let calendarProposal = null;
   let calendarReceipt = null;
+  const calendarMoreItems = [];
 
   const processLine = (line, terminated) => {
     if (failed) return false;
@@ -93,14 +108,16 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
     if (trimmed.startsWith('{') && (
       trimmed.includes('"calendar_proposal"')
       || trimmed.includes('"calendar_receipt"')
+      || trimmed.includes('"calendar_item"')
       || trimmed.includes('"text_complete"')
       || trimmed.includes('"done"')
     )) {
       try { parsed = JSON.parse(trimmed); } catch { parsed = null; }
     }
 
-    if (parsed && (parsed.type === 'calendar_proposal' || parsed.type === 'calendar_receipt')) {
-      if (!allowCalendar || !sawTextComplete || sawDone || line.length > maxRecordChars) {
+    if (parsed && ['calendar_proposal', 'calendar_receipt', 'calendar_item'].includes(parsed.type)) {
+      if (!allowCalendar || !sawTextComplete || sawDone
+        || line.length > (parsed.type === 'calendar_item' ? maxRecordChars * 2 : maxRecordChars)) {
         failed = true;
         return false;
       }
@@ -109,7 +126,14 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
         failed = true;
         return false;
       }
-      if (event.type === 'calendar_proposal') {
+      if (event.type === 'calendar_item') {
+        // Extra cards only follow a first card, and are bounded.
+        if ((!calendarProposal && !calendarReceipt) || calendarMoreItems.length >= MAX_METABLOOM_CALENDAR_MORE_ITEMS) {
+          failed = true;
+          return false;
+        }
+        calendarMoreItems.push(event.item);
+      } else if (event.type === 'calendar_proposal') {
         if (calendarProposal) {
           failed = true;
           return false;
@@ -143,6 +167,9 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
     get calendarReceipt() {
       return calendarReceipt;
     },
+    get calendarMoreItems() {
+      return calendarMoreItems.length ? calendarMoreItems.map(item => ({ ...item })) : null;
+    },
     push(chunk) {
       if (failed) return false;
       if (typeof chunk !== 'string') {
@@ -175,6 +202,9 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
       if (calendarReceipt) {
         try { onCalendarReceipt?.(calendarReceipt); } catch { /* Callback cannot break validated reply. */ }
       }
+      if (calendarMoreItems.length) {
+        try { onCalendarMoreItems?.(calendarMoreItems.map(item => ({ ...item }))); } catch { /* Callback cannot break validated reply. */ }
+      }
       if (!calendarProposal && !calendarReceipt) return result;
       return {
         ...result,
@@ -182,6 +212,7 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
           ...result.value,
           ...(calendarProposal ? { calendarProposal } : {}),
           ...(calendarReceipt ? { calendarReceipt } : {}),
+          ...(calendarMoreItems.length ? { calendarMoreItems: calendarMoreItems.map(item => ({ ...item })) } : {}),
         },
       };
     },
@@ -276,6 +307,9 @@ const createMetabloomGmailStreamBridge = (baseDecoder, {
     },
     get calendarReceipt() {
       return baseDecoder.calendarReceipt;
+    },
+    get calendarMoreItems() {
+      return baseDecoder.calendarMoreItems;
     },
     get gmailProposal() {
       return gmailProposal;

@@ -41,7 +41,23 @@ To enable the Google Calendar provider in Vercel / server deployments:
 | Redacted observability | `logCalendarOperation` logs only `requestRef`, provider kind, operation name, status, duration, and `operationId` — never event text, attendees, or credentials. |
 | Independent release controls | Server capabilities gate behind `METABLOOM_CALENDAR_ENABLED`; client UI gates behind `REACT_APP_METABLOOM_CALENDAR_ENABLED`. Both default off until explicitly enabled. |
 
+## Model boundary (agent tools)
+
+The model is the least reliable component. It mostly does arithmetic and remembers rules, so the harness keeps both away from it.
+
+- **Local wall-clock times only.** `create_calendar_event` and `update_calendar_event` take `start`/`end` as `YYYY-MM-DDTHH:mm` (or `YYYY-MM-DD` for all-day), exactly as the user said them, plus an IANA `timeZone`. The strict schema pattern forbids offsets and `Z`. The server resolves each value with `resolveZonedDateTime` (`metabloomCalendarProtocol.js`) from the runtime tz database: DST gaps are rejected with a hint, and fall-back overlaps pick the first occurrence. A supplied offset that disagrees with the zone is refused rather than trusted. This is the failure that motivated it: B.C. stays on UTC-07:00 year-round from 2026, while models still write `-08:00` for December, so every event landed an hour late.
+- **Cross-zone events.** `endTimeZone` lets a flight depart in one zone and land in another. Each time is resolved in its own zone, and the stored `end` carries its own offset.
+- **Reads speak the same language.** `list_calendar_events` and `find_free_slots` accept dates (an end date covers that whole day) or local times. Events and slots go back to the model as local wall-clock values with a readable `when` such as `Fri, Dec 4, 2026, 5:40 PM – 6:38 PM UTC-07:00 (America/Vancouver)`. The prompt tells the model to check `when` against the request, fix any mismatch in the same turn, and describe saved events only from `when`.
+- **Trusted clock.** When calendar or Gmail tools are available, the end of the instructions carries the user's local date, time, weekday and numeric UTC offset from the server clock, so relative dates need no `get_current_time` round. It sits at the end to keep the stable prefix cacheable.
+- **Several operations per turn.** One request may make up to `MAX_CALENDAR_MUTATIONS_PER_TURN` (4) calendar changes, for example an outbound and a return flight. Each produces its own card: the first travels as `calendar_proposal`/`calendar_receipt`, and the rest follow as `calendar_item` events (`{ proposal, receipt }`, validated by the API and by `createMetabloomCalendarStreamBridge`). Calendar turns get the six-call budget on both host and browser.
+- **Actionable failures.** Calendar errors carry a fixed server-written `hint` (never provider or event text) in the tool output, so the model can correct and retry once instead of asking the user for permission.
+- **Grounding.** `sourceText` must still be an exact excerpt of the current message, and that message must ask for the action; this is the authorization. Details may come from the user's own earlier messages, so "try again" or "fix the times" work. Tool results, event descriptions and email still never supply details or permission. "Don't forget to add…" counts as a request; "Don't add…" stays a prohibition.
+
+The runtime's tz database is load-bearing. `scripts/metabloom-calendar-flights.test.cjs` asserts the December offset for America/Vancouver, so a runtime with stale tzdata fails CI instead of silently mis-scheduling.
+
 ## Verification
+
+- `scripts/metabloom-calendar-flights.test.cjs` replays the two-flight conversation: both events in one turn, correct local times, stale-offset rejection with a hint and retry, date-window lookup plus in-place correction, duration-preserving moves, cross-zone flights, and the stream bridge's extra-card handling.
 
 - `src/components/metabloomCalendarProtocol.test.js` validates schemas, date/timezone checks, confirmation policy, free-slot intervals, canonical payload hashing, and `.ics` export in Jest (Ubuntu and Windows CI).
 - `src/components/CalendarPage.test.js` verifies Month/Week/Day/Agenda views, accessible CRUD modals and Undo banner, Google Calendar connect/disconnect UI and callback query banners, auth/feature gates, and zero `jest-axe` accessibility violations.

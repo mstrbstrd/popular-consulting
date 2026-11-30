@@ -54,6 +54,7 @@ export const requestMetabloomResponse = async ({
   onWorkspaceProposal,
   onCalendarProposal,
   onCalendarReceipt,
+  onCalendarMoreItems,
   onGmailProposal,
   onGmailReceipt,
   message,
@@ -175,7 +176,8 @@ export const requestMetabloomResponse = async ({
           allowTools: useTools,
           allowToolMedia: useTools,
           allowToolProgress: useTools,
-          ...(useGmail ? { maxToolCalls: MAX_METABLOOM_GMAIL_AGENT_CALLS } : {}),
+          // Calendar turns share Gmail's extended budget (see metabloomAgent.js).
+          ...(useGmail || useCalendar ? { maxToolCalls: MAX_METABLOOM_GMAIL_AGENT_CALLS } : {}),
           allowExpressions: useExpressions, answerExpressions: useExpressions,
           allowWorkspace: useWorkspace,
           requestId,
@@ -353,6 +355,9 @@ export const requestMetabloomResponse = async ({
     }
     if (result.value.calendarReceipt && !signal?.aborted) {
       try { onCalendarReceipt?.(result.value.calendarReceipt); } catch { /* Caller may instead consume the returned metadata. */ }
+    }
+    if (result.value.calendarMoreItems && !signal?.aborted) {
+      try { onCalendarMoreItems?.(result.value.calendarMoreItems); } catch { /* Caller may instead consume the returned metadata. */ }
     }
     if (result.value.gmailProposal && !signal?.aborted) {
       try { onGmailProposal?.(result.value.gmailProposal); } catch { /* Caller may instead consume the returned metadata. */ }

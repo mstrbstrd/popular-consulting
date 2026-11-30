@@ -103,8 +103,8 @@ test('solo grounded create auto-commits, returns Undo token, supports replay, an
   const message = 'Schedule a Focus Block on 2026-11-24 from 09:00 to 10:00 America/Vancouver.';
   const args = {
     title: 'Focus Block',
-    start: '2026-11-24T17:00:00Z',
-    end: '2026-11-24T18:00:00Z',
+    start: '2026-11-24T09:00',
+    end: '2026-11-24T10:00',
     allDay: false,
     timeZone: 'America/Vancouver',
     location: 'Studio',

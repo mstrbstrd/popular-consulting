@@ -747,6 +747,13 @@ const handleMetabloomChat = async (request, response) => {
       if (result.calendarReceipt && (!calendarEnabled || !parseCalendarReceipt(result.calendarReceipt)
         || (body.requestId && result.calendarReceipt.requestId !== body.requestId)))
         throw createMetabloomProviderError('answer_invalid', 'calendar_receipt_invalid');
+      // Further calendar cards in the same turn (two flights) use the same checks.
+      if (result.calendarMoreItems && (!calendarEnabled || !Array.isArray(result.calendarMoreItems)
+        || result.calendarMoreItems.length > 3 || result.calendarMoreItems.some(item => !item
+          || (!item.proposal && !item.receipt)
+          || (item.proposal && !parseCalendarProposal(item.proposal, body.requestId))
+          || (item.receipt && (!parseCalendarReceipt(item.receipt) || (body.requestId && item.receipt.requestId !== body.requestId))))))
+        throw createMetabloomProviderError('answer_invalid', 'calendar_item_invalid');
       if (result.gmailProposal && (!gmailEnabled || !parseGmailProposal(result.gmailProposal, body.requestId)))
         throw createMetabloomProviderError('answer_invalid', 'gmail_proposal_invalid');
       if (result.gmailReceipt && (!gmailEnabled || !parseGmailReceipt(result.gmailReceipt)
@@ -779,6 +786,9 @@ const handleMetabloomChat = async (request, response) => {
       if (result.offer) await sendStreamEvent({ type: 'visual_offer', offer: result.offer });
       if (result.calendarProposal) await sendStreamEvent({ type: 'calendar_proposal', proposal: result.calendarProposal });
       if (result.calendarReceipt) await sendStreamEvent({ type: 'calendar_receipt', receipt: result.calendarReceipt });
+      for (const item of result.calendarMoreItems || []) {
+        await sendStreamEvent({ type: 'calendar_item', proposal: item.proposal || null, receipt: item.receipt || null });
+      }
       if (result.gmailProposal) await sendStreamEvent({ type: 'gmail_proposal', proposal: result.gmailProposal });
       if (result.gmailReceipt) await sendStreamEvent({ type: 'gmail_receipt', receipt: result.gmailReceipt });
       await sendTrace();

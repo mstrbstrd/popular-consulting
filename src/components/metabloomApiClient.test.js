@@ -277,3 +277,35 @@ describe("Metabloom API client", () => {
     })).toMatchObject({ code: "request_failed", requestRef: null, status: 0 });
   });
 });
+
+test('a calendar turn may run six tools and deliver an extra card for a second event', async () => {
+  const calendarContext = { version: 1, status: 'connected', conversationId: 'thread-flights', visibleStart: null,
+    visibleEnd: null, view: null, timeZone: 'America/Vancouver', selectedEventId: null, dataRevision: 1 };
+  const receipt = (operationId, eventId) => ({ version: 1, requestId: 'turn-flights', operationId, status: 'applied',
+    calendarVersion: 2, eventId, eventRevision: 1, undoToken: null, requiresConfirmation: false,
+    message: 'Event added to your calendar.', event: null });
+  const tools = ['get_current_time', 'create_calendar_event', 'list_calendar_events', 'update_calendar_event',
+    'create_calendar_event', 'list_calendar_events'].flatMap((name, index) => [
+    { type: 'tool_activity', name, callId: `call-${index}`, state: 'running' },
+    { type: 'tool_activity', name, callId: `call-${index}`, state: 'complete' },
+    { type: 'agent_status', state: 'reviewing' },
+  ]);
+  const events = [
+    { type: 'emote', phase: 'input', emote: 'neutral' }, { type: 'action', action: 'none' },
+    { type: 'agent_status', state: 'working' }, ...tools, { type: 'agent_status', state: 'validating' },
+    { type: 'segment', index: 0, response: 'Both flights are on your calendar.' }, { type: 'text_complete' },
+    { type: 'emote', phase: 'response', emote: 'neutral' },
+    { type: 'calendar_receipt', receipt: receipt('calop_outbound', 'evt_outbound') },
+    { type: 'calendar_item', proposal: null, receipt: receipt('calop_return', 'evt_return') },
+    { type: 'done', version: '2.0.0' },
+  ];
+  const fetchImpl = jest.fn(async () => ({ ok: true, status: 200, headers: headers('application/x-ndjson'),
+    text: async () => events.map(JSON.stringify).join('\n') + '\n' }));
+  const onCalendarMoreItems = jest.fn();
+  const result = await requestMetabloomResponse({ message: 'Add both flights', requestId: 'turn-flights', toolset: true,
+    conversationId: 'thread-flights', calendarContext, gmailEnabled: false, fetchImpl, onCalendarMoreItems });
+  expect(fetchImpl.mock.calls[0][1].headers['X-Metabloom-Calendar']).toBe('1');
+  expect(result.calendarReceipt.eventId).toBe('evt_outbound');
+  expect(result.calendarMoreItems).toEqual([{ proposal: null, receipt: expect.objectContaining({ eventId: 'evt_return' }) }]);
+  expect(onCalendarMoreItems).toHaveBeenCalledTimes(1);
+});
