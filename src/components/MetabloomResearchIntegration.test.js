@@ -2,6 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { AppNavigationContext } from "../contexts/AppNavigationContext";
 import OrbSection from "./OrbSection";
+import { METABLOOM_RESEARCH_TIMEOUT_MS } from "./metabloomApiClient";
 
 jest.mock("./MetabloomAvatar", () => () => null);
 jest.mock("../contexts/ThemeContext", () => ({ useThemeMode: () => ({ isDark: false }) }));
@@ -377,7 +378,9 @@ test("the reply watchdog grants confirmed research one absolute deadline", async
   act(() => request.onAction("deep-research"));
   await tick(29000);
   act(() => expect(request.onResearch({ state: "searching" })).toBe(true));
-  await tick(180000);
+  // Run to one second before the absolute research deadline, measured from
+  // the request start (it tracks the server's deep-research deadline).
+  await tick(METABLOOM_RESEARCH_TIMEOUT_MS - 29000 - 1000);
   expect(window.__orbState().pending).toBe(true);
   act(() => {
     expect(request.onResearch({ state: "searching" })).toBe(false);
