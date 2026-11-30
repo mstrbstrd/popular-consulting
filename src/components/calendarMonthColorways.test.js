@@ -49,3 +49,27 @@ test('gliding between months takes the shorter hue arc and lands exactly', () =>
   stepSeasonPalette(rendered, target, 1);
   expect([...rendered]).toEqual([...target]);
 });
+
+test('each month grounds the page in tones of its own colours, keeping text contrast on both themes', () => {
+  const { getCalendarMonthTones, oklchToHex } = require('./calendarMonthColorways');
+  expect(oklchToHex(hexToOklch('#5aa9e6'))).toBe('#5aa9e6');
+  for (const colorway of CALENDAR_MONTH_COLORWAYS) {
+    const dark = getCalendarMonthTones(colorway, true);
+    const light = getCalendarMonthTones(colorway, false);
+    for (const tone of [dark.base, ...dark.tones]) {
+      const [lightness, chroma] = hexToOklch(tone);
+      expect({ month: colorway.month, tone, deep: lightness <= 0.27 }).toEqual({ month: colorway.month, tone, deep: true });
+      expect(chroma).toBeGreaterThan(0.015); // a colour, not black
+    }
+    for (const tone of [light.base, ...light.tones]) {
+      const [lightness, chroma] = hexToOklch(tone);
+      expect({ month: colorway.month, tone, pale: lightness >= 0.92 }).toEqual({ month: colorway.month, tone, pale: true });
+      expect(chroma).toBeGreaterThan(0.008); // a tint, not white
+    }
+    // Each regional tone keeps the hue of the stop it comes from.
+    dark.tones.forEach((tone, index) => {
+      const difference = Math.abs(hexToOklch(tone)[2] - hexToOklch(colorway.stops[index])[2]);
+      expect(Math.min(difference, 1 - difference)).toBeLessThan(0.03);
+    });
+  }
+});

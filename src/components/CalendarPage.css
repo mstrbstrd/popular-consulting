@@ -77,6 +77,21 @@
 }
 
 /* ---------- Atmosphere (the Orb's static wash, without the field) ---------- */
+/* The month's ground tones (CalendarPage sets them from calendarMonthColorways).
+   Registered as colours so they glide between months instead of snapping. */
+@property --calendar-tone-base { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --calendar-tone-1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --calendar-tone-2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --calendar-tone-3 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --calendar-tone-4 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+.calendar-page {
+  transition: --calendar-tone-base 0.9s ease, --calendar-tone-1 0.9s ease, --calendar-tone-2 0.9s ease,
+    --calendar-tone-3 0.9s ease, --calendar-tone-4 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-page { transition: none; }
+}
+
 .calendar-page__atmosphere,
 .calendar-page__ambient,
 .calendar-page__grid,
@@ -89,7 +104,14 @@
 .calendar-page__atmosphere {
   z-index: -1;
   overflow: hidden;
-  background: var(--aetheris-panel);
+  /* Four regional tones of the month over its quietest tone: the ground the
+     field glows on, instead of flat black or white. */
+  background:
+    radial-gradient(ellipse 70% 60% at 10% 14%, var(--calendar-tone-1, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 92% 10%, var(--calendar-tone-2, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 84% 92%, var(--calendar-tone-3, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 12% 90%, var(--calendar-tone-4, transparent), transparent 70%),
+    var(--calendar-tone-base, var(--aetheris-panel));
 }
 
 .calendar-page__ambient {
@@ -113,8 +135,8 @@
 
 .calendar-page__vignette {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--aetheris-panel) 48%, transparent), transparent 20%, transparent 72%, color-mix(in srgb, var(--aetheris-panel) 74%, transparent)),
-    linear-gradient(90deg, color-mix(in srgb, var(--aetheris-panel) 38%, transparent), transparent 24%, transparent 76%, color-mix(in srgb, var(--aetheris-panel) 38%, transparent));
+    linear-gradient(180deg, color-mix(in srgb, var(--calendar-tone-base, var(--aetheris-panel)) 48%, transparent), transparent 20%, transparent 72%, color-mix(in srgb, var(--calendar-tone-base, var(--aetheris-panel)) 74%, transparent)),
+    linear-gradient(90deg, color-mix(in srgb, var(--calendar-tone-base, var(--aetheris-panel)) 38%, transparent), transparent 24%, transparent 76%, color-mix(in srgb, var(--calendar-tone-base, var(--aetheris-panel)) 38%, transparent));
 }
 
 /* Quasicrystal Chorus (CalendarBackground.js) replaces the ambient wash and grid
@@ -137,6 +159,13 @@
   pointer-events: none;
   touch-action: auto;
   cursor: default;
+}
+
+/* The field's own backing is plain black or white; here the month's toned
+   ground shows through its transparent regions instead. */
+.calendar-page .calendar-page__scene .creatoros-field-shell,
+:where([data-theme='dark']) .calendar-page .calendar-page__scene .creatoros-field-shell {
+  background: transparent;
 }
 
 .calendar-page[data-scene='quasicrystal-chorus'] :is(.calendar-page__ambient, .calendar-page__grid) {

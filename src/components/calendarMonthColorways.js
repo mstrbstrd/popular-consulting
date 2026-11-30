@@ -104,3 +104,56 @@ export function stepSeasonPalette(rendered, target, k) {
   }
   return rendered;
 }
+
+function oklchToLinear([L, C, turns]) {
+  const angle = turns * 2 * Math.PI;
+  const a = C * Math.cos(angle), b = C * Math.sin(angle);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+const inGamut = linear => linear.every(value => value >= -0.0005 && value <= 1.0005);
+
+// OkLCh -> sRGB hex, the inverse of hexToOklch. Out-of-gamut colours keep their
+// lightness and hue and give up chroma (binary search) instead of clipping
+// channels, which would shift lightness and break the tone's contrast.
+export function oklchToHex([L, C, turns]) {
+  let chroma = C;
+  if (!inGamut(oklchToLinear([L, chroma, turns]))) {
+    let low = 0, high = C;
+    for (let step = 0; step < 24; step += 1) {
+      const middle = (low + high) / 2;
+      if (inGamut(oklchToLinear([L, middle, turns]))) low = middle; else high = middle;
+    }
+    chroma = low;
+  }
+  const linear = oklchToLinear([L, chroma, turns]);
+  return `#${linear.map(value => {
+    const c = Math.min(1, Math.max(0, value));
+    const encoded = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+    return Math.round(encoded * 255).toString(16).padStart(2, '0');
+  }).join('')}`;
+}
+
+// The field's ground: instead of black or white, deep shades (dark theme) or
+// pale tints (light theme) of the month's own four colours, at the same hue.
+// Lightness stays at the page's original extremes so text contrast holds; the
+// chroma is what carries the season. `base` is the quietest tone, used where
+// the four regional tones fade out and at the page edges.
+const DARK_TONE_LIGHTNESS = [0.255, 0.215, 0.24, 0.2];
+const LIGHT_TONE_LIGHTNESS = [0.925, 0.945, 0.93, 0.95];
+export function getCalendarMonthTones(colorway, isDark) {
+  const stops = colorway.stops.map(hexToOklch);
+  const hueOf = index => stops[index][2];
+  const chromaOf = index => stops[index][1];
+  const tones = stops.map((_, index) => oklchToHex(isDark
+    ? [DARK_TONE_LIGHTNESS[index], Math.min(chromaOf(index) * 0.5, 0.075), hueOf(index)]
+    : [LIGHT_TONE_LIGHTNESS[index], Math.min(chromaOf(index) * 0.3, 0.05), hueOf(index)]));
+  const base = oklchToHex(isDark
+    ? [0.17, Math.min(chromaOf(0) * 0.3, 0.04), hueOf(0)]
+    : [0.968, Math.min(chromaOf(0) * 0.14, 0.022), hueOf(0)]);
+  return { base, tones };
+}

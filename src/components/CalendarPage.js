@@ -4,7 +4,7 @@ import { ThemeProvider, useThemeMode } from '../contexts/ThemeContext';
 import { useAppNavigation } from '../contexts/AppNavigationContext';
 import NavMenu from './NavMenu';
 import CalendarBackground, { useCalendarScene } from './CalendarBackground';
-import { getCalendarMonthColorway } from './calendarMonthColorways';
+import { getCalendarMonthColorway, getCalendarMonthTones } from './calendarMonthColorways';
 import { useCalendarLiquidGlass } from './liquidGlassRefraction';
 import {
   fetchCalendarStatus,
@@ -737,8 +737,16 @@ function CalendarContent({ onReady }) {
   const windowRange = useMemo(() => computeVisibleWindow(anchorDate, view), [anchorDate, view]);
   // The background takes the colorway of the month being viewed.
   const colorway = useMemo(() => getCalendarMonthColorway(anchorDate), [anchorDate]);
-  const colorwayStyle = useMemo(() => Object.fromEntries(colorway.stops.map((stop, index) =>
-    [`--calendar-season-${index + 1}`, stop])), [colorway]);
+  // Its ground is tones of the same colours (deep on dark, pale on light)
+  // rather than black or white.
+  const colorwayStyle = useMemo(() => {
+    const { base, tones } = getCalendarMonthTones(colorway, isDark);
+    return {
+      ...Object.fromEntries(colorway.stops.map((stop, index) => [`--calendar-season-${index + 1}`, stop])),
+      ...Object.fromEntries(tones.map((tone, index) => [`--calendar-tone-${index + 1}`, tone])),
+      '--calendar-tone-base': base,
+    };
+  }, [colorway, isDark]);
   const sortedEvents = useMemo(() => sortEvents(events), [events]);
 
   const isGoogleProvider = serverStatus.provider === 'google';

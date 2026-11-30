@@ -541,9 +541,12 @@ vec3 spectral(float h) {
 uniform vec3 u_seasonColors[4];
 uniform float u_seasonMix;
 
-vec3 seasonOklchRgb(vec3 lch) {
+vec3 seasonOklchToOklab(vec3 lch) {
   float hueAngle = lch.z * TAU;
-  vec3 lab = vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+  return vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+}
+
+vec3 seasonOklabRgb(vec3 lab) {
   vec3 lms = vec3(lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z,
     lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z,
     lab.x - 0.0894841775 * lab.y - 1.291485548 * lab.z);
@@ -555,22 +558,41 @@ vec3 seasonOklchRgb(vec3 lch) {
     step(vec3(0.0031308), linear));
 }
 
-vec3 seasonTint(float h) {
-  vec3 native = spectral(h);
-  if (u_seasonMix <= 0.0) return native;
+vec3 seasonOklchRgb(vec3 lch) {
+  return seasonOklabRgb(seasonOklchToOklab(lch));
+}
+
+vec3 seasonLch(float h) {
   float position = fract(h) * 4.0;
   int index = int(floor(position)) % 4;
   float t = smoothstep(0.0, 1.0, fract(position));
   vec3 a = u_seasonColors[index];
   vec3 b = u_seasonColors[(index + 1) % 4];
   float hueStep = fract(b.z - a.z + 0.5) - 0.5;
-  vec3 lch = vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
-  vec3 color = seasonOklchRgb(lch);
-  // On the dark theme the native spectrum runs at full channel intensity;
-  // lift the month's colours most of the way there so it glows the same.
-  float peak = max(color.r, max(color.g, color.b));
-  color = mix(color, color / max(peak, 0.001), (1.0 - sat(u_light)) * 0.55);
-  return mix(native, color, sat(u_seasonMix));
+  return vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
+}
+
+// A tonal ramp in the month's colours, opaque at every pixel: no black or
+// white ground. Quiet areas are deep shades (dark theme) or pale tints (light
+// theme) of a slowly drifting ground hue; as the field rises they become the
+// pattern's own colour at full strength, and the strongest seams go one step
+// further (brighter on dark, deeper on light).
+vec3 seasonTone(float patternHue, float groundHue, float field) {
+  float dark = 1.0 - sat(u_light);
+  float energy = smoothstep(0.1, 1.5, field);
+  float crest = smoothstep(1.35, 2.8, field);
+  vec3 pattern = seasonLch(patternHue);
+  vec3 ground = seasonLch(groundHue);
+  // Ground and pattern blend in Oklab's a/b plane, not by hue angle: an angle
+  // blend has to pick a direction and flips where two hues are half a turn
+  // apart, which draws hard lines across the canvas.
+  vec3 groundLab = seasonOklchToOklab(vec3(mix(0.935, 0.205, dark),
+    ground.y * mix(0.32, 0.6, dark), ground.z));
+  vec3 patternLab = seasonOklchToOklab(vec3(mix(pattern.x - 0.1, pattern.x + 0.04, dark),
+    pattern.y * mix(1.2, 1.08, dark), pattern.z));
+  vec3 lab = mix(groundLab, patternLab, energy);
+  lab.x = mix(lab.x, mix(pattern.x - 0.2, min(pattern.x + 0.17, 0.95), dark), crest * 0.7);
+  return seasonOklabRgb(lab);
 }
 
 vec3 tidalWaterPalette(float h) {
@@ -1750,15 +1772,24 @@ vec4 sceneQuasicrystal(vec2 uv, float time) {
       + stars * 0.56
       + pulse * 0.64
   ) * smoothstep(0.0, 0.72, u_intro);
-  vec3 tint = seasonTint(
+  float hue =
     atan(waveB, waveA) / TAU
       + atan(p.y, p.x) / TAU * 0.24
       + directional * 0.095
       + time * 0.014
       + u_seed * 0.11
-  );
-
-  return fluidMaterial(field, tint, 0.28, 0.22, 0.80);
+  ;
+  vec4 native = fluidMaterial(field, spectral(hue), 0.28, 0.22, 0.80);
+  if (u_seasonMix <= 0.0) return native;
+  // Calendar month colorway: the whole surface is a tonal ramp of the month's
+  // colours. The ground hue drifts slowly across the canvas so quiet areas read
+  // as broad washes rather than per-cell noise. Built only from continuous
+  // terms (no atan), so it has no seam.
+  float groundHue = 0.2 * sin(p.x * 1.7 + time * 0.05)
+    + 0.2 * cos(p.y * 1.4 - time * 0.04)
+    + length(p) * 0.22 + time * 0.012 + u_seed * 0.11;
+  vec4 tonal = vec4(seasonTone(hue, groundHue, field), 1.0);
+  return mix(native, tonal, sat(u_seasonMix));
 }
 
 vec4 sceneHyperbolic(vec2 uv, float time) {
@@ -2403,9 +2434,12 @@ vec3 spectral(float h) {
 uniform vec3 u_seasonColors[4];
 uniform float u_seasonMix;
 
-vec3 seasonOklchRgb(vec3 lch) {
+vec3 seasonOklchToOklab(vec3 lch) {
   float hueAngle = lch.z * TAU;
-  vec3 lab = vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+  return vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+}
+
+vec3 seasonOklabRgb(vec3 lab) {
   vec3 lms = vec3(lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z,
     lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z,
     lab.x - 0.0894841775 * lab.y - 1.291485548 * lab.z);
@@ -2417,22 +2451,41 @@ vec3 seasonOklchRgb(vec3 lch) {
     step(vec3(0.0031308), linear));
 }
 
-vec3 seasonTint(float h) {
-  vec3 native = spectral(h);
-  if (u_seasonMix <= 0.0) return native;
+vec3 seasonOklchRgb(vec3 lch) {
+  return seasonOklabRgb(seasonOklchToOklab(lch));
+}
+
+vec3 seasonLch(float h) {
   float position = fract(h) * 4.0;
   int index = int(floor(position)) % 4;
   float t = smoothstep(0.0, 1.0, fract(position));
   vec3 a = u_seasonColors[index];
   vec3 b = u_seasonColors[(index + 1) % 4];
   float hueStep = fract(b.z - a.z + 0.5) - 0.5;
-  vec3 lch = vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
-  vec3 color = seasonOklchRgb(lch);
-  // On the dark theme the native spectrum runs at full channel intensity;
-  // lift the month's colours most of the way there so it glows the same.
-  float peak = max(color.r, max(color.g, color.b));
-  color = mix(color, color / max(peak, 0.001), (1.0 - sat(u_light)) * 0.55);
-  return mix(native, color, sat(u_seasonMix));
+  return vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
+}
+
+// A tonal ramp in the month's colours, opaque at every pixel: no black or
+// white ground. Quiet areas are deep shades (dark theme) or pale tints (light
+// theme) of a slowly drifting ground hue; as the field rises they become the
+// pattern's own colour at full strength, and the strongest seams go one step
+// further (brighter on dark, deeper on light).
+vec3 seasonTone(float patternHue, float groundHue, float field) {
+  float dark = 1.0 - sat(u_light);
+  float energy = smoothstep(0.1, 1.5, field);
+  float crest = smoothstep(1.35, 2.8, field);
+  vec3 pattern = seasonLch(patternHue);
+  vec3 ground = seasonLch(groundHue);
+  // Ground and pattern blend in Oklab's a/b plane, not by hue angle: an angle
+  // blend has to pick a direction and flips where two hues are half a turn
+  // apart, which draws hard lines across the canvas.
+  vec3 groundLab = seasonOklchToOklab(vec3(mix(0.935, 0.205, dark),
+    ground.y * mix(0.32, 0.6, dark), ground.z));
+  vec3 patternLab = seasonOklchToOklab(vec3(mix(pattern.x - 0.1, pattern.x + 0.04, dark),
+    pattern.y * mix(1.2, 1.08, dark), pattern.z));
+  vec3 lab = mix(groundLab, patternLab, energy);
+  lab.x = mix(lab.x, mix(pattern.x - 0.2, min(pattern.x + 0.17, 0.95), dark), crest * 0.7);
+  return seasonOklabRgb(lab);
 }
 
 vec3 tidalWaterPalette(float h) {
@@ -3613,15 +3666,24 @@ vec4 sceneQuasicrystal(vec2 uv, float time) {
       + stars * 0.56
       + pulse * 0.64
   ) * smoothstep(0.0, 0.72, u_intro);
-  vec3 tint = seasonTint(
+  float hue =
     atan(waveB, waveA) / TAU
       + atan(p.y, p.x) / TAU * 0.24
       + directional * 0.095
       + time * 0.014
       + u_seed * 0.11
-  );
-
-  return fluidMaterial(field, tint, 0.28, 0.22, 0.80);
+  ;
+  vec4 native = fluidMaterial(field, spectral(hue), 0.28, 0.22, 0.80);
+  if (u_seasonMix <= 0.0) return native;
+  // Calendar month colorway: the whole surface is a tonal ramp of the month's
+  // colours. The ground hue drifts slowly across the canvas so quiet areas read
+  // as broad washes rather than per-cell noise. Built only from continuous
+  // terms (no atan), so it has no seam.
+  float groundHue = 0.2 * sin(p.x * 1.7 + time * 0.05)
+    + 0.2 * cos(p.y * 1.4 - time * 0.04)
+    + length(p) * 0.22 + time * 0.012 + u_seed * 0.11;
+  vec4 tonal = vec4(seasonTone(hue, groundHue, field), 1.0);
+  return mix(native, tonal, sat(u_seasonMix));
 }
 
 vec4 sceneHyperbolic(vec2 uv, float time) {

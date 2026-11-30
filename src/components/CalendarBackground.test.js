@@ -145,6 +145,12 @@ test('the field and the static wash take the colorway of the month being viewed,
   const next = CALENDAR_MONTH_COLORWAYS[(new Date().getMonth() + 1) % 12];
   expect(page).toHaveAttribute('data-colorway', current.id);
   expect(page.style.getPropertyValue('--calendar-season-1')).toBe(current.stops[0]);
+  const { getCalendarMonthTones } = require('./calendarMonthColorways');
+  const lightTones = getCalendarMonthTones(current, false);
+  expect(page.style.getPropertyValue('--calendar-tone-base')).toBe(lightTones.base);
+  expect(page.style.getPropertyValue('--calendar-tone-1')).toBe(lightTones.tones[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Toggle dark mode' }));
+  expect(page.style.getPropertyValue('--calendar-tone-base')).toBe(getCalendarMonthTones(current, true).base);
   expect(mockFieldProps.seasonColorway).toEqual(current.lch);
   expect(screen.getByTitle(new RegExp(`^${current.month}: `))).toHaveTextContent(`${current.month} colorway: ${current.label}`);
 
