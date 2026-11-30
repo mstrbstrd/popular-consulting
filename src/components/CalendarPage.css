@@ -93,10 +93,12 @@
 }
 
 .calendar-page__ambient {
+  /* Without the live field, the static wash still takes the month's colorway. */
   background:
-    radial-gradient(circle at 14% 22%, color-mix(in srgb, var(--aetheris-teal) 9%, transparent), transparent 36%),
-    radial-gradient(circle at 86% 14%, color-mix(in srgb, #ba00ba 8%, transparent), transparent 34%),
-    radial-gradient(circle at 62% 92%, color-mix(in srgb, #6f00b5 8%, transparent), transparent 38%);
+    radial-gradient(circle at 14% 22%, color-mix(in srgb, var(--calendar-season-1, var(--aetheris-teal)) 12%, transparent), transparent 36%),
+    radial-gradient(circle at 86% 14%, color-mix(in srgb, var(--calendar-season-2, #ba00ba) 11%, transparent), transparent 34%),
+    radial-gradient(circle at 62% 92%, color-mix(in srgb, var(--calendar-season-3, #6f00b5) 11%, transparent), transparent 38%),
+    radial-gradient(circle at 24% 84%, color-mix(in srgb, var(--calendar-season-4, transparent) 7%, transparent), transparent 32%);
 }
 
 .calendar-page__grid {
@@ -218,6 +220,17 @@ body[data-metabloom-companion='calendar'] .calendar-main {
   color: var(--aetheris-ink-2);
   font: 500 1.2rem/1 var(--aetheris-font-mono);
 }
+
+/* The month's colorway: four swatches and its name (title carries the mood). */
+.calendar-badge--season { cursor: default; }
+.calendar-season-swatches { display: inline-flex; }
+.calendar-season-swatches > span {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--aetheris-panel);
+}
+.calendar-season-swatches > span + span { margin-left: -0.35rem; }
 
 /* The pause control is a badge that behaves like a quiet button. */
 .calendar-main .calendar-badge--control {
@@ -1451,4 +1464,8 @@ body[data-calendar-dialog='open'] .metabloom-assistant-host .metabloom-chat__int
   .calendar-dot {
     forced-color-adjust: none;
   }
+}
+
+@media (forced-colors: active) {
+  .calendar-season-swatches { display: none; }
 }

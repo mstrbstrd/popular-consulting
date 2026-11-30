@@ -534,6 +534,45 @@ vec3 spectral(float h) {
   return mix(violet, cyan, (h - 0.75) * 4.0);
 }
 
+// Calendar month colorways (calendarMonthColorways.js): four OkLCh stops
+// (L, C, hue in turns), cycled like spectral() and interpolated along the
+// shorter hue arc so warm/cool neighbours never pass through grey. Only the
+// Calendar sets u_seasonMix; at 0 the native spectral() result is exact.
+uniform vec3 u_seasonColors[4];
+uniform float u_seasonMix;
+
+vec3 seasonOklchRgb(vec3 lch) {
+  float hueAngle = lch.z * TAU;
+  vec3 lab = vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+  vec3 lms = vec3(lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z,
+    lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z,
+    lab.x - 0.0894841775 * lab.y - 1.291485548 * lab.z);
+  lms = lms * lms * lms;
+  vec3 linear = clamp(vec3(4.0767416621 * lms.x - 3.3077115913 * lms.y + 0.2309699292 * lms.z,
+    -1.2684380046 * lms.x + 2.6097574011 * lms.y - 0.3413193965 * lms.z,
+    -0.0041960863 * lms.x - 0.7034186147 * lms.y + 1.707614701 * lms.z), 0.0, 1.0);
+  return mix(12.92 * linear, 1.055 * pow(linear, vec3(1.0 / 2.4)) - 0.055,
+    step(vec3(0.0031308), linear));
+}
+
+vec3 seasonTint(float h) {
+  vec3 native = spectral(h);
+  if (u_seasonMix <= 0.0) return native;
+  float position = fract(h) * 4.0;
+  int index = int(floor(position)) % 4;
+  float t = smoothstep(0.0, 1.0, fract(position));
+  vec3 a = u_seasonColors[index];
+  vec3 b = u_seasonColors[(index + 1) % 4];
+  float hueStep = fract(b.z - a.z + 0.5) - 0.5;
+  vec3 lch = vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
+  vec3 color = seasonOklchRgb(lch);
+  // On the dark theme the native spectrum runs at full channel intensity;
+  // lift the month's colours most of the way there so it glows the same.
+  float peak = max(color.r, max(color.g, color.b));
+  color = mix(color, color / max(peak, 0.001), (1.0 - sat(u_light)) * 0.55);
+  return mix(native, color, sat(u_seasonMix));
+}
+
 vec3 tidalWaterPalette(float h) {
   float current = 0.5 + 0.5 * sin(h * TAU);
   float shallow = smoothstep(0.06, 0.58, current);
@@ -1711,7 +1750,7 @@ vec4 sceneQuasicrystal(vec2 uv, float time) {
       + stars * 0.56
       + pulse * 0.64
   ) * smoothstep(0.0, 0.72, u_intro);
-  vec3 tint = spectral(
+  vec3 tint = seasonTint(
     atan(waveB, waveA) / TAU
       + atan(p.y, p.x) / TAU * 0.24
       + directional * 0.095
@@ -2355,6 +2394,45 @@ vec3 spectral(float h) {
   if (h < 0.5) return mix(magenta, yellow, (h - 0.25) * 4.0);
   if (h < 0.75) return mix(yellow, violet, (h - 0.5) * 4.0);
   return mix(violet, cyan, (h - 0.75) * 4.0);
+}
+
+// Calendar month colorways (calendarMonthColorways.js): four OkLCh stops
+// (L, C, hue in turns), cycled like spectral() and interpolated along the
+// shorter hue arc so warm/cool neighbours never pass through grey. Only the
+// Calendar sets u_seasonMix; at 0 the native spectral() result is exact.
+uniform vec3 u_seasonColors[4];
+uniform float u_seasonMix;
+
+vec3 seasonOklchRgb(vec3 lch) {
+  float hueAngle = lch.z * TAU;
+  vec3 lab = vec3(lch.x, lch.y * cos(hueAngle), lch.y * sin(hueAngle));
+  vec3 lms = vec3(lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z,
+    lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z,
+    lab.x - 0.0894841775 * lab.y - 1.291485548 * lab.z);
+  lms = lms * lms * lms;
+  vec3 linear = clamp(vec3(4.0767416621 * lms.x - 3.3077115913 * lms.y + 0.2309699292 * lms.z,
+    -1.2684380046 * lms.x + 2.6097574011 * lms.y - 0.3413193965 * lms.z,
+    -0.0041960863 * lms.x - 0.7034186147 * lms.y + 1.707614701 * lms.z), 0.0, 1.0);
+  return mix(12.92 * linear, 1.055 * pow(linear, vec3(1.0 / 2.4)) - 0.055,
+    step(vec3(0.0031308), linear));
+}
+
+vec3 seasonTint(float h) {
+  vec3 native = spectral(h);
+  if (u_seasonMix <= 0.0) return native;
+  float position = fract(h) * 4.0;
+  int index = int(floor(position)) % 4;
+  float t = smoothstep(0.0, 1.0, fract(position));
+  vec3 a = u_seasonColors[index];
+  vec3 b = u_seasonColors[(index + 1) % 4];
+  float hueStep = fract(b.z - a.z + 0.5) - 0.5;
+  vec3 lch = vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), fract(a.z + hueStep * t));
+  vec3 color = seasonOklchRgb(lch);
+  // On the dark theme the native spectrum runs at full channel intensity;
+  // lift the month's colours most of the way there so it glows the same.
+  float peak = max(color.r, max(color.g, color.b));
+  color = mix(color, color / max(peak, 0.001), (1.0 - sat(u_light)) * 0.55);
+  return mix(native, color, sat(u_seasonMix));
 }
 
 vec3 tidalWaterPalette(float h) {
@@ -3535,7 +3613,7 @@ vec4 sceneQuasicrystal(vec2 uv, float time) {
       + stars * 0.56
       + pulse * 0.64
   ) * smoothstep(0.0, 0.72, u_intro);
-  vec3 tint = spectral(
+  vec3 tint = seasonTint(
     atan(waveB, waveA) / TAU
       + atan(p.y, p.x) / TAU * 0.24
       + directional * 0.095

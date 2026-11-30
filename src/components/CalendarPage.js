@@ -4,6 +4,7 @@ import { ThemeProvider, useThemeMode } from '../contexts/ThemeContext';
 import { useAppNavigation } from '../contexts/AppNavigationContext';
 import NavMenu from './NavMenu';
 import CalendarBackground, { useCalendarScene } from './CalendarBackground';
+import { getCalendarMonthColorway } from './calendarMonthColorways';
 import { useCalendarLiquidGlass } from './liquidGlassRefraction';
 import {
   fetchCalendarStatus,
@@ -734,6 +735,10 @@ function CalendarContent({ onReady }) {
   const authOwnerRef = useRef({ owner: user?.id || null, logoutRevision: logoutRevision || 0 });
 
   const windowRange = useMemo(() => computeVisibleWindow(anchorDate, view), [anchorDate, view]);
+  // The background takes the colorway of the month being viewed.
+  const colorway = useMemo(() => getCalendarMonthColorway(anchorDate), [anchorDate]);
+  const colorwayStyle = useMemo(() => Object.fromEntries(colorway.stops.map((stop, index) =>
+    [`--calendar-season-${index + 1}`, stop])), [colorway]);
   const sortedEvents = useMemo(() => sortEvents(events), [events]);
 
   const isGoogleProvider = serverStatus.provider === 'google';
@@ -1485,11 +1490,13 @@ function CalendarContent({ onReady }) {
   };
 
   return (
-    <div ref={pageRef} className="calendar-page" data-scene={scene.live ? 'quasicrystal-chorus' : 'static'}>
+    <div ref={pageRef} className="calendar-page" data-scene={scene.live ? 'quasicrystal-chorus' : 'static'}
+      data-colorway={colorway.id} style={colorwayStyle}>
       <div className="calendar-page__atmosphere" aria-hidden="true">
         <div className="calendar-page__ambient" />
         <div className="calendar-page__grid" />
-        <CalendarBackground live={scene.live} paused={scene.paused} isDark={isDark} onFailure={scene.onFailure} />
+        <CalendarBackground live={scene.live} paused={scene.paused} isDark={isDark} onFailure={scene.onFailure}
+          colorway={colorway} />
         <div className="calendar-page__vignette" />
       </div>
       <a className="calendar-skip" href="#calendar-main">Skip to calendar</a>
@@ -1569,6 +1576,12 @@ function CalendarContent({ onReady }) {
                   <span className="calendar-badge calendar-badge--provider">{providerLabel}</span>
                 )}
                 <span className="calendar-badge">{timeZone}</span>
+                <span className="calendar-badge calendar-badge--season" title={`${colorway.month}: ${colorway.mood}`}>
+                  <span className="calendar-season-swatches" aria-hidden="true">
+                    {colorway.stops.map(stop => <span key={stop} style={{ background: stop }} />)}
+                  </span>
+                  <span className="calendar-visually-hidden">{colorway.month} colorway: </span>{colorway.label}
+                </span>
                 {scene.canPause && (
                   <button
                     type="button"

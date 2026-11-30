@@ -88,7 +88,7 @@ test('runs ambient Quasicrystal Chorus in both themes without remounting on view
   await screen.findByRole('region', { name: 'Month schedule' });
   expect(mockFieldProps.mode).toBe(5);
   expect(mockFieldProps.pointerReactive).toBe(false);
-  expect(Object.keys(mockFieldProps).sort()).toEqual(['isDark', 'mode', 'onFieldStateChange', 'paused', 'pointerReactive']);
+  expect(Object.keys(mockFieldProps).sort()).toEqual(['isDark', 'mode', 'onFieldStateChange', 'paused', 'pointerReactive', 'seasonColorway']);
   expect(document.querySelector('.calendar-page')).toHaveAttribute('data-scene', 'quasicrystal-chorus');
   expect(screen.getByTestId('calendar-quasicrystal')).toHaveAttribute('data-dark', 'false');
 
@@ -134,4 +134,23 @@ test('devices without hardware WebGL and forced colours keep the static atmosphe
   await screen.findByRole('region', { name: 'Month schedule' });
   setQuery('(forced-colors: active)', true);
   expect(screen.queryByTestId('calendar-quasicrystal')).not.toBeInTheDocument();
+});
+
+test('the field and the static wash take the colorway of the month being viewed, without remounting', async () => {
+  const { CALENDAR_MONTH_COLORWAYS } = require('./calendarMonthColorways');
+  render(<CalendarPage />);
+  await screen.findByRole('region', { name: 'Month schedule' });
+  const page = document.querySelector('.calendar-page');
+  const current = CALENDAR_MONTH_COLORWAYS[new Date().getMonth()];
+  const next = CALENDAR_MONTH_COLORWAYS[(new Date().getMonth() + 1) % 12];
+  expect(page).toHaveAttribute('data-colorway', current.id);
+  expect(page.style.getPropertyValue('--calendar-season-1')).toBe(current.stops[0]);
+  expect(mockFieldProps.seasonColorway).toEqual(current.lch);
+  expect(screen.getByTitle(new RegExp(`^${current.month}: `))).toHaveTextContent(`${current.month} colorway: ${current.label}`);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(page).toHaveAttribute('data-colorway', next.id);
+  expect(mockFieldProps.seasonColorway).toEqual(next.lch);
+  expect(screen.getByTitle(new RegExp(`^${next.month}: `))).toBeInTheDocument();
+  expect(mockFieldMounts).toBe(1);
 });

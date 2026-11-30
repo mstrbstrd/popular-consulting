@@ -2,6 +2,8 @@ import { createCouncilMotion } from "./metabloomCouncilScene";
 import React, { useEffect, useRef, useState } from "react";
 import { normalizeNavierProgress } from "./navierStokesModel";
 import { getNavierColorway } from "./navierStokesColorways";
+import { stepSeasonPalette } from "./calendarMonthColorways";
+
 import { createNavierStokesFluid } from "./navierStokesFluid";
 import { writeNavierCores } from "./navierStokesField";
 import { createMetabloomHoodTransition, METABLOOM_HOOD_SHADER } from "./metabloomUnderHood";
@@ -28,6 +30,12 @@ import {
   dampMetabloomValue,
   dampMetabloomVector,
 } from "./metabloomMotionRuntime";
+
+// Month colorways glide over about a second while the field runs; paused and
+// reduced-motion frames switch at once. Null keeps the native spectrum.
+const SEASON_GLIDE_SECONDS = 0.9;
+const normalizeSeasonColorway = value => Array.isArray(value) && value.length === 12
+  && value.every(Number.isFinite) ? value : null;
 
 const MODE_COUNT = 10;
 const REACTION_MODE = 4;
@@ -483,6 +491,7 @@ const CreatorOSFieldCanvas = ({
   paused = false,
   pointerReactive = true,
   resetVersion = 0,
+  seasonColorway = null,
   tidalPalette = "water",
 }) => {
   const activityScenes = metabloomSceneTransitions && METABLOOM_SCENE_MODES.includes(clampMode(mode));
@@ -540,6 +549,9 @@ const CreatorOSFieldCanvas = ({
     resolveContourPaletteMix(contourPalette),
   );
   const tidalPaletteRef = useRef(resolveTidalPaletteMix(tidalPalette));
+  const initialSeason = normalizeSeasonColorway(seasonColorway);
+  const seasonTargetRef = useRef(new Float32Array(initialSeason || 12));
+  const seasonMixTargetRef = useRef(initialSeason ? 1 : 0);
   const chiralHandednessRef = useRef(normalizeChiralHandedness(chiralHandedness));
   const chiralStructureRef = useRef(normalizeChiralStructure(chiralStructure));
   const navierProgressRef = useRef(normalizeNavierProgress(navierProgress));
@@ -721,6 +733,16 @@ const CreatorOSFieldCanvas = ({
     tidalPaletteRef.current = resolveTidalPaletteMix(tidalPalette);
     redrawRef.current();
   }, [tidalPalette]);
+
+  const seasonKey = normalizeSeasonColorway(seasonColorway)?.join(",") || "";
+  useEffect(() => {
+    const next = normalizeSeasonColorway(seasonColorway);
+    if (next) seasonTargetRef.current.set(next);
+    seasonMixTargetRef.current = next ? 1 : 0;
+    redrawRef.current();
+    // The key captures the palette's values; a new array with equal values is no change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonKey]);
 
   useEffect(() => {
     const nextPaintMix = resolveMorphogenPaintMix(morphogenExperience);
@@ -1076,6 +1098,8 @@ const CreatorOSFieldCanvas = ({
       "u_novaTime",
       "u_contourPaletteMix",
       "u_tidalPaletteMix",
+      "u_seasonColors[0]",
+      "u_seasonMix",
       "u_chiralHandedness",
       "u_chiralStructure",
       "u_navierProgress",
@@ -1690,6 +1714,21 @@ const CreatorOSFieldCanvas = ({
       }
     };
 
+    // The field starts on the current month's palette, never fading in from
+    // the native spectrum.
+    const seasonRendered = new Float32Array(seasonTargetRef.current);
+    let seasonRenderedMix = seasonMixTargetRef.current;
+    const snapSeason = () => {
+      seasonRendered.set(seasonTargetRef.current);
+      seasonRenderedMix = seasonMixTargetRef.current;
+    };
+    const glideSeason = seconds => {
+      const k = 1 - Math.exp(-Math.max(0, seconds) / SEASON_GLIDE_SECONDS);
+      if (seasonRenderedMix > 0 && seasonMixTargetRef.current > 0) stepSeasonPalette(seasonRendered, seasonTargetRef.current, k);
+      else seasonRendered.set(seasonTargetRef.current);
+      seasonRenderedMix += (seasonMixTargetRef.current - seasonRenderedMix) * k;
+    };
+
     const draw = () => {
       // Changing either buffer dimension clears the presented image. Coalesce
       // resize records and replace that image in this same draw, never between
@@ -1764,6 +1803,8 @@ const CreatorOSFieldCanvas = ({
         activeDisplayUniforms.u_tidalPaletteMix,
         tidalPaletteRef.current,
       );
+      gl.uniform3fv(activeDisplayUniforms["u_seasonColors[0]"], seasonRendered);
+      gl.uniform1f(activeDisplayUniforms.u_seasonMix, seasonRenderedMix);
 
       gl.uniform1f(activeDisplayUniforms.u_navierProgress, navierProgressRef.current);
       if (modeRef.current === 9) {
@@ -1917,6 +1958,7 @@ const CreatorOSFieldCanvas = ({
 
     const drawStatic = () => {
       if (!documentVisible || contextLost) return;
+      snapSeason();
       councilFrame = councilMotion.sample({ ...councilRef.current, staticFrame: true });
       navierImpulse = [0, 0];
       applyRestart();
@@ -2030,8 +2072,10 @@ const CreatorOSFieldCanvas = ({
         );
         simulate(delta, performance.now(), presentationDelta);
         advanceReaction();
+        glideSeason(presentationDelta);
       } else {
         novaWasPaused = true;
+        snapSeason();
         navierImpulse = [0, 0];
         currentMode = modeRef.current;
         incomingMode = currentMode;

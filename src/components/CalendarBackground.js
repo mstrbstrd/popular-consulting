@@ -10,7 +10,8 @@ import './CreatorOSFieldCanvas.css';
 // calendar data in the scene. Changing views, events or the theme must never
 // rebuild the context or restart its clock. Without hardware WebGL (or with
 // forced colours, a CSS-only policy, or a local context failure) the page keeps
-// its static Orb atmosphere.
+// its static Orb atmosphere. The month being viewed picks the field's colorway
+// (calendarMonthColorways.js); it recolours the same scene and never rebuilds it.
 export const QUASICRYSTAL_CHORUS_MODE = 5;
 
 const matches = query => Boolean(window.matchMedia?.(query)?.matches);
@@ -50,7 +51,7 @@ export function useCalendarScene() {
   };
 }
 
-const CalendarBackground = memo(({ live, paused, isDark, onFailure }) => {
+const CalendarBackground = memo(({ live, paused, isDark, onFailure, colorway = null }) => {
   const handleState = useCallback(state => { if (state === 'fallback') onFailure(); }, [onFailure]);
   if (!live) return null;
   return (
@@ -59,12 +60,14 @@ const CalendarBackground = memo(({ live, paused, isDark, onFailure }) => {
       aria-hidden="true"
       data-study="quasicrystal-chorus"
       data-motion={paused ? 'paused' : 'running'}
+      data-colorway={colorway?.id}
     >
       <CreatorOSFieldCanvas
         mode={QUASICRYSTAL_CHORUS_MODE}
         isDark={isDark}
         paused={paused}
         pointerReactive={false}
+        seasonColorway={colorway?.lch || null}
         onFieldStateChange={handleState}
       />
     </div>
