@@ -106,3 +106,30 @@ test.each(["New invoice", "Load saved"])("clears chat identity after %s but pres
   fireEvent.click(screen.getByRole("button", { name: action, exact: true }));
   expect(onWorkspaceChange.mock.calls.at(-1)[0]).not.toHaveProperty("chatDraftKey");
 });
+
+test("a saved client profile fills Bill to and prices new and unpriced lines through the editor", async () => {
+  const profile = { id: "44444444-4444-4444-8444-444444444444", version: 1, createdAt: "2026-11-30T21:00:00.000Z",
+    updatedAt: "2026-11-30T21:00:00.000Z", name: "Fictional Pumps Ltd.", contactName: "", email: "ap@fictional.example",
+    phone: "", address: "1 Fixture Way", currency: "CAD", rate: "120", rateUnit: "hour", gst: true, pst: false,
+    paymentTermsDays: null, defaultDescription: "Development", invoiceNotes: "" };
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({ ok: true, status: 200, headers: { get: () => "application/json" },
+    text: async () => JSON.stringify({ profiles: [profile] }) }));
+  try {
+    render(<InvoiceGeneratorPage />);
+    const select = await screen.findByRole("option", { name: /Fictional Pumps Ltd\./ });
+    fill("Item 1 description", "Kept as typed");
+    fireEvent.change(select.closest("select"), { target: { value: profile.id } });
+    expect(screen.getByLabelText("Client name")).toHaveValue("Fictional Pumps Ltd.");
+    expect(screen.getByLabelText("Rate (CAD)")).toHaveValue("120");
+    expect(screen.getByLabelText("Item 1 description")).toHaveValue("Kept as typed");
+    expect(screen.getByLabelText("Apply GST to item 1")).toBeChecked();
+    expect(screen.getByText("New items start with Fictional Pumps Ltd.'s rate and taxes.", { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add line item/ }));
+    expect(screen.getByLabelText("Item 2 description")).toHaveValue("Development");
+    expect(screen.getByLabelText("Apply GST to item 2")).toBeChecked();
+    expect(global.fetch.mock.calls[0][0]).toBe("/api/invoice-clients");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

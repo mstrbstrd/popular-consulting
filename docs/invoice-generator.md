@@ -18,6 +18,9 @@ configuration and release checks. It is not an accounting system.
   localStorage key. Export/Import move JSON files. Saved data is unencrypted,
   browser-specific, and accessible to other same-origin scripts and device users.
   Clearing device storage does not clear the currently open invoice.
+- Client profiles are the one exception: they are saved to the signed-in
+  account, not the browser, so they follow you between devices. See
+  [Client profiles](#client-profiles). Invoices themselves never go there.
 - No active HTML or remote logo URLs. React escapes text. Logo input is bounded
   raster content, re-encoded to PNG; imports rebuild only the versioned schema.
 - Never treat invalid numeric values as zero or reuse imported totals. Use exact
@@ -77,6 +80,44 @@ or WebP up to 2 MB and are normalized to no more than 1024 by 512 pixels.
 No credentials, tax registration numbers, account numbers or bank instructions
 are prefilled. Business/client defaults come from the supplied starter and remain
 editable. Keep sensitive banking or personal data out of shared-device drafts.
+
+## Client profiles
+
+The Bill to section starts with a **Client profile** picker. Each profile holds a
+client's name, optional contact, email, phone and address, your rate for that
+client (per hour, day, week, month, item or project), currency, payment terms in
+days, GST/PST choices, a default line description and invoice notes. Manage
+profiles opens a list with Edit (replace) and Delete (inline confirmation), plus
+New client profile and Save this invoice's client, which seeds the form from the
+open invoice.
+
+Choosing a profile changes only what it governs, through the invoice
+controller (line identities are kept and the draft is marked unsaved):
+
+- Client name and address (contact, email and phone are folded into the
+  address; the invoice schema is unchanged) and the currency label.
+- The due date, as the invoice date plus the payment terms, when terms are set.
+- Notes, only when empty or still the previous profile's notes.
+- Lines with no rate, or still at the previous profile's rate, take the new
+  rate and taxes, and the default description when theirs is empty or still the
+  previous default. Lines you priced yourself are never touched.
+- New lines start with the active profile's rate, taxes and description.
+
+Storage: one record per account in the saved-work Redis
+(`invoice:clients:v1:{scope:accountKey}`), permanent, at most 100 profiles and
+512 KB. `POST /api/invoice-clients` (`list`, `save`, `delete`) requires a
+signed-in account (the owner or an invited customer), is same-origin and is
+account-scoped by the server, so each account sees only its own profiles; the browser
+never names an owner. Every write is a compare-and-set on the record it read;
+replace and delete carry the version the browser last saw, so another tab's
+change is reported, never overwritten. An exact retry of a landed save returns
+the same receipt, and deleting what is already gone succeeds. A failed request
+never changes the open invoice. Keep bank details out of profiles.
+
+Tests: `npm run test:invoice-clients` (store logic, native Redis Lua when
+`redis-server` is present, and the API handler), plus
+`invoiceClientProfiles.test.js`, `InvoiceClientProfiles.test.js` and the page
+integration case in `InvoiceGeneratorPage.test.js`.
 
 ## Verification
 

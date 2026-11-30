@@ -582,3 +582,27 @@ html[data-theme="dark"] .invoice-page {
   .invoice-assistant-copy strong { display: none; }
   .invoice-assistant-scope[data-expanded="false"] > :not(.invoice-assistant-toggle) { display: none; }
 }
+
+/* Client profiles (InvoiceClientProfiles.js): a picker above Bill to and an
+   in-place manager. They reuse the form's field and button styles. */
+/* Client profiles (account-saved): picker, manager and editor. */
+@media screen {
+  .invoice-client-profiles { display: grid; gap: 0.6rem; margin-bottom: 1.2rem; }
+  .invoice-client-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 0.8rem; }
+  .invoice-client-picker > .invoice-field { flex: 1 1 26rem; margin: 0; }
+  .invoice-client-manage { flex: 0 0 auto; }
+  .invoice-client-profiles .invoice-help[role='status']:empty { display: none; }
+  .invoice-client-manager { display: grid; gap: 1rem; padding: 1.2rem; border: 1px solid var(--aetheris-line-strong); border-radius: 1.4rem; }
+  .invoice-client-list { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+  .invoice-client-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--aetheris-line); }
+  .invoice-client-list > li > div:first-child { display: grid; min-width: 0; }
+  .invoice-client-list strong { overflow-wrap: anywhere; }
+  .invoice-client-list small { color: var(--aetheris-ink-2); }
+  .invoice-client-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .invoice-client-confirm { display: grid; gap: 0.6rem; }
+  .invoice-client-confirm p { margin: 0; }
+  .invoice-client-editor { display: grid; gap: 1rem; }
+  .invoice-client-editor h4 { margin: 0; font-size: 1.5rem; }
+  .invoice-client-editor .invoice-error { margin: 0; padding-left: 2rem; }
+  .invoice-client-rate { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+}

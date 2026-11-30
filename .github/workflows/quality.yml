@@ -49,6 +49,9 @@ jobs:
       - name: Test SMS consent security and storage
         run: npm run test:sms-consent
 
+      - name: Test invoice client profile storage and API
+        run: npm run test:invoice-clients
+
       - name: Test Metabloom calendar security, storage, API, and agent
         run: npm run test:calendar
 
@@ -82,6 +85,9 @@ jobs:
 
       - name: Test SMS consent security and storage
         run: npm run test:sms-consent
+
+      - name: Test invoice client profile storage and API
+        run: npm run test:invoice-clients
 
       - name: Test Metabloom calendar security, storage, API, and agent
         run: npm run test:calendar

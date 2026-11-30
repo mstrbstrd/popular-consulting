@@ -6,6 +6,8 @@ import { getInvoiceDraftKey } from "../utils/invoiceDraftKey";
 import { useWorkspaceLocked } from "./RequireAdmin";
 import NavMenu from "./NavMenu";
 import InvoiceGeneratorBackground from "./InvoiceGeneratorBackground";
+import InvoiceClientProfiles from "./InvoiceClientProfiles";
+import { clientProfileLineDefaults } from "../utils/invoiceClientProfiles";
 import { calculateInvoice, createInvoice, createInvoiceItem, formatInvoiceMoney,
   MAX_DRAFT_BYTES, MAX_INVOICE_ITEMS, normalizeInvoiceDraft,
   parseInvoiceDraft, validateInvoice } from "../utils/invoice";
@@ -144,6 +146,9 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   const [logoPending, setLogoPending] = useState(false);
   const [view, setView] = useState(initialWorkspace?.view || 'editor');
   const [focusRequest, setFocusRequest] = useState(null);
+  // The client profile chosen for this invoice (account-saved). It fills Bill
+  // to and governs the rate of lines it priced; new lines start from it.
+  const [activeClientProfile, setActiveClientProfile] = useState(null);
   const errorRef = useRef(null);
   const previewRef = useRef(null);
   const editorRef = useRef(null);
@@ -375,10 +380,25 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     } catch (error) { document.title = titleRef.current; setActionError(`Print could not open. ${error.message}`); }
   };
   const navigateView = (nextView) => { setView(nextView); setFocusRequest({ id: nextView }); };
+  // Apply a client profile through the controller field by field, so line
+  // identities (and focus) survive and assistant highlighting stays accurate.
+  const applyClientInvoice = (next) => {
+    for (const key of ["clientName", "clientAddress", "currency", "dueDate", "notes"]) {
+      if (next[key] !== invoice[key]) controller.setField(key, next[key]);
+    }
+    next.items.forEach((item, index) => {
+      for (const key of ["description", "cost", "gst", "pst"]) {
+        if (item[key] !== invoice.items[index]?.[key]) controller.setItem(index, key, item[key]);
+      }
+    });
+    setDirty(true);
+  };
   const addItem = (item) => {
     if (invoice.items.length >= MAX_INVOICE_ITEMS) return;
     const index = invoice.items.length;
-    controller.addItem(item || (assistant.guided ? undefined : createInvoiceItem(invoice.invoiceDate))); setDirty(true);
+    const fresh = assistant.guided ? undefined : { ...createInvoiceItem(invoice.invoiceDate),
+      ...(activeClientProfile ? clientProfileLineDefaults(activeClientProfile) : {}) };
+    controller.addItem(item || fresh); setDirty(true);
     setView("editor"); setFocusRequest({ id: `item-description-${index}` });
     setStatus(`Item ${index + 1} added.`);
   };
@@ -408,7 +428,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
           <p className="invoice-lede">Make it clear. Make it yours.</p></div>
         <div className="invoice-environment">
           <InvoiceGeneratorBackground />
-          <p className="invoice-local-note">Private invoice workspace<span>Editor changes stay in this browser unless you connect selected details to chat.</span></p>
+          <p className="invoice-local-note">Private invoice workspace<span>Editor changes stay in this browser unless you connect selected details to chat. Client profiles you save go to your account.</span></p>
         </div>
       </section>
       {workspaceBridge && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"
@@ -494,7 +514,10 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
                   {field("taxNumber", "tax-number", "Tax registration number (optional)", { maxLength: 80 })}</div>
               </fieldset>
             </details>
-            <fieldset data-invoice-section="client"><legend><span>02</span> Bill to</legend>{field("clientName", "client-name", "Client name", { required: true, maxLength: 120 })}
+            <fieldset data-invoice-section="client"><legend><span>02</span> Bill to</legend>
+              <InvoiceClientProfiles invoice={invoice} locked={locked} activeProfileId={activeClientProfile?.id || null}
+                onActiveProfileChange={setActiveClientProfile} onApply={applyClientInvoice} />
+              {field("clientName", "client-name", "Client name", { required: true, maxLength: 120 })}
               {field("clientAddress", "client-address", "Client address", { multiline: true, maxLength: 400 })}</fieldset>
             <details className="invoice-settings" data-invoice-section="taxes">
               <summary><span><strong>Tax settings</strong><small>GST {invoice.gstRate || (assistant.guided ? "not selected" : "0")}% · PST {invoice.pstRate || (assistant.guided ? "not selected" : "0")}% · Choose taxes per item</small></span><span className="invoice-disclosure-label" aria-hidden="true">Edit</span></summary>
@@ -526,12 +549,12 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
                   <span>Before tax <strong>{calculation ? formatInvoiceMoney(calculation.lines[index].net, invoice.currency) : "Pending"}</strong></span></div>
               </div>)}</div>
               <button id="add-item" type="button" className="invoice-add-item" disabled={invoice.items.length >= MAX_INVOICE_ITEMS} onClick={() => addItem()}>+ Add line item</button>
-              <p className="invoice-help">{assistant.guided ? "New assisted items need explicit price, quantity and tax choices." : "New items start untaxed."} Duplicate keeps the original item’s rates and tax choices. {invoice.items.length}/{MAX_INVOICE_ITEMS} items.</p>
+              <p className="invoice-help">{assistant.guided ? "New assisted items need explicit price, quantity and tax choices." : activeClientProfile ? `New items start with ${activeClientProfile.name}'s rate and taxes.` : "New items start untaxed."} Duplicate keeps the original item’s rates and tax choices. {invoice.items.length}/{MAX_INVOICE_ITEMS} items.</p>
             </fieldset>
             <fieldset data-invoice-section="notes"><legend><span>04</span> Payment &amp; notes</legend>{field("notes", "invoice-notes", "Payment instructions / notes (optional)", { multiline: true, maxLength: 1500, placeholder: "Payment terms, reference numbers, or a note of thanks." })}</fieldset>
           </form>
           <details className="invoice-device-options"><summary>Privacy &amp; device storage</summary>
-            <p className="invoice-privacy">This workspace requires account sign-in. Authentication does not encrypt browser-local drafts. Invoice details stay in this browser unless you connect approved details to chat. Disconnect stops future sharing; it does not delete previously sent messages. Saving is optional, unencrypted, and limited to one draft per account on this browser. Shared-device users and other scripts on this site can access a saved draft. Export a draft for a portable backup.</p>
+            <p className="invoice-privacy">This workspace requires account sign-in. Authentication does not encrypt browser-local drafts. Invoice details stay in this browser unless you connect approved details to chat. Client profiles are the exception: the ones you save (client contact details, rate, currency, tax defaults, terms and notes) are stored with your account so they are available on any device, and deleting a profile removes it there. Disconnect stops future sharing; it does not delete previously sent messages. Saving is optional, unencrypted, and limited to one draft per account on this browser. Shared-device users and other scripts on this site can access a saved draft. Export a draft for a portable backup.</p>
             <button type="button" onClick={() => { if (window.confirm("Delete the saved device draft? The open invoice will not be changed.")) { try { if (locked || !draftKey) throw new Error("Sign in first."); localStorage.removeItem(draftKey); setSavedOnDevice(false); setDirty(true); setStatus("Saved device draft deleted. The open invoice is unchanged."); } catch { setActionError("The browser did not allow deleting the saved draft."); } } }}>Delete saved draft</button>
           </details>
         </section>

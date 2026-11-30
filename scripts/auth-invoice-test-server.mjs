@@ -136,6 +136,18 @@ export function createBuildServer(options) {
       });
       return;
     }
+    if (pathname === '/api/invoice-clients') {
+      // Fictional empty account: the invoice workspace shows its profile picker.
+      if (request.method !== 'POST') return send(response, 405, { code: 'clients_invalid' });
+      let text = '';
+      request.on('data', chunk => { text += chunk; if (text.length > 16384) request.destroy(); });
+      request.on('end', () => {
+        let body; try { body = JSON.parse(text); } catch { /* Invalid fixture input. */ }
+        if (body?.action !== 'list') return send(response, 503, { code: 'clients_unavailable' });
+        send(response, 200, { profiles: [] });
+      });
+      return;
+    }
     if (pathname === '/api/metabloom-threads') {
       void serveThreads(request, response);
       return;
