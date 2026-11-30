@@ -87,6 +87,46 @@ html.home-route:has(.nav-overlay--open) body { overflow: hidden !important; }
 .home-art-line { fill: var(--aetheris-line-strong); }
 .home-art-rule { fill: var(--aetheris-line-strong); }
 .home-art--invoice { filter: drop-shadow(0 12px 20px rgba(52, 28, 72, 0.14)); }
+/* Calendar widget: today, what's next and this month, in the Orb card's slot.
+   It keeps the card recipe (glass, radius, hover) and swaps the illustration
+   for live content. Everything inside is presentation; the card is one link. */
+.home-calendar .home-tool-top > .home-calendar-month { color: var(--aetheris-ink-2); font: 400 12px/1.6 var(--aetheris-font-mono); letter-spacing: .03em; }
+.home-calendar-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.home-calendar-body { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44%); gap: 24px; align-items: start; margin-top: 14px; }
+.home-calendar p { margin: 0; }
+.home-calendar-weekday { color: var(--aetheris-teal); font: 500 12px/1.4 var(--aetheris-font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.home-calendar-day { margin-top: 2px !important; font: 500 64px/1 var(--aetheris-font-sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.home-calendar-next { margin-top: 16px; }
+.home-calendar-label { color: var(--aetheris-ink-2); font: 400 11px/1.5 var(--aetheris-font-mono); letter-spacing: .1em; text-transform: uppercase; }
+.home-calendar-note { margin-top: 8px !important; color: var(--aetheris-ink-2); font-size: 14px; line-height: 1.5; }
+.home-calendar-events { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.home-calendar-events li { position: relative; display: grid; min-width: 0; padding-left: 12px; }
+.home-calendar-events li::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 0; width: 3px; border-radius: 3px; background: var(--aetheris-spectral-v, var(--aetheris-spectral)); }
+.home-calendar-when { overflow: hidden; color: var(--aetheris-ink-2); font: 400 11px/1.5 var(--aetheris-font-mono); letter-spacing: .02em; text-overflow: ellipsis; white-space: nowrap; }
+.home-calendar-title { overflow: hidden; color: var(--aetheris-ink); font-size: 14px; font-weight: 500; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.home-calendar-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; }
+.home-calendar-head { padding-bottom: 4px; color: var(--aetheris-ink-2); font: 500 10px/1.6 var(--aetheris-font-mono); }
+.home-calendar-cell { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border-radius: 999px; color: var(--aetheris-ink); font-size: 12px; line-height: 1; }
+.home-calendar-cell[data-outside='true'] { opacity: .32; }
+.home-calendar-cell[data-busy='true']::after { content: ""; position: absolute; bottom: 12%; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--aetheris-spectral-violet, var(--aetheris-teal)); }
+.home-calendar-cell[data-today='true'] { background: var(--aetheris-spectral); color: #fff; font-weight: 600; box-shadow: 0 6px 16px -8px rgba(139, 108, 255, .7); }
+/* Today's own events are already listed under Up next; the ring says enough. */
+.home-calendar-cell[data-today='true']::after { display: none; }
+.home-calendar .home-tool-action { position: relative; z-index: 1; margin-top: auto; padding-top: 16px; }
+@media (max-width: 600px) {
+  .home-calendar-body { grid-template-columns: minmax(0, 1fr) minmax(0, 44%); gap: 14px; }
+  .home-calendar-when { letter-spacing: 0; }
+  .home-calendar-day { font-size: 52px; }
+  .home-calendar-cell { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .home-calendar-body { grid-template-columns: minmax(0, 1fr); }
+  .home-calendar-month-grid { display: none; }
+}
+@media (forced-colors: active) {
+  .home-calendar-cell[data-today='true'] { background: Highlight; color: HighlightText; box-shadow: none; }
+  .home-calendar-cell[data-busy='true']::after, .home-calendar-events li::before { background: CanvasText; }
+}
 .home-page .home-footer { position: relative; z-index: 1; display: flex; justify-content: center; padding: 12px 16px max(24px, env(safe-area-inset-bottom)); background: transparent; }
 .home-footer-pill { display: flex; align-items: center; padding: 0.75rem 1.6rem; border: 1px solid rgba(255,255,255,.22); border-radius: 100px; background: var(--aetheris-glass-surface); backdrop-filter: blur(32px) saturate(160%); -webkit-backdrop-filter: blur(32px) saturate(160%); box-shadow: 0 4px 24px #0000001a, 0 1px 4px #0000000f, inset 0 1px 0 #ffffff4d; }
 .home-footer-pill > span { padding-right: 0.4rem; color: var(--aetheris-ink-2); font: italic 300 1.2rem/1.5 'Poppins', sans-serif; letter-spacing: .025em; white-space: nowrap; }

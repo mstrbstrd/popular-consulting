@@ -300,3 +300,26 @@ test('turning on reduced motion during entry completes it without waiting', asyn
   unmount();
   expect(listeners.size).toBe(0);
 });
+
+test('with Calendar on, the calendar widget takes the Orb card slot and the old calendar card is gone', async () => {
+  const previous = process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED;
+  process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED = '1';
+  try {
+    const { container } = renderHome();
+    const tools = within(await enterHome());
+    const links = tools.getAllByRole('link');
+    expect(links).toHaveLength(4);
+    expect(links[0]).toHaveAccessibleName('Calendar');
+    expect(links[0]).toHaveAttribute('href', '/calendar');
+    expect(links.filter(link => link.getAttribute('href') === '/calendar')).toHaveLength(1);
+    expect(tools.queryByRole('link', { name: 'Orb' })).not.toBeInTheDocument();
+    for (const [name, href] of [['Canvas', '/popcan'], ['Dither Canvas', '/dither-canvas'], ['Invoice Generator', '/invoice-generator']]) {
+      expect(tools.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    expect(container.querySelector('.home-tool--orb')).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  } finally {
+    if (previous === undefined) delete process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED;
+    else process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED = previous;
+  }
+});

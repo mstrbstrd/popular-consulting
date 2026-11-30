@@ -6,6 +6,7 @@ import NavMenu from './NavMenu';
 import HomeBackground from './HomeBackground';
 import HeroLogo from './HeroLogo';
 import HomeOrbField from './HomeOrbField';
+import HomeCalendarWidget from './HomeCalendarWidget';
 import logo from '../assets/icons/logo2026_128.png';
 import { useHomeLiquidGlass } from './liquidGlassRefraction';
 import './HomePage.css';
@@ -23,14 +24,10 @@ const TOOLS = [
     description: 'Bring the details together. Preview, polish, and print your invoice.', action: 'Create an invoice' },
 ];
 
-const CALENDAR_TOOL = {
-  id: 'calendar',
-  title: 'Calendar',
-  category: 'Schedule & planning',
-  href: '/calendar',
-  description: 'Review your schedule, plan upcoming work, and coordinate events alongside Metabloom.',
-  action: 'Open calendar',
-};
+// With Calendar enabled, its live widget takes the first slot in place of the
+// Orb card (Metabloom is reachable from every page through the companion), so
+// Home stays an even 2x2. Without Calendar, the Orb card keeps that slot.
+const CALENDAR_WIDGET = { id: 'calendar-widget' };
 
 // One spectral palette for every feature illustration, matching the site's
 // structural gradient (cyan, violet, magenta, amber).
@@ -101,16 +98,6 @@ function ToolArtwork({ kind }) {
     <defs><Spectrum id={id} x2="1" y2=".55" /></defs>
     <g fill={`url(#${id})`}>{DITHER_DOTS.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>
   </svg>;
-  if (kind === 'calendar') return <svg className="home-art home-art--calendar" viewBox="0 0 260 200" focusable="false">
-    <defs><Spectrum id={id} x2="1" y2="0.4" /></defs>
-    <rect className="home-art-sheet" x="56" y="34" width="148" height="132" rx="16" />
-    <rect x="56" y="34" width="148" height="32" rx="16" fill={`url(#${id})`} />
-    <rect className="home-art-line" x="76" y="84" width="24" height="18" rx="5" />
-    <rect className="home-art-line" x="118" y="84" width="24" height="18" rx="5" />
-    <rect x="160" y="84" width="24" height="18" rx="5" fill={`url(#${id})`} />
-    <rect className="home-art-line" x="76" y="118" width="24" height="18" rx="5" />
-    <rect className="home-art-line" x="118" y="118" width="66" height="18" rx="5" />
-  </svg>;
   return <svg className="home-art home-art--invoice" viewBox="0 0 260 200" focusable="false">
     <defs><Spectrum id={id} x2="1" y2="0" /></defs>
     <rect className="home-art-sheet home-art-sheet--back" x="78" y="22" width="112" height="146" rx="10" transform="rotate(-9 134 95)" />
@@ -138,7 +125,7 @@ function HomeContent() {
   const { isDark } = useThemeMode();
   const signedIn = status === 'authenticated';
   const tools = process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED === '1'
-    ? [...TOOLS, CALENDAR_TOOL]
+    ? [CALENDAR_WIDGET, ...TOOLS.filter(tool => tool.id !== 'orb')]
     : TOOLS;
   // Home's Welcome is the screen right after signing in, and only then: the
   // sign-in callback lands on /home?signed-in=1. Every other visit opens the
@@ -231,7 +218,7 @@ function HomeContent() {
           <h1 id="home-title">Welcome back.</h1>
         </header>
         <section className="home-bento" aria-label="Your tools">
-          {tools.map(tool => <a key={tool.id} className={`aetheris-card home-tool home-tool--${tool.id}`} href={tool.href}
+          {tools.map(tool => tool === CALENDAR_WIDGET ? <HomeCalendarWidget key={tool.id} /> : <a key={tool.id} className={`aetheris-card home-tool home-tool--${tool.id}`} href={tool.href}
             aria-labelledby={`home-${tool.id}-title`} aria-describedby={`home-${tool.id}-description`}>
             <div className="home-tool-top"><span>{tool.category}</span></div>
             <div className="home-tool-art" aria-hidden="true">{tool.id === 'orb'
