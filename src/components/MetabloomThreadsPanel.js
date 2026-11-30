@@ -31,7 +31,7 @@ const dateLabel = value => {
 // request cancellation, and the paired conversation/workspace transition.
 export default function MetabloomThreadsPanel({ expanded, onExpandedChange, items = [], activeThreadId,
   loading = false, busy = false, pending = false, error = '', saveStatus = '', onRetry, onRefresh,
-  onNew, onOpen, onRename, onDelete, canSaveCopy = false, onSaveCopy, renderAppearance, renderBrand, renderNavigation, renderAccount }) {
+  onNew, onOpen, onRename, onDelete, onClearAll, canSaveCopy = false, onSaveCopy, renderAppearance, renderBrand, renderNavigation, renderAccount }) {
   const id = React.useId();
   const [wide, setWide] = React.useState(() => window.matchMedia?.(WIDE_QUERY).matches ?? window.innerWidth >= WIDE_FALLBACK);
   const [requestedSection, setRequestedSection] = React.useState(null);
@@ -39,6 +39,9 @@ export default function MetabloomThreadsPanel({ expanded, onExpandedChange, item
   const [title, setTitle] = React.useState('');
   const [operation, setOperation] = React.useState(null);
   const [localError, setLocalError] = React.useState('');
+  const [confirmClear, setConfirmClear] = React.useState(false);
+  const clearRef = React.useRef(null);
+  const clearCancelRef = React.useRef(null);
   const panelRef = React.useRef(null);
   const triggerRef = React.useRef(null);
   const closeRef = React.useRef(null);
@@ -123,6 +126,15 @@ export default function MetabloomThreadsPanel({ expanded, onExpandedChange, item
     if (editor?.type === 'rename') { renameRef.current?.focus({ preventScroll: true }); renameRef.current?.select(); }
     if (editor?.type === 'delete') cancelRef.current?.focus({ preventScroll: true });
   }, [editor]);
+  // Destructive confirmation starts on Cancel, like the single-chat Delete.
+  React.useLayoutEffect(() => { if (confirmClear) clearCancelRef.current?.focus({ preventScroll: true }); }, [confirmClear]);
+  const closeClear = () => {
+    setConfirmClear(false);
+    window.cancelAnimationFrame(focusFrameRef.current);
+    focusFrameRef.current = window.requestAnimationFrame(() => {
+      if (mountedRef.current) (clearRef.current?.isConnected ? clearRef.current : newRef.current)?.focus({ preventScroll: true });
+    });
+  };
 
   React.useEffect(() => {
     if (editor && !items.some(item => item.threadId === editor.threadId)) setEditor(null);
@@ -144,6 +156,7 @@ export default function MetabloomThreadsPanel({ expanded, onExpandedChange, item
     operationRef.current = null;
     setOperation(null);
     setEditor(null);
+    setConfirmClear(false);
     setLocalError('');
     latest.current.onExpandedChange(false);
     if (wide && restoreFocus) {
@@ -206,7 +219,8 @@ export default function MetabloomThreadsPanel({ expanded, onExpandedChange, item
       return;
     }
     if (event.key !== 'Escape') return;
-    if (editor) { event.preventDefault(); event.stopPropagation(); closeEditor(); }
+    if (confirmClear) { event.preventDefault(); event.stopPropagation(); closeClear(); }
+    else if (editor) { event.preventDefault(); event.stopPropagation(); closeEditor(); }
     else if (wide) { event.preventDefault(); close(); }
   };
   const themeIcon = <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.3" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11Z" fill="currentColor" /></svg>;
@@ -244,7 +258,25 @@ export default function MetabloomThreadsPanel({ expanded, onExpandedChange, item
     </div>
     <div className="metabloom-threads__body" aria-busy={loading}>
       {renderNavigation?.({ onNavigate: () => close(false), initialOpen: requestedSection === 'navigation' })}
-      <div className="metabloom-threads__list-heading"><p className="metabloom-threads__section" aria-hidden="true">Recents</p>{refresh}</div>
+      <div className="metabloom-threads__list-heading"><p className="metabloom-threads__section" aria-hidden="true">Recents</p>
+        <div className="metabloom-threads__list-tools">
+          {onClearAll && (items.length > 0 || message) && <button ref={clearRef} type="button" className="metabloom-threads__clear"
+            aria-expanded={confirmClear} aria-controls={`${id}-clear`} disabled={blocked}
+            onClick={() => { setEditor(null); setLocalError(''); setConfirmClear(value => !value); }}>Clear all</button>}
+          {refresh}
+        </div>
+      </div>
+      {confirmClear && <div id={`${id}-clear`} className="metabloom-threads__editing metabloom-threads__confirmation" role="group"
+        aria-labelledby={`${id}-clear-title`}>
+        <p id={`${id}-clear-title`}><strong>{items.length === 1 ? 'Delete your saved chat?'
+          : items.length ? `Delete all ${items.length} saved chats?` : 'Reset saved chats?'}</strong></p>
+        <p>This permanently removes every saved chat, including the one open now, and can't be undone. Saved work stays in your library.</p>
+        <div className="metabloom-threads__actions">
+          <button ref={clearCancelRef} type="button" disabled={Boolean(busy || operation)} onClick={closeClear}>Cancel</button>
+          <button type="button" className="metabloom-threads__danger" disabled={blocked}
+            onClick={() => run('clear', onClearAll, () => setConfirmClear(false))}>Delete all chats</button>
+        </div>
+      </div>}
       {loading && <p className="metabloom-threads__empty" role="status">Loading chats…</p>}
       {!loading && !message && !items.length && <p className="metabloom-threads__empty">No saved chats yet. Start a new chat to begin.</p>}
       {!!items.length && <table className="metabloom-threads__table">

@@ -21,6 +21,7 @@ Saving failures keep the current conversation visible and offer Retry. A conflic
 | `save` | `threadId`, `expectedVersion`, `title`, `snapshot` | `{ thread }` |
 | `rename` | `threadId`, `expectedVersion`, `title` | `{ thread }` |
 | `delete` | `threadId`, `expectedVersion` | `{ threadId, deleted: true }` |
+| `clear` | None | `{ cleared: true, count }`: every saved chat for the account is deleted |
 
 Thread IDs are lowercase UUIDs. Metadata contains only `threadId`, `title`, `version`, `createdAt`, `updatedAt` and `messageCount`. The server assigns canonical timestamps and versions. Titles are bounded to 160 characters. Version zero creates a new thread; later writes require the version last read by the client.
 
@@ -38,9 +39,13 @@ Exact repeated saves at the current version are no-ops. A lost-response retry wi
 
 Delete atomically removes active metadata, blanks the payload, and records a permanent tombstone. Repeating the confirmed delete is idempotent. A delayed save, including an old version-zero create, cannot recreate that ID. Tombstones do not expire.
 
+Clear all (the sidebar's **Clear all** control, behind a confirmation that starts on Cancel) deletes the account's whole thread key in one Lua script: every chat, payload and tombstone. That also resets the lifetime ID ledger, and it is the recovery path for a corrupt or unsupported record (a key, scope or owner mismatch still refuses). Saved work and other namespaces are untouched. Afterwards a stale tab's save of a cleared chat gets `threads_not_found` and can be kept with Save as new chat. The browser waits for any outgoing save, refuses while a reply is still arriving, then starts a fresh chat.
+
 ## Bounds and shared-service behavior
 
-The thread namespace permits 50 active threads, 16 MiB of active snapshot bytes, 1,000 lifetime thread IDs and 512 KiB of metadata per account. Deleted payload bytes are reclaimed, but deleted IDs and empty field names stay counted against the lifetime bound. These limits bound the physical hash as well as active content. Reaching a limit returns `threads_limit`; the service never prunes another thread or changes saved artifact/session keys to make room.
+The thread namespace permits 50 active threads, 16 MiB of active snapshot bytes, 1,000 lifetime thread IDs and 512 KiB of metadata per account. Deleted payload bytes are reclaimed, but deleted IDs and empty field names stay counted against the lifetime bound. These limits bound the physical hash as well as active content. Reaching a limit returns `threads_limit` with a `limit` reason (`thread_count`, `account_bytes`, `thread_bytes`, `lifetime` or `ledger`), and the browser names that bound and what to do; the service never prunes another thread or changes saved artifact/session keys to make room.
+
+A snapshot the browser cannot build (more than 200 messages, or a message field the durable parser does not accept) is local validation, not storage: it is reported as `threads_too_long` or `threads_unsavable`, never as "storage is full", and switching chats stays possible because retrying cannot fix it. Calendar and Gmail cards (`calendarProposal`, `calendarReceipt`, `calendarMoreItems`, `gmailProposal`, `gmailReceipt`) are part of snapshot version one and are re-validated with their own protocols; before this, any chat containing one could not be saved and was misreported as full storage.
 
 The existing Saved work content budget remains separate at 32 MiB per account. Application limits preserve headroom; deployment operators must still use sufficient provider capacity and a non-evicting durable Redis configuration. This endpoint never changes provider settings. Missing configuration, expiring keys, unexpected key types, invalid metadata or damaged payloads produce explicit errors, not an empty replacement account.
 

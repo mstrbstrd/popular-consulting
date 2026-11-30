@@ -127,6 +127,10 @@
 .orb-page .metabloom-threads__editing label { color: var(--aetheris-ink-2); font: 500 11px/1.5 var(--aetheris-font-mono); letter-spacing: 0.02em; }
 .orb-page .metabloom-threads__editing input { width: 100%; min-width: 0; font: 16px/1.4 var(--aetheris-font-sans); text-align: left; cursor: text; }
 .orb-page .metabloom-threads__confirmation { display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.orb-page .metabloom-threads__list-tools { display: flex; align-items: center; gap: 2px; }
+.orb-page .metabloom-threads button.metabloom-threads__clear { min-height: 44px; padding: 0 10px; border-color: transparent; background: transparent; color: var(--aetheris-ink-2); font: 500 11px/1.5 var(--aetheris-font-mono); letter-spacing: 0.02em; }
+.orb-page .metabloom-threads button.metabloom-threads__clear:hover:not(:disabled), .orb-page .metabloom-threads button.metabloom-threads__clear[aria-expanded='true'] { color: var(--aetheris-red); }
+.orb-page .metabloom-threads__body > .metabloom-threads__confirmation { margin: 0 0 8px; }
 .orb-page .metabloom-threads button.metabloom-threads__danger { border-color: var(--aetheris-danger-line); background: var(--aetheris-red-soft); color: var(--aetheris-red); }
 .orb-page .metabloom-threads__sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .orb-page .metabloom-threads__trigger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-color: transparent; border-radius: var(--aetheris-radius-pill); background: var(--aetheris-glass-panel); box-shadow: var(--aetheris-glass-specular); }

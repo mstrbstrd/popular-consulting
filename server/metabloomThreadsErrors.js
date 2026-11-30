@@ -9,8 +9,12 @@ const ERROR_STATUSES = Object.freeze({
   threads_unavailable: 503,
 });
 
-const threadsError = (code = 'threads_unavailable') =>
-  Object.assign(new Error(code), { code, status: ERROR_STATUSES[code] || 503 });
+// Which bound a threads_limit hit, so the person is told what to do about it.
+const THREAD_LIMIT_REASONS = Object.freeze(['thread_count', 'account_bytes', 'thread_bytes', 'lifetime', 'ledger']);
+
+const threadsError = (code = 'threads_unavailable', limit = null) =>
+  Object.assign(new Error(code), { code, status: ERROR_STATUSES[code] || 503,
+    ...(code === 'threads_limit' && THREAD_LIMIT_REASONS.includes(limit) ? { limit } : {}) });
 const isThreadsError = error => !!error && Object.hasOwn(ERROR_STATUSES, error.code);
 
-module.exports = { threadsError, isThreadsError };
+module.exports = { threadsError, isThreadsError, THREAD_LIMIT_REASONS };

@@ -132,5 +132,18 @@ redis.call(unpack(args))
 return result
 `;
 
-module.exports = { READ_THREADS_SCRIPT, COMMIT_THREADS_SCRIPT,
+// Clear all: one key holds every chat, snapshot and deletion tombstone for this
+// account, so deleting it is atomic and also frees the lifetime ID ledger. A
+// corrupt or unsupported record may be cleared (that is the way out of it);
+// a key/scope/owner mismatch may not.
+const CLEAR_THREADS_SCRIPT = limits + inspect + `if #ARGV~=2 then return failure('threads_invalid') end
+local raw,state,problem=inspect(ARGV[1],ARGV[2])
+if problem and problem~='threads_corrupt' and problem~='threads_unsupported' then return failure(problem) end
+local cleared=0
+if state and type(state.threads)=='table' then cleared=count(state.threads,MAX_THREADS) or 0 end
+redis.call('DEL',KEYS[1])
+return {'ok',cleared}
+`;
+
+module.exports = { READ_THREADS_SCRIPT, COMMIT_THREADS_SCRIPT, CLEAR_THREADS_SCRIPT,
   MAX_THREAD_ACCOUNT_BYTES, MAX_THREAD_IDS, MAX_THREAD_STATE_BYTES };

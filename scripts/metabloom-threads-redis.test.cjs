@@ -190,15 +190,62 @@ test('durable chat threads use isolated permanent atomic Redis snapshots', {
     const first = saveInput();
     await f.store.save(primary, first);
     const before = await redis.command(['DUMP', f.key]);
-    await assert.rejects(f.store.save(primary, saveInput()), { code: 'threads_limit' });
-    await assert.rejects(f.store.save(primary, { ...first, expectedVersion: 1, snapshot: snapshot('Longer '.repeat(100)) }), { code: 'threads_limit' });
+    await assert.rejects(f.store.save(primary, saveInput()), { code: 'threads_limit', limit: 'thread_count' });
+    await assert.rejects(f.store.save(primary, { ...first, expectedVersion: 1, snapshot: snapshot('Longer '.repeat(100)) }),
+      { code: 'threads_limit', limit: 'account_bytes' });
     assert.equal(await redis.command(['DUMP', f.key]), before);
     await f.store.delete(primary, { threadId: first.threadId, expectedVersion: 1 });
     const second = saveInput();
     await f.store.save(primary, second);
     await f.store.delete(primary, { threadId: second.threadId, expectedVersion: 1 });
-    await assert.rejects(f.store.save(primary, saveInput()), { code: 'threads_limit' });
+    await assert.rejects(f.store.save(primary, saveInput()), { code: 'threads_limit', limit: 'lifetime' });
     assert.equal(await redis.command(['HLEN', f.key]), 3);
+    // Clear all is the way out of the permanent-ID ledger.
+    assert.deepEqual(await f.store.clear(primary, {}), { cleared: true, count: 0 });
+    assert.equal((await f.store.save(primary, saveInput())).thread.version, 1);
+  });
+
+  await t.test('clear all deletes every chat and tombstone for one owner only, and repairs a corrupt record', async () => {
+    const f = setup(), kept = saveInput();
+    const otherKey = f.keyFor(other);
+    await f.store.save(other, kept);
+    const inputs = [saveInput(), saveInput(), saveInput()];
+    for (const input of inputs) await f.store.save(primary, input);
+    await f.store.delete(primary, { threadId: inputs[0].threadId, expectedVersion: 1 });
+    const sibling = `metabloom:saved:v1:{${f.config.scope}:${primary.accountKey}}`;
+    redis.registerKey(sibling);
+    await redis.command(['SET', sibling, 'fictional saved work']);
+
+    assert.deepEqual(await f.store.clear(primary, {}), { cleared: true, count: 2 });
+    assert.equal(await redis.command(['EXISTS', f.key]), 0);
+    assert.deepEqual(await f.store.list(primary), { items: [] });
+    // A stale tab's autosave of a cleared chat cannot recreate it silently.
+    await assert.rejects(f.store.save(primary, { ...inputs[1], expectedVersion: 1 }), { code: 'threads_not_found' });
+    // Repeat is harmless; other owners and saved work are untouched.
+    assert.deepEqual(await f.store.clear(primary, {}), { cleared: true, count: 0 });
+    assert.equal((await f.store.list(other)).items.length, 1);
+    assert.equal(await redis.command(['EXISTS', otherKey]), 1);
+    assert.equal(await redis.command(['GET', sibling]), 'fictional saved work');
+
+    await f.store.save(primary, saveInput());
+    await redis.command(['HSET', f.key, 'state', '{"broken":']);
+    await assert.rejects(f.store.list(primary), { code: 'threads_corrupt' });
+    assert.deepEqual(await f.store.clear(primary, {}), { cleared: true, count: 0 });
+    assert.deepEqual(await f.store.list(primary), { items: [] });
+    await assert.rejects(f.store.clear(primary, { extra: true }), { code: 'threads_invalid' });
+  });
+
+  await t.test('chats with calendar cards save and reopen intact', async () => {
+    const f = setup(), input = saveInput();
+    const receipt = { version: 1, requestId: 'req_cards', operationId: 'calop_outbound', status: 'applied',
+      calendarVersion: 2, eventId: 'evt_outbound', eventRevision: 1, undoToken: null, requiresConfirmation: false,
+      message: 'Event added to your calendar.', event: null };
+    Object.assign(input.snapshot.conversation.messages[1], { calendarReceipt: receipt,
+      calendarMoreItems: [{ proposal: null, receipt: { ...receipt, operationId: 'calop_return', eventId: 'evt_return' } }] });
+    assert.equal((await f.store.save(primary, input)).thread.version, 1);
+    const reopened = (await f.store.open(primary, { threadId: input.threadId })).snapshot.conversation.messages[1];
+    assert.equal(reopened.calendarReceipt.eventId, 'evt_outbound');
+    assert.equal(reopened.calendarMoreItems[0].receipt.eventId, 'evt_return');
   });
 
   await t.test('session rotation keeps the same namespace while origin/environment remain isolated', async () => {

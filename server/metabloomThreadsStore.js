@@ -3,7 +3,7 @@ const { validateMetabloomSavedWorkScope } = require('./metabloomSavedWorkDatabas
 const { threadsError, isThreadsError } = require('./metabloomThreadsErrors');
 const { parseMetabloomThreadRequest, parseMetabloomThreadMetadata, parseMetabloomThreadSnapshot,
   isMetabloomThreadId, MAX_METABLOOM_THREAD_SNAPSHOT_BYTES, MAX_METABLOOM_THREADS } = require('../src/components/metabloomThreadProtocol');
-const { READ_THREADS_SCRIPT, COMMIT_THREADS_SCRIPT,
+const { READ_THREADS_SCRIPT, COMMIT_THREADS_SCRIPT, CLEAR_THREADS_SCRIPT,
   MAX_THREAD_ACCOUNT_BYTES, MAX_THREAD_IDS, MAX_THREAD_STATE_BYTES } = require('./metabloomThreadsRedisScripts');
 
 const MAX_VERSION = 2147483647;
@@ -135,7 +135,7 @@ function createMetabloomThreadsStore({ config, command, now = Date.now } = {}) {
   };
   const commit = async (owner, record, state, operation, threadId, content, options) => {
     const raw = canonicalJson(state);
-    if (Buffer.byteLength(raw, 'utf8') > MAX_THREAD_STATE_BYTES) throw threadsError('threads_limit');
+    if (Buffer.byteLength(raw, 'utf8') > MAX_THREAD_STATE_BYTES) throw threadsError('threads_limit', 'ledger');
     parseState(raw, scope.scope, owner);
     const result = await run(['EVAL', COMMIT_THREADS_SCRIPT, '1', key(owner),
       record.raw || '', raw, operation, threadId, scope.scope, owner, content || ''], options);
@@ -183,7 +183,7 @@ function createMetabloomThreadsStore({ config, command, now = Date.now } = {}) {
       // Capture validated caller data before the first await. A later edit in
       // another tab/view cannot change the snapshot whose receipt we return.
       const content = canonicalJson(snapshot), bytes = Buffer.byteLength(content, 'utf8'), digest = sha256(content);
-      if (bytes > MAX_METABLOOM_THREAD_SNAPSHOT_BYTES) throw threadsError('threads_limit');
+      if (bytes > MAX_METABLOOM_THREAD_SNAPSHOT_BYTES) throw threadsError('threads_limit', 'thread_bytes');
       return change(owner, threadId, options, record => {
         if (record.state?.deleted[threadId]) throw threadsError('threads_deleted');
         const state = record.state || { schemaVersion: 1, scope: scope.scope, accountKey: owner,
@@ -197,8 +197,9 @@ function createMetabloomThreadsStore({ config, command, now = Date.now } = {}) {
         if (item) requireVersion(item, expectedVersion);
         else if (expectedVersion !== 0) throw threadsError('threads_not_found');
         const active = Object.keys(state.threads).length;
-        if ((!item && (active >= limits.threads || active + Object.keys(state.deleted).length >= limits.ids))
-          || state.totalBytes - (item?.bytes || 0) + bytes > limits.bytes) throw threadsError('threads_limit');
+        if (!item && active >= limits.threads) throw threadsError('threads_limit', 'thread_count');
+        if (!item && active + Object.keys(state.deleted).length >= limits.ids) throw threadsError('threads_limit', 'lifetime');
+        if (state.totalBytes - (item?.bytes || 0) + bytes > limits.bytes) throw threadsError('threads_limit', 'account_bytes');
         const updatedAt = timestamp(item?.updatedAt);
         const next = { threadId, title, version: (item?.version || 0) + 1, createdAt: item?.createdAt || updatedAt,
           updatedAt, messageCount: snapshot.conversation.messages.length, bytes, sha256: digest, operation: 'save' };
@@ -223,6 +224,17 @@ function createMetabloomThreadsStore({ config, command, now = Date.now } = {}) {
         item.operation = 'rename';
         return { state: record.state, operation: 'rename', result: { thread: metadata(item) } };
       });
+    },
+    // Deletes every saved chat for the account. Saved work lives in its own
+    // store and is untouched. Other tabs then get threads_not_found on save
+    // and can keep their conversation as a new chat.
+    async clear(identity, input, options) {
+      const owner = accountKey(identity);
+      requestInput('clear', input, []);
+      const result = await run(['EVAL', CLEAR_THREADS_SCRIPT, '1', key(owner), scope.scope, owner], options);
+      if (!Array.isArray(result) || result.length !== 2 || result[0] !== 'ok'
+        || !integer(result[1], 0, MAX_METABLOOM_THREADS)) throw threadsError();
+      return { cleared: true, count: result[1] };
     },
     async delete(identity, input, options) {
       const owner = accountKey(identity);

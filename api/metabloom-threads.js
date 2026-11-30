@@ -73,7 +73,7 @@ function createMetabloomThreadsHandler({ getStore = defaultStore, authenticate =
       const code = controller.signal.aborted ? timedOut ? 'threads_timeout' : 'threads_cancelled'
         : isThreadsError(error) ? error.code : 'threads_unavailable';
       const status = code === 'threads_timeout' ? 504 : code === 'threads_cancelled' ? 499 : threadsError(code).status;
-      return send(response, status, { code, requestRef });
+      return send(response, status, { code, ...(code === 'threads_limit' && error?.limit ? { limit: error.limit } : {}), requestRef });
     } finally {
       clearTimeout(timeout);
       response.off?.('close', closed);

@@ -6,6 +6,8 @@ const { parseMetabloomResearchReferenceMetadata, parseMetabloomResearchAttachmen
   parseMetabloomResearchAnswerSources } = require('./metabloomResearchReference');
 const { parseMetabloomArtifactAttachment } = require('./metabloomArtifactReference');
 const { parseMetabloomSavedWorkMetadata, parseMetabloomSavedWorkRequest } = require('./metabloomSavedWorkProtocol');
+const { parseCalendarProposal, parseCalendarReceipt } = require('./metabloomCalendarProtocol');
+const { parseGmailProposal, parseGmailReceipt } = require('./metabloomGmailProtocol');
 const { resolveMetabloomEmote, MAX_METABLOOM_EMOTE_SEGMENTS, MAX_METABLOOM_EMOTE_RESPONSE_CHARS,
   MAX_METABLOOM_EMOTE_TOTAL_CHARS } = require('./metabloomEmoteLibrary');
 
@@ -18,6 +20,7 @@ const MAX_METABLOOM_THREADS = 50;
 const MAX_VERSION = 2147483647;
 const METABLOOM_THREAD_SNAPSHOT_OPTIONS = Object.freeze({ strict: true,
   maxRecords: MAX_METABLOOM_THREAD_VISUALS, maxBytes: MAX_METABLOOM_THREAD_SNAPSHOT_BYTES });
+const TOOL_CARD_FIELDS = ['calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt'];
 const sources = ['interface', 'model', 'preview', 'external', 'saved-work', 'error', 'tool'];
 // These historical presentation IDs are part of snapshot version one. Restoring
 // them never invokes actions or resumes a request.
@@ -90,7 +93,8 @@ const parseBaseline = (value, artifact) => {
 
 const parseMessage = value => {
   if (!keys(value, ['id', 'role', 'content', 'status'], ['source', 'emote', 'segments', 'actionChain', 'sources',
-    'researchDetails', 'researchBrief', 'researchReference', 'researchReused', 'savedArtifact', 'savedWorkBaseline'])
+    'researchDetails', 'researchBrief', 'researchReference', 'researchReused', 'savedArtifact', 'savedWorkBaseline',
+    ...TOOL_CARD_FIELDS])
     || !['user', 'assistant'].includes(value.role) || !value.id.startsWith(`${value.role}-`)
     || !integer(messageNumber(value.id), 1, Number.MAX_SAFE_INTEGER - 1)
     || !['complete', 'interrupted', 'error'].includes(value.status)
@@ -99,8 +103,8 @@ const parseMessage = value => {
     || (has(value, 'source') && !sources.includes(value.source))
     || (has(value, 'emote') && value.emote !== null && !resolveMetabloomEmote(value.emote))) return null;
   if (value.role === 'user' && (value.status !== 'complete' || !value.content.trim()
-    || ['sources', 'researchDetails', 'researchBrief', 'researchReference', 'researchReused', 'savedArtifact', 'savedWorkBaseline']
-      .some(name => has(value, name)))) return null;
+    || ['sources', 'researchDetails', 'researchBrief', 'researchReference', 'researchReused', 'savedArtifact', 'savedWorkBaseline',
+      ...TOOL_CARD_FIELDS].some(name => has(value, name)))) return null;
   if (has(value, 'segments')) {
     if (!Array.isArray(value.segments) || value.segments.length > MAX_METABLOOM_EMOTE_SEGMENTS
       || (value.role === 'user' && value.segments.length)) return null;
@@ -128,6 +132,27 @@ const parseMessage = value => {
     if (duration > 24000) return null;
   }
   const result = { ...value };
+  // Calendar and Gmail cards are part of the conversation. Each is re-validated
+  // with its own protocol; the server still checks revisions before any action.
+  for (const [name, parse] of [['calendarProposal', parseCalendarProposal], ['calendarReceipt', parseCalendarReceipt],
+    ['gmailProposal', parseGmailProposal], ['gmailReceipt', parseGmailReceipt]]) {
+    if (!has(value, name)) continue;
+    const parsed = parse(value[name]);
+    if (!parsed) return null;
+    result[name] = parsed;
+  }
+  if (has(value, 'calendarMoreItems')) {
+    const items = value.calendarMoreItems;
+    if (!Array.isArray(items) || !items.length || items.length > 3) return null;
+    result.calendarMoreItems = [];
+    for (const item of items) {
+      if (!keys(item, ['proposal', 'receipt'])) return null;
+      const proposal = item.proposal === null ? null : parseCalendarProposal(item.proposal);
+      const receipt = item.receipt === null ? null : parseCalendarReceipt(item.receipt);
+      if ((item.proposal !== null && !proposal) || (item.receipt !== null && !receipt) || (!proposal && !receipt)) return null;
+      result.calendarMoreItems.push({ proposal, receipt });
+    }
+  }
   const report = has(value, 'researchDetails') ? parseMetabloomResearchReport(value.researchDetails) : null;
   if (has(value, 'researchDetails') && !report) return null;
   if (report) result.researchDetails = report;
@@ -257,7 +282,7 @@ function parseMetabloomThreadRequest(input) {
   try {
     const value = copyJson(input, MAX_METABLOOM_THREAD_REQUEST_BYTES);
     if (!object(value)) return null;
-    if (value.action === 'list') return keys(value, ['action']) ? value : null;
+    if (value.action === 'list' || value.action === 'clear') return keys(value, ['action']) ? value : null;
     if (value.action === 'open') return keys(value, ['action', 'threadId']) && isMetabloomThreadId(value.threadId) ? value : null;
     if (value.action === 'delete') return keys(value, ['action', 'threadId', 'expectedVersion'])
       && isMetabloomThreadId(value.threadId) && integer(value.expectedVersion, 1, MAX_VERSION) ? value : null;
@@ -279,6 +304,8 @@ function parseMetabloomThreadResponse(inputRequest, input) {
       const items = value.items.map(parseMetabloomThreadMetadata);
       return items.every(Boolean) && new Set(items.map(item => item.threadId)).size === items.length ? { items } : null;
     }
+    if (request.action === 'clear') return keys(value, ['cleared', 'count']) && value.cleared === true
+      && integer(value.count, 0, MAX_METABLOOM_THREADS) ? value : null;
     if (request.action === 'delete') return keys(value, ['threadId', 'deleted'])
       && value.threadId === request.threadId && value.deleted === true ? value : null;
     if (!keys(value, request.action === 'open' ? ['thread', 'snapshot'] : ['thread'])) return null;

@@ -9,14 +9,26 @@ const METABLOOM_THREAD_ERRORS = Object.freeze({
   threads_conflict: 'This chat changed in another tab. Save your current conversation as a copy to keep both versions.',
   threads_deleted: 'This chat was deleted in another tab. Save a copy to keep your current conversation.',
   threads_limit: 'Saved chat storage is full, or this conversation has reached its size limit. Your current conversation is still here.',
+  threads_too_long: 'This chat has reached 200 messages, the most one saved chat can hold. It is still here; start a new chat to keep saving.',
+  threads_unsavable: 'Part of this chat could not be saved. Your conversation is still here; start a new chat to keep saving.',
   threads_corrupt: 'This saved chat could not be read. Your current conversation is still here.',
   threads_unavailable: 'Saved chats are temporarily unavailable. Your current conversation is still here. Please retry.',
   threads_timeout: 'Saving or loading this chat took too long. Please retry to confirm its status.',
   threads_cancelled: 'The saved chat request was cancelled.',
 });
-const failure = (code = 'threads_unavailable', status) => Object.assign(
-  new Error(METABLOOM_THREAD_ERRORS[code] || METABLOOM_THREAD_ERRORS.threads_unavailable),
-  { code, ...(Number.isInteger(status) ? { status } : {}) });
+// threads_limit names the bound that was hit, so the message says what to do.
+const METABLOOM_THREAD_LIMIT_ERRORS = Object.freeze({
+  thread_count: 'You have 50 saved chats, the maximum. Delete some chats, or use Clear all, to save new ones. Your current conversation is still here.',
+  account_bytes: 'Saved chats have used all 16 MB of storage. Delete some long chats, or use Clear all, to keep saving. Your current conversation is still here.',
+  thread_bytes: 'This chat is larger than 2 MB, the most one saved chat can hold. It is still here; start a new chat to keep saving.',
+  lifetime: 'This account has created 1,000 chats, including deleted ones. Use Clear all to reset saved chats. Your current conversation is still here.',
+  ledger: 'Saved chat history is full. Use Clear all to reset saved chats. Your current conversation is still here.',
+});
+const failure = (code = 'threads_unavailable', status, limit) => Object.assign(
+  new Error((code === 'threads_limit' && METABLOOM_THREAD_LIMIT_ERRORS[limit])
+    || METABLOOM_THREAD_ERRORS[code] || METABLOOM_THREAD_ERRORS.threads_unavailable),
+  { code, ...(Number.isInteger(status) ? { status } : {}),
+    ...(code === 'threads_limit' && METABLOOM_THREAD_LIMIT_ERRORS[limit] ? { limit } : {}) });
 
 async function requestMetabloomThread(input, { signal, fetchImpl = globalThis.fetch } = {}) {
   const request = parseMetabloomThreadRequest(input);
@@ -55,12 +67,13 @@ async function requestMetabloomThread(input, { signal, fetchImpl = globalThis.fe
     }
     const value = JSON.parse(text + decoder.decode());
     if (!response.ok) throw failure(Object.prototype.hasOwnProperty.call(METABLOOM_THREAD_ERRORS, value?.code)
-      ? value.code : 'threads_unavailable', response.status);
+      ? value.code : 'threads_unavailable', response.status, value?.limit);
     const parsed = parseMetabloomThreadResponse(request, value);
     if (!parsed) throw failure('threads_invalid');
     return parsed;
   } catch (error) {
     if (controller.signal.aborted) throw failure(timedOut ? 'threads_timeout' : 'threads_cancelled');
+    if (error?.code && error.message && Object.prototype.hasOwnProperty.call(METABLOOM_THREAD_ERRORS, error.code)) throw error;
     throw failure(Object.prototype.hasOwnProperty.call(METABLOOM_THREAD_ERRORS, error?.code)
       ? error.code : 'threads_unavailable', error?.status);
   } finally {
@@ -72,4 +85,4 @@ async function requestMetabloomThread(input, { signal, fetchImpl = globalThis.fe
   }
 }
 
-module.exports = { requestMetabloomThread, METABLOOM_THREAD_ERRORS };
+module.exports = { requestMetabloomThread, METABLOOM_THREAD_ERRORS, METABLOOM_THREAD_LIMIT_ERRORS };

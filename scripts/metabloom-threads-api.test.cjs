@@ -228,3 +228,23 @@ test('the local browser fixture preserves thread contracts without calling produ
     assert.deepEqual((await send({ action: 'list' })).body, { items: [] });
   });
 });
+
+test('clear all routes to the store with no caller input, and a limit reason reaches the browser', async () => {
+  const calls = [];
+  const handler = createMetabloomThreadsHandler({ authenticate, getStore: () => ({
+    clear: async (...args) => { calls.push(args); return { cleared: true, count: 3 }; },
+    list: async () => { throw threadsError('threads_limit', 'lifetime'); },
+  }) });
+  const cleared = await invoke(handler, { action: 'clear' });
+  assert.equal(cleared.statusCode, 200);
+  assert.deepEqual(json(cleared), { cleared: true, count: 3 });
+  assert.deepEqual(calls[0][0], identity);
+  assert.deepEqual(calls[0][1], {});
+  assert.equal((await invoke(handler, { action: 'clear', threadId: randomUUID() })).statusCode, 400);
+  const limited = await invoke(handler, { action: 'list' });
+  assert.equal(limited.statusCode, 409);
+  assert.equal(json(limited).code, 'threads_limit');
+  assert.equal(json(limited).limit, 'lifetime');
+  // Unknown reasons are never forwarded.
+  assert.equal(threadsError('threads_limit', 'made_up').limit, undefined);
+});

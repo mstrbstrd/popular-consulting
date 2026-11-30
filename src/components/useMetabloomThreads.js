@@ -1,7 +1,7 @@
 import React from 'react';
 import { createMetabloomThreadSnapshot, parseMetabloomThreadSnapshot,
-  parseMetabloomThreadMetadata, isMetabloomThreadId } from './metabloomThreadProtocol';
-import { requestMetabloomThread, METABLOOM_THREAD_ERRORS } from './metabloomThreadApiClient';
+  parseMetabloomThreadMetadata, isMetabloomThreadId, MAX_METABLOOM_THREAD_MESSAGES } from './metabloomThreadProtocol';
+import { requestMetabloomThread, METABLOOM_THREAD_ERRORS, METABLOOM_THREAD_LIMIT_ERRORS } from './metabloomThreadApiClient';
 import { isMetabloomThreadsDocked } from './MetabloomThreadsPanel';
 
 const newId = () => {
@@ -27,7 +27,12 @@ const titleFor = snapshot => {
 };
 const sortThreads = items => [...items].sort((first, second) => second.updatedAt.localeCompare(first.updatedAt)
   || first.threadId.localeCompare(second.threadId));
-const publicError = error => METABLOOM_THREAD_ERRORS[error?.code] || METABLOOM_THREAD_ERRORS.threads_unavailable;
+// Retrying cannot fix these: the chat itself is too big or cannot be stored.
+// Switching chats must still be possible; the last saved version remains.
+const PERMANENT_SAVE_FAILURES = new Set(['threads_too_long', 'threads_unsavable', 'threads_limit:thread_bytes']);
+const permanentFailure = item => PERMANENT_SAVE_FAILURES.has(item.saveError);
+const publicError = error => METABLOOM_THREAD_LIMIT_ERRORS[error?.limit] || METABLOOM_THREAD_ERRORS[error?.code]
+  || METABLOOM_THREAD_ERRORS.threads_unavailable;
 
 // A session owns both restore units and both live readers. It is replaced only
 // after a destination has loaded and the outgoing snapshot has been confirmed.
@@ -71,7 +76,11 @@ function createSession({ snapshot, thread = null, id, confirmedSnapshot = null, 
     const work = session.visualsReader?.(conversation.messages)
       || { visuals: session.parts.orbVisuals, workspace: session.parts.orbWorkspace };
     const snapshot = createMetabloomThreadSnapshot({ conversation, ...work });
-    if (!snapshot) throw Object.assign(new Error(METABLOOM_THREAD_ERRORS.threads_limit), { code: 'threads_limit' });
+    if (!snapshot) {
+      // This is local validation, not server storage: say which it was.
+      const code = conversation.messages?.length > MAX_METABLOOM_THREAD_MESSAGES ? 'threads_too_long' : 'threads_unsavable';
+      throw Object.assign(new Error(METABLOOM_THREAD_ERRORS[code]), { code });
+    }
     session.snapshot = snapshot;
     return { snapshot, pending: session.isPending() };
   };
@@ -132,7 +141,8 @@ export default function useMetabloomThreads({ navigation, enabled, request = req
   }, [request]);
   const dirty = item => JSON.stringify(item.snapshot) !== JSON.stringify(item.confirmedSnapshot);
   const showFailure = React.useCallback((item, error) => {
-    item.saveError = error?.code || 'threads_unavailable';
+    item.saveError = error?.code === 'threads_limit' && error?.limit === 'thread_bytes'
+      ? 'threads_limit:thread_bytes' : error?.code || 'threads_unavailable';
     setView(previous => ({ ...previous, error: publicError(error), saveStatus: 'Not saved',
       canSaveCopy: ['threads_conflict', 'threads_deleted', 'threads_not_found'].includes(item.saveError) }));
   }, []);
@@ -285,7 +295,7 @@ export default function useMetabloomThreads({ navigation, enabled, request = req
   }, [active]);
   const open = React.useCallback(threadId => action(async (item, epoch) => {
     if (threadId === item.id) return true;
-    if (!(await flush(item))) return false;
+    if (!(await flush(item)) && !(active(item, epoch) && permanentFailure(item))) return false;
     const response = await call({ action: 'open', threadId });
     if (!active(item, epoch)) return false;
     updateItem(response.thread);
@@ -293,7 +303,8 @@ export default function useMetabloomThreads({ navigation, enabled, request = req
     return true;
   }), [action, active, call, flush, install, updateItem]);
   const startNew = React.useCallback(() => action(async (item, epoch) => {
-    if (!(await flush(item)) || !active(item, epoch)) return false;
+    if (!(await flush(item)) && !permanentFailure(item)) return false;
+    if (!active(item, epoch)) return false;
     install(emptySnapshot());
     return true;
   }), [action, active, flush, install]);
@@ -327,6 +338,21 @@ export default function useMetabloomThreads({ navigation, enabled, request = req
     if (threadId === item.id) install(emptySnapshot());
     return true;
   }), [action, active, call, install, remember]);
+  // Deletes every saved chat for the account, then starts a fresh chat. The
+  // current reply must be finished (action() refuses while one is pending).
+  const clearAll = React.useCallback(() => action(async (item, epoch) => {
+    if (item.saving) await item.saving.catch?.(() => {});
+    if (!active(item, epoch)) return false;
+    await call({ action: 'clear' });
+    if (!active(item, epoch)) return false;
+    for (const thread of itemsRef.current) {
+      mutations.current.items.set(thread.threadId, { revision: ++mutations.current.revision, thread: null });
+    }
+    itemsRef.current = [];
+    setView(previousView => ({ ...previousView, items: [], error: '', canSaveCopy: false }));
+    install(emptySnapshot());
+    return true;
+  }), [action, active, call, install]);
   const saveCopy = React.useCallback(() => action(async (item, epoch) => {
     if (!['threads_conflict', 'threads_deleted', 'threads_not_found'].includes(item.saveError)) return false;
     const { snapshot } = item.capture();
@@ -383,6 +409,6 @@ export default function useMetabloomThreads({ navigation, enabled, request = req
   return { enabled, session, navigation: adapter, expanded, setExpanded,
     panelProps: { ...view, expanded, onExpandedChange: setExpanded,
       activeThreadId: session.thread?.threadId || null, onNew: startNew, onOpen: open,
-      onRename: rename, onDelete: remove, onRefresh: refresh, onRetry: retry,
+      onRename: rename, onDelete: remove, onClearAll: clearAll, onRefresh: refresh, onRetry: retry,
       onSaveCopy: saveCopy }, busy: view.busy };
 }

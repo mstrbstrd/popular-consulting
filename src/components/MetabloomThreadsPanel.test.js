@@ -360,3 +360,36 @@ test('mobile Theme stays inside the drawer and Escape closes settings before the
   fireEvent.click(within(drawer).getByRole('button', { name: 'Close chats' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+test('Clear all asks first, starts on Cancel, names the count, and runs once only after confirming', async () => {
+  const cleared = deferred();
+  const onClearAll = jest.fn().mockReturnValue(cleared.promise);
+  mount({ onClearAll });
+  const trigger = screen.getByRole('button', { name: 'Clear all' });
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Delete all 2 saved chats?')).toBeInTheDocument();
+  expect(screen.getByText(/can't be undone\. Saved work stays in your library\./)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  expect(onClearAll).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Escape' });
+  expect(screen.queryByText('Delete all 2 saved chats?')).not.toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete all chats' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete all chats' }));
+  expect(onClearAll).toHaveBeenCalledTimes(1);
+  await act(async () => cleared.resolve(true));
+  expect(screen.queryByRole('button', { name: 'Delete all chats' })).not.toBeInTheDocument();
+});
+
+test('Clear all is offered when a storage error shows with no chats listed, and is hidden without a handler', () => {
+  const view = mount({ items: [], error: 'Saved chat history is full. Use Clear all to reset saved chats.', onClearAll: jest.fn() });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+  expect(screen.getByText('Reset saved chats?')).toBeInTheDocument();
+  view.unmount();
+  mount();
+  expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+});

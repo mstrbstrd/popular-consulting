@@ -274,3 +274,76 @@ test('history collapse changes presentation without replacing the active session
   expect(state.current.session).toBe(old);
   expect(api.request.mock.calls.map(([input]) => input.action)).toEqual(['list']);
 });
+
+test('a chat with calendar cards saves, instead of reporting storage as full', async () => {
+  const api = server();
+  const state = await harness({ request: api.request });
+  const receipt = { version: 1, requestId: 'req_cards', operationId: 'calop_outbound', status: 'applied', calendarVersion: 2,
+    eventId: 'evt_outbound', eventRevision: 1, undoToken: null, requiresConfirmation: false,
+    message: 'Event added to your calendar.', event: null };
+  await state.change(model => {
+    const conversation = snapshot().conversation;
+    conversation.messages[1] = { ...conversation.messages[1], calendarReceipt: receipt,
+      calendarMoreItems: [{ proposal: null, receipt: { ...receipt, operationId: 'calop_return', eventId: 'evt_return' } }] };
+    model.conversation = conversation;
+  });
+  await tick(1200);
+  expect(state.current.panelProps.error).toBe('');
+  expect(state.current.panelProps.saveStatus).toBe('Saved');
+  const saved = api.records.values().next().value.snapshot.conversation.messages[1];
+  expect(saved.calendarMoreItems[0].receipt.eventId).toBe('evt_return');
+});
+
+test('a chat that can never be saved says why and still lets the person start a new chat', async () => {
+  const api = server();
+  const state = await harness({ request: api.request });
+  await state.change(model => {
+    const conversation = snapshot().conversation;
+    conversation.messages[1] = { ...conversation.messages[1], unknownCard: { anything: true } };
+    model.conversation = conversation;
+  });
+  expect(state.current.panelProps.error).toMatch(/Part of this chat could not be saved/);
+  expect(state.current.panelProps.error).not.toMatch(/storage is full/);
+  const old = state.current.session;
+  await act(async () => { expect(await state.current.panelProps.onNew()).toBe(true); });
+  expect(state.current.session).not.toBe(old);
+  expect(state.current.panelProps.error).toBe('');
+});
+
+test('a server limit names the bound that was hit', async () => {
+  const api = server();
+  api.request.mockImplementation(input => input.action === 'save'
+    ? Promise.reject(Object.assign(new Error(), { code: 'threads_limit', limit: 'thread_count' })) : api.handler(input));
+  const state = await harness({ request: api.request });
+  await state.change(model => { model.conversation = snapshot().conversation; });
+  await tick(1200);
+  expect(state.current.panelProps.error).toMatch(/You have 50 saved chats, the maximum/);
+});
+
+test('Clear all waits for the outgoing save, deletes everything once and starts a fresh chat', async () => {
+  const api = server([{ thread: metadata(id(1)), snapshot: snapshot() }, { thread: metadata(id(2), 'Second'), snapshot: snapshot('Second') }]);
+  api.request.mockImplementation(input => {
+    if (input.action === 'clear') { api.records.clear(); return Promise.resolve({ cleared: true, count: 2 }); }
+    return api.handler(input);
+  });
+  const state = await harness({ request: api.request });
+  expect(state.current.panelProps.items).toHaveLength(2);
+  await state.change(model => { model.conversation = snapshot('Current').conversation; });
+  const old = state.current.session;
+  await act(async () => { expect(await state.current.panelProps.onClearAll()).toBe(true); });
+  expect(api.request.mock.calls.filter(([input]) => input.action === 'clear')).toHaveLength(1);
+  expect(parseMetabloomThreadRequest({ action: 'clear' })).toEqual({ action: 'clear' });
+  expect(state.current.panelProps.items).toEqual([]);
+  expect(state.current.session).not.toBe(old);
+  expect(state.model.conversation.messages).toEqual([]);
+  await tick(2000);
+  expect(api.records.size).toBe(0);
+});
+
+test('Clear all is refused while a reply is still arriving', async () => {
+  const api = server();
+  const state = await harness({ request: api.request });
+  await state.change(model => { model.conversation = { ...snapshot().conversation, pending: true }; });
+  await act(async () => { expect(await state.current.panelProps.onClearAll()).toBe(false); });
+  expect(api.request.mock.calls.some(([input]) => input.action === 'clear')).toBe(false);
+});
