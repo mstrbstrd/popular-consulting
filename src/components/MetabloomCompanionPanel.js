@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCompanionLiquidGlass } from './liquidGlassRefraction';
 import './MetabloomCompanionPanel.css';
 
 export function compactCompanionBubble(value) {
@@ -39,6 +40,7 @@ export default function MetabloomCompanionPanel({
 }) {
   const id = useId();
   const root = useRef(null);
+  useCompanionLiquidGlass(root);
   const heading = useRef(null);
   const toggle = useRef(null);
   const launcher = useRef(null);

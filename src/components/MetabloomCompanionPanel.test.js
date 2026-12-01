@@ -214,7 +214,14 @@ describe('docked overlay refinement', () => {
     const rule = (selector) => new RegExp(`(?:^|\\n)${docked} ${selector} \\{([^}]*)\\}`).exec(host)?.[1] || '';
     expect(shared).toMatch(/:is\([^)]*\.metabloom-companion\) \{\s*--lg-clear-fill:/);
     expect(shared).toMatch(/@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\) \{\s*:is\([^)]*\.metabloom-companion\)/);
-    expect(panel).toMatch(/\.metabloom-companion__panel::before \{[^}]*backdrop-filter: var\(--lg-regular-blur/);
+    // The panel and the dock's buttons are the nav pill's clear glass; the dock's
+    // buttons and header actions take its rim lens in Chromium.
+    const sheet = /\.metabloom-companion__panel::before \{([^}]*)\}/.exec(panel)[1];
+    expect(sheet).toMatch(/background: var\(--lg-clear-fill/);
+    expect(sheet).toMatch(/backdrop-filter: var\(--lg-clear-fallback/);
+    expect(panel).toMatch(/\.metabloom-companion__pill,\s*\.metabloom-companion__stop \{[^}]*backdrop-filter: var\(--lg-refraction, var\(--lg-clear-fallback/);
+    expect(panel).toMatch(/\.metabloom-companion__header \.metabloom-companion__icon-button \{[^}]*backdrop-filter: var\(--lg-refraction, var\(--lg-clear-fallback/);
+    expect(read('MetabloomCompanionPanel.js')).toContain('useCompanionLiquidGlass(root)');
     // Replies are translucent regular glass over the creature, with the specular rim.
     const reply = rule('\\.metabloom-chat__message--assistant \\.metabloom-chat__bubble');
     expect(reply).toMatch(/color-mix\(in srgb, var\(--lg-menu-fill\) \d+%, transparent\)/);

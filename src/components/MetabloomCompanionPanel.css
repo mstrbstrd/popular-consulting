@@ -5,8 +5,10 @@
    Materials come from LiquidGlass.css (.metabloom-companion is in its token
    scope, including the reduced-motion, reduced-transparency and dark sets):
      dock     — one row ending in the Orb: clear-glass pill and Stop capsules,
-                like the Orb's composer controls; the Orb itself is the target
-     panel    — regular (frosted) glass; everything inside it is a lens
+                like the nav pill and the Orb's composer controls, rim-lensed in
+                Chromium (useCompanionLiquidGlass); the Orb itself is the target
+     panel    — clear glass like the nav pill (too large for a lens, so the
+                clear blur); its header buttons are lensed clear-glass circles
      preview  — regular glass reply bubble with a real action */
 .metabloom-companion {
   --metabloom-companion-orb-size: 88px;
@@ -33,7 +35,7 @@
 .metabloom-companion[data-docked='false'] { color: inherit; font: inherit; }
 .metabloom-companion [hidden] { display: none !important; }
 
-/* ---------- Panel: regular glass ---------- */
+/* ---------- Panel: clear glass, like the nav pill ---------- */
 .metabloom-companion[data-docked='true'] > .metabloom-companion__panel {
   position: fixed; display: block; z-index: 80;
   inset-inline-end: var(--metabloom-companion-inset);
@@ -47,10 +49,11 @@
 .metabloom-companion__panel::before {
   content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0;
   border-radius: 28px;
-  /* Between the menu and panel tints: the page reads through the frost. */
-  background: color-mix(in srgb, var(--lg-menu-fill, rgba(255, 248, 247, 0.9)) 50%, var(--lg-panel-fill, rgba(255, 248, 247, 0.7)));
-  -webkit-backdrop-filter: var(--lg-regular-blur, blur(22px)) var(--lg-post, saturate(1.45));
-  backdrop-filter: var(--lg-regular-blur, blur(22px)) var(--lg-post, saturate(1.45));
+  /* The nav pill's clear glass: the page reads through, the replies carry their
+     own frost. */
+  background: var(--lg-clear-fill, rgba(255, 255, 255, 0.4));
+  -webkit-backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
+  backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
   box-shadow: var(--lg-specular, inset 0 1px 0 rgba(255,255,255,.8)), var(--lg-shadow, 0 12px 32px -12px rgba(36,18,52,.28));
   transition: opacity 180ms ease;
   pointer-events: none;
@@ -64,6 +67,7 @@
   min-height: var(--metabloom-companion-header-height);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 8px 10px 2px 20px; pointer-events: auto;
+  text-shadow: var(--lg-text-halo, none);
 }
 .metabloom-companion__header h2 {
   margin: 0; color: inherit; font: 600 16px/1.3 var(--aetheris-font-sans, system-ui, sans-serif);
@@ -85,7 +89,7 @@
 .metabloom-companion__header .metabloom-companion__icon-button {
   background: var(--lg-clear-fill, rgba(255, 255, 255, 0.4));
   -webkit-backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
-  backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
+  backdrop-filter: var(--lg-refraction, var(--lg-clear-fallback, blur(7px))) var(--lg-post, saturate(1.4));
   box-shadow: var(--lg-specular, inset 0 1px 0 rgba(255,255,255,.8)), var(--lg-shadow, 0 6px 16px -10px rgba(36,18,52,.3));
 }
 .metabloom-companion__header .metabloom-companion__header-actions { gap: 6px; }
@@ -126,7 +130,7 @@
   height: 40px; padding: 0 16px 0 14px; border: 0; border-radius: 999px;
   background: var(--lg-clear-fill, rgba(255, 255, 255, 0.5));
   -webkit-backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
-  backdrop-filter: var(--lg-clear-fallback, blur(7px)) var(--lg-post, saturate(1.4));
+  backdrop-filter: var(--lg-refraction, var(--lg-clear-fallback, blur(7px))) var(--lg-post, saturate(1.4));
   box-shadow: var(--lg-specular, inset 0 1px 0 rgba(255,255,255,.8)), var(--lg-shadow, 0 8px 24px -12px rgba(36,18,52,.3));
   text-shadow: var(--lg-text-halo, none);
   white-space: nowrap; font-size: 13.5px !important; font-weight: 550;

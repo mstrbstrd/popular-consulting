@@ -256,5 +256,17 @@ export const CALENDAR_REFRACTION_PANELS = [...NAV_REFRACTION_MENUS, '.calendar-m
 const CALENDAR_LISTS = Object.freeze({ controls: CALENDAR_REFRACTION_TARGETS, panels: CALENDAR_REFRACTION_PANELS });
 export function useCalendarLiquidGlass(rootRef) { useLiquidGlassRefraction(rootRef, CALENDAR_LISTS); }
 
+// Companion: the dock's chat button and Stop capsule and the open panel's header
+// buttons are the nav pill's clear glass, so they take the same rim lens. The
+// panel sheet is far over the persistent budget (its glass is a ::before) and
+// keeps the clear blur; the Orb page inside runs its own hook for the composer.
+export const COMPANION_REFRACTION_TARGETS = [
+  '.metabloom-companion__pill',
+  '.metabloom-companion__stop',
+  '.metabloom-companion__header .metabloom-companion__icon-button',
+];
+const COMPANION_LISTS = Object.freeze({ controls: COMPANION_REFRACTION_TARGETS, panels: [] });
+export function useCompanionLiquidGlass(rootRef) { useLiquidGlassRefraction(rootRef, COMPANION_LISTS); }
+
 const ORB_LISTS = Object.freeze({ controls: ORB_REFRACTION_TARGETS, panels: ORB_REFRACTION_MENUS });
 export default function useOrbLiquidGlass(rootRef) { useLiquidGlassRefraction(rootRef, ORB_LISTS); }

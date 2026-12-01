@@ -11,7 +11,7 @@ jest.mock('./NavMenu', () => () => null);
 jest.mock('./ImmersiveRouteNavigationBridge', () => () => null);
 jest.mock('./MetabloomVisuals', () => () => null);
 jest.mock('./LoadingOverlay', () => () => null);
-jest.mock('./liquidGlassRefraction', () => () => {});
+jest.mock('./liquidGlassRefraction', () => ({ __esModule: true, default: () => {}, useCompanionLiquidGlass: () => {} }));
 jest.mock('./useMetabloomThreads', () => () => ({ enabled: false }));
 jest.mock('./MetabloomAvatar', () => () => <canvas data-testid="actual-orb-canvas" />);
 jest.mock('./metabloomApiClient', () => ({ requestMetabloomResponse: jest.fn(async () => null) }));
