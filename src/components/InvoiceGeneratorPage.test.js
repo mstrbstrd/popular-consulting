@@ -134,3 +134,35 @@ test("a saved client profile fills Bill to and prices new and unpriced lines thr
     global.fetch = originalFetch;
   }
 });
+
+test("Bill to starts empty, the blank profile clears it, and New invoice resets the client", async () => {
+  const dy = { id: "55555555-5555-4555-8555-555555555555", version: 1, createdAt: "2026-11-30T21:00:00.000Z",
+    updatedAt: "2026-11-30T21:00:00.000Z", name: "Fictional Pumps Ltd.", contactName: "", email: "", phone: "",
+    address: "1 Fixture Way", currency: "CAD", rate: "", rateUnit: "hour", gst: false, pst: false,
+    paymentTermsDays: null, defaultDescription: "", invoiceNotes: "" };
+  const originalFetch = global.fetch, originalConfirm = window.confirm;
+  global.fetch = jest.fn(async () => ({ ok: true, status: 200, headers: { get: () => "application/json" },
+    text: async () => JSON.stringify({ profiles: [dy] }) }));
+  window.confirm = jest.fn(() => true);
+  try {
+    render(<InvoiceGeneratorPage />);
+    expect(screen.getByLabelText("Client name")).toHaveValue("");
+    expect(screen.getByLabelText("Client name")).toHaveAttribute("placeholder", "Client or company name");
+    expect(screen.getByLabelText("Client address")).toHaveValue("");
+    const select = (await screen.findByRole("option", { name: /Fictional Pumps Ltd\./ })).closest("select");
+
+    fireEvent.change(select, { target: { value: dy.id } });
+    expect(screen.getByLabelText("Client name")).toHaveValue("Fictional Pumps Ltd.");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(screen.getByLabelText("Client name")).toHaveValue("");
+    expect(screen.getByLabelText("Client address")).toHaveValue("");
+
+    fireEvent.change(select, { target: { value: dy.id } });
+    fireEvent.click(screen.getByRole("button", { name: "New invoice" }));
+    expect(screen.getByLabelText("Client name")).toHaveValue("");
+    expect(screen.getByLabelText("Client address")).toHaveValue("");
+    expect(select).toHaveValue("");
+  } finally {
+    global.fetch = originalFetch; window.confirm = originalConfirm;
+  }
+});

@@ -303,6 +303,8 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   const replaceInvoice = (value) => {
     fileRequest.current += 1; revisionRef.current += 1;
     setLogoPending(false); setChatDraftKey(null); controller.replace(value); setDirty(false); setSavedOnDevice(false);
+    // A new, loaded or imported invoice has no client profile chosen.
+    setActiveClientProfile(null);
     setShowErrors(false); setActionError(""); setView("editor");
   };
   const confirmReplace = () => !dirty || window.confirm("Replace the current invoice? Unsaved changes will be lost.");
@@ -517,8 +519,8 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
             <fieldset data-invoice-section="client"><legend><span>02</span> Bill to</legend>
               <InvoiceClientProfiles invoice={invoice} locked={locked} activeProfileId={activeClientProfile?.id || null}
                 onActiveProfileChange={setActiveClientProfile} onApply={applyClientInvoice} />
-              {field("clientName", "client-name", "Client name", { required: true, maxLength: 120 })}
-              {field("clientAddress", "client-address", "Client address", { multiline: true, maxLength: 400 })}</fieldset>
+              {field("clientName", "client-name", "Client name", { required: true, maxLength: 120, placeholder: "Client or company name" })}
+              {field("clientAddress", "client-address", "Client address", { multiline: true, maxLength: 400, placeholder: "Street, city, province and postal code" })}</fieldset>
             <details className="invoice-settings" data-invoice-section="taxes">
               <summary><span><strong>Tax settings</strong><small>GST {invoice.gstRate || (assistant.guided ? "not selected" : "0")}% · PST {invoice.pstRate || (assistant.guided ? "not selected" : "0")}% · Choose taxes per item</small></span><span className="invoice-disclosure-label" aria-hidden="true">Edit</span></summary>
               <fieldset><legend className="invoice-sr-only">Tax rates and bulk selection</legend><div className="invoice-fields invoice-date-fields">

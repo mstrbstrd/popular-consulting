@@ -164,7 +164,13 @@ export default function InvoiceClientProfiles({ invoice, locked = false, activeP
   };
   const choose = event => {
     const profile = profiles.find(item => item.id === event.target.value) || null;
-    if (!profile) { onActiveProfileChange?.(null); setStatus('No client profile. The invoice is unchanged.'); return; }
+    if (!profile) {
+      // No client: Bill to empties. Lines and totals stay as they are.
+      onActiveProfileChange?.(null);
+      if (invoice.clientName || invoice.clientAddress) onApply({ ...invoice, clientName: '', clientAddress: '' });
+      setStatus('Client cleared. Choose a profile or enter the client’s details.');
+      return;
+    }
     apply(profile, active);
   };
 
