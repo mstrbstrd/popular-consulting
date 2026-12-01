@@ -237,7 +237,7 @@ try {
             await evaluate(`(() => {const el=document.getElementById(${JSON.stringify(id)});const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
             await settle();
           };
-          await set('invoice-number','INV-REVIEW'); await set('item-description-0','Fictional design review'); await set('item-cost-0','65');
+          await set('invoice-number','INV-REVIEW'); await set('client-name','Fictional Review Ltd.'); await set('item-description-0','Fictional design review'); await set('item-cost-0','65');
           await click('[aria-label="Apply GST to item 1"]');
           await click('[aria-label="Duplicate item 1"]');
           check(await evaluate('document.getElementById("item-description-1").value==="Fictional design review" && document.activeElement.id==="item-description-1"'),'Duplicate values/focus failed');

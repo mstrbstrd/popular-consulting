@@ -21,7 +21,8 @@ test('Popular Consulting information includes its number in the editor and print
   expect(screen.getByRole('region', { name: 'Bill to' })).not.toHaveTextContent('79078225');
   fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
   expect(JSON.parse(localStorage.getItem(INVOICE_DRAFT_KEY)).businessNumber).toBe('79078225');
-  for (const [label, value] of [['Invoice number', 'INV-TEST'], ['Item 1 description', 'Engineering'], ['Rate (CAD)', '65']]) {
+  expect(screen.getByLabelText('Client name')).toHaveValue('');
+  for (const [label, value] of [['Invoice number', 'INV-TEST'], ['Client name', 'Fictional Pumps Ltd.'], ['Item 1 description', 'Engineering'], ['Rate (CAD)', '65']]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
   fireEvent.click(screen.getByRole('button', { name: /Print \/ save PDF/ }));

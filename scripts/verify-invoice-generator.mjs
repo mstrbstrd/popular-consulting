@@ -54,6 +54,7 @@ const script = `
     document.getElementById('generate-invoice').click(); await pause();
     check(printed===0,'Incomplete invoice printed');
     await set('invoice-number','INV-SMOKE');
+    await set('client-name','Fictional Smoke Ltd.');
     await set('item-description-0','<img id="invoice-xss" src=x onerror="alert(1)">');
     await set('item-qty-0','1.5'); await set('item-cost-0','65'); await set('item-discount-0','10');
     await set('invoice-description','Local browser verification only.');

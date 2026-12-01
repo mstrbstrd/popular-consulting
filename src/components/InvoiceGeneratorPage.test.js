@@ -13,6 +13,7 @@ jest.mock("./BlackHoleBackground", () => () => <div data-testid="unwanted-backgr
 const fill = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const complete = () => {
   fill("Invoice number", "INV-TEST");
+  fill("Client name", "Fictional Pumps Ltd.");
   fill("Item 1 description", "Engineering services");
   fill("Rate (CAD)", "65");
 };
@@ -70,7 +71,7 @@ test("saves only on request and reloads the same invoice number", () => {
   expect(JSON.parse(localStorage.getItem(INVOICE_DRAFT_KEY)).invoiceNumber).toBe("INV-TEST");
   fill("Client name", "Changed");
   fireEvent.click(screen.getByRole("button", { name: "Load saved" }));
-  expect(screen.getByLabelText("Client name")).toHaveValue("DY Concrete Pumps Inc.");
+  expect(screen.getByLabelText("Client name")).toHaveValue("Fictional Pumps Ltd.");
   expect(screen.getByLabelText("Invoice number")).toHaveValue("INV-TEST");
 });
 

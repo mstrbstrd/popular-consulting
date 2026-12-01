@@ -124,7 +124,8 @@ never changes the open invoice. Keep bank details out of profiles.
 
 Owner seeds: `server/invoiceClientSeeds.js` lists profiles added once to the
 owner's account (`isAdministratorAccount`); customers receive none. DY Concrete
-Pumps Inc., formerly the hard-coded Bill to default, is the first. The first list
+Pumps Inc., formerly the hard-coded Bill to default, is the first; new
+invoices now start with an empty Bill to for every account. The first list
 after deploy adds it in the same compare-and-set as any write and records its key
 in the record's `seeds`, so deleting it never brings it back and a profile with
 the same name is never duplicated. Records without seeds keep their original

@@ -5,8 +5,9 @@ test('new Popular Consulting invoices use the supplied sender business number ex
   expect(invoice.companyName).toBe('Popular Consulting');
   expect(invoice.businessNumber).toBe('79078225');
   expect(invoice.taxNumber).toBe('');
-  expect(invoice.clientName).toBe('DY Concrete Pumps Inc.');
-  expect(invoice.clientAddress).not.toContain(invoice.businessNumber);
+  // Bill to starts empty for everyone: clients are saved profiles.
+  expect(invoice.clientName).toBe('');
+  expect(invoice.clientAddress).toBe('');
   expect(createInvoice({ ownerDefaults: true }).businessNumber).toBe('79078225');
 });
 

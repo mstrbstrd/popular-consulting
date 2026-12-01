@@ -4,6 +4,7 @@ import { calculateInvoice, createInvoice, createInvoiceItem, generateInvoiceNumb
 const complete = () => {
   const draft = createInvoice({ ownerDefaults: true });
   draft.invoiceNumber = "INV-TEST";
+  draft.clientName = "Fictional Pumps Ltd.";
   draft.items = [{ ...createInvoiceItem(draft.invoiceDate), description: "Engineering", qty: "1.5", cost: "65", discount: "10", gst: true, pst: true }];
   return draft;
 };

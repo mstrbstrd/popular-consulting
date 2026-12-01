@@ -26,11 +26,11 @@ export const createInvoice = ({ ownerDefaults = false } = {}) => {
     companyName: "Popular Consulting", companyEmail: "shae@popcon.dev",
     companyAddress: "1077-2B Clement Ave, Kelowna, BC, Canada",
     companyWebsite: "popular-consulting.com", companyPhone: "236-882-2411",
-    clientName: "DY Concrete Pumps Inc.",
-    clientAddress: "10720-48St. SE, Calgary, Alberta, Canada T2C 3E1",
+    // Bill to starts empty: clients are saved profiles (InvoiceClientProfiles).
+    clientName: "", clientAddress: "",
     description: "", notes: "", gstRate: "5", pstRate: "7", logoDataUrl: "",
     ...(ownerDefaults ? {} : { businessNumber: "", taxNumber: "", companyName: "", companyEmail: "",
-      companyAddress: "", companyWebsite: "", companyPhone: "", clientName: "", clientAddress: "" }),
+      companyAddress: "", companyWebsite: "", companyPhone: "" }),
     items: [createInvoiceItem(date)],
   };
 };
