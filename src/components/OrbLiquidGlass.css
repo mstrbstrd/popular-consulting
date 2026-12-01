@@ -380,6 +380,8 @@
 }
 .orb-page .metabloom-research-brief__navigation button,
 .orb-page .metabloom-research-brief__navigation select { border-radius: 999px; }
+/* The shared select chevron (LiquidGlass.css) keeps this centred page picker centred. */
+.orb-page .metabloom-research-brief .metabloom-research-brief__navigation select:not([multiple]):not([size]) { padding-inline: 32px; background-position: right 14px center; }
 .orb-page .metabloom-source-icon { border-radius: 999px; background: var(--lg-lens-hover); box-shadow: var(--lg-lens-edge); }
 .orb-page .metabloom-research-brief__coverage-status { border-color: transparent; background: var(--lg-lens); box-shadow: var(--lg-lens-edge); }
 .orb-page .metabloom-research-status__detail { border-radius: 999px; background: var(--lg-lens-hover); box-shadow: var(--lg-lens-edge); }
