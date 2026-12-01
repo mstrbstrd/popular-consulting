@@ -62,6 +62,62 @@ const DITHER_DOTS = (() => {
 // soft rounded lobes) plus a budding droplet. Faceless, like the live creature.
 const ORB_BODY = 'M64 128C40 86 82 44 124 60C150 26 216 36 214 90C246 112 236 176 186 180C164 212 102 210 92 180C52 186 34 152 64 128Z';
 
+// Canvas has no icon: hovering or focusing its card draws one stroke of the
+// studio's own default brush (sand, cyan to magenta along the flow gradient),
+// a preview of what opening it lets you do. The pigment comes from the Canvas
+// engine itself, painted once when the card is first on screen and the browser
+// is idle (its chunk is shared with /popcan); until then, and wherever a 2D
+// canvas is unavailable, a plain gradient between the same two inks stands in.
+// The stroke is a mask path that draws itself with stroke-dashoffset (CSS).
+const CANVAS_STROKE = 'M25 144C40 45 173 4 176 54S63 175 94 165S240 49 228 89S146 183 200 166';
+const CANVAS_INK = ['#24ccff', '#ff56d6'];
+
+function CanvasStrokePreview() {
+  const id = useId();
+  const svgRef = useRef(null);
+  const [pigment, setPigment] = useState(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof IntersectionObserver !== 'function') return undefined;
+    let cancelled = false, idle = 0, timer = 0;
+    const paint = () => import('./popcan/popcanEngine').then(({ pigment: paintPigment, DEFAULT_INK }) => {
+      if (cancelled) return;
+      try {
+        // Half-resolution Bayer cells, as in the studio: 260 x 200 cells over the
+        // art box, cut from a stretch of the flow field where the stroke runs
+        // from cyan through violet to magenta, as a first mark in the studio does.
+        setPigment(paintPigment(520, 400, DEFAULT_INK, 2280, 1200, 780, 600).toDataURL('image/png'));
+      } catch { /* the gradient stands in */ }
+    }).catch(() => {});
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(paint, { timeout: 2000 });
+      else timer = window.setTimeout(paint, 300);
+    });
+    observer.observe(svg);
+    return () => {
+      cancelled = true; observer.disconnect(); window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback?.(idle);
+    };
+  }, []);
+  return <svg ref={svgRef} className="home-art home-art--popcan" viewBox="0 0 260 200" focusable="false">
+    <defs>
+      <linearGradient id={`${id}-ink`} x1="0" y1="0" x2="1" y2=".6">
+        <stop offset="0" stopColor={CANVAS_INK[0]} /><stop offset="1" stopColor={CANVAS_INK[1]} />
+      </linearGradient>
+      <mask id={`${id}-stroke`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="240">
+        <path className="home-art-stroke" d={CANVAS_STROKE} pathLength="1" fill="none" stroke="#fff"
+          strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" />
+      </mask>
+    </defs>
+    <g mask={`url(#${id}-stroke)`}>
+      <rect x="-20" y="-20" width="300" height="240" fill={`url(#${id}-ink)`} />
+      {pigment && <image className="home-art-pigment" href={pigment} x="0" y="0" width="260" height="200" preserveAspectRatio="none" />}
+    </g>
+  </svg>;
+}
+
 function ToolArtwork({ kind }) {
   const id = useId();
   if (kind === 'orb') return <svg className="home-art home-art--orb" viewBox="0 0 260 230" focusable="false">
@@ -86,14 +142,7 @@ function ToolArtwork({ kind }) {
       <rect width="260" height="230" fill={`url(#${id}-sheen)`} />
     </g>
   </svg>;
-  if (kind === 'popcan') return <svg className="home-art home-art--popcan" viewBox="0 0 260 200" focusable="false">
-    <defs><Spectrum id={id} /></defs>
-    <g fill="none" stroke={`url(#${id})`} strokeLinecap="round">
-      <path d="M25 144C40 45 173 4 176 54S63 175 94 165S240 49 228 89S146 183 200 166" strokeWidth="24" />
-      <path d="M35 164C56 79 139 43 138 65" strokeWidth="3" opacity=".65" />
-    </g>
-    <circle cx="223" cy="38" r="6" fill="#00d9ef" /><circle cx="49" cy="37" r="4" fill="#ff65c9" />
-  </svg>;
+  if (kind === 'popcan') return <CanvasStrokePreview />;
   if (kind === 'dither') return <svg className="home-art home-art--dither" viewBox="0 0 260 200" focusable="false">
     <defs><Spectrum id={id} x2="1" y2=".55" /></defs>
     <g fill={`url(#${id})`}>{DITHER_DOTS.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>

@@ -31,6 +31,22 @@ describe('Home layout and feature art', () => {
     expect(orb).not.toMatch(/eye|mouth|face/i);
   });
 
+  test('the Canvas card has no icon: hovering or focusing it draws a stroke of the studio brush', () => {
+    const preview = page.slice(page.indexOf('function CanvasStrokePreview'), page.indexOf('function ToolArtwork'));
+    expect(page).toContain("if (kind === 'popcan') return <CanvasStrokePreview />;");
+    // The stroke is a self-drawing mask over the engine's own sand pigment.
+    expect(preview).toContain('pathLength="1"');
+    expect(preview).toContain("import('./popcan/popcanEngine')");
+    expect(preview).toMatch(/paintPigment\(520, 400, DEFAULT_INK/);
+    expect(read('popcan/popcanEngine.js')).toContain('export function pigment(');
+    // Hidden at rest, drawn on hover and keyboard focus, already drawn on touch,
+    // and shown without the motion under reduced motion.
+    expect(css).toMatch(/\.home-art--popcan \.home-art-stroke \{\s*stroke-dasharray: 1 2; stroke-dashoffset: 1\.05;/);
+    expect(css).toMatch(/\.home-tool--popcan:is\(:hover, :focus-visible\) \.home-art--popcan \.home-art-stroke \{\s*stroke-dashoffset: 0;/);
+    expect(css).toMatch(/@media \(hover: none\) \{\s*\.home-art--popcan \.home-art-stroke \{ stroke-dashoffset: 0; transition: none; \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.home-art--popcan \.home-art-stroke,[^}]*\{ transition: none; \}/);
+  });
+
   test('Popcan is labelled Canvas everywhere outside its own page', () => {
     expect(page).toContain("{ id: 'popcan', title: 'Canvas',");
     expect(read('WorkspaceMenu.js')).toContain("{ label: 'Canvas', href: '/popcan' }");

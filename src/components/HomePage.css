@@ -80,6 +80,23 @@ html.home-route:has(.nav-overlay--open) body { overflow: hidden !important; }
 .home-art--orb { filter: drop-shadow(0 18px 30px rgba(139, 108, 255, 0.22)); }
 .home-art--orb .home-art-glow { opacity: 0.5; filter: blur(22px); transform: translateY(10px); transform-origin: center; }
 .home-art--dither, .home-art--popcan { filter: drop-shadow(0 10px 18px rgba(139, 108, 255, 0.14)); }
+/* Canvas: no icon at rest. Hovering or focusing the card draws one stroke of
+   the studio's sand brush; leaving lifts it back off, quicker than it went on.
+   The dash starts just past the path's end so even the round cap is hidden. */
+.home-art--popcan .home-art-stroke {
+  stroke-dasharray: 1 2; stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 420ms cubic-bezier(.4, 0, 1, 1);
+}
+.home-tool--popcan:is(:hover, :focus-visible) .home-art--popcan .home-art-stroke {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1150ms cubic-bezier(.45, .05, .2, 1);
+}
+/* Sand cells stay crisp, as in the studio. */
+.home-art--popcan .home-art-pigment { image-rendering: pixelated; }
+/* Touch screens have no hover to ask with: the stroke is simply there. */
+@media (hover: none) {
+  .home-art--popcan .home-art-stroke { stroke-dashoffset: 0; transition: none; }
+}
 /* Invoice: theme-aware paper with a spectral total and a paid mark. */
 .home-art-sheet { fill: var(--aetheris-panel-raised); stroke: var(--aetheris-line-strong); stroke-width: 1; }
 .home-art-sheet--back { fill: var(--aetheris-panel); opacity: 0.85; }
@@ -173,6 +190,9 @@ html body .aetheris-card:focus-visible { box-shadow: var(--aetheris-focus-halo),
 @media (prefers-reduced-motion: reduce) {
   .home-tool, .home-tool::before, .home-tool::after, .home-tool-action > span { transition: none; }
   .home-tool:hover .home-tool-action > span { transform: none; }
+  /* The finished stroke appears at once instead of being drawn. */
+  .home-art--popcan .home-art-stroke,
+  .home-tool--popcan:is(:hover, :focus-visible) .home-art--popcan .home-art-stroke { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .home-welcome, .home-session, .home-page .home-footer-pill { background: var(--aetheris-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }

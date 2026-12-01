@@ -94,7 +94,7 @@ const context = (canvas) => {
   if (!ctx) throw new Error('This browser could not open a drawing canvas.');
   return ctx;
 };
-function pigment(width, height, ink, originX, originY, baseWidth, baseHeight, pixelSize = 1) {
+export function pigment(width, height, ink, originX, originY, baseWidth, baseHeight, pixelSize = 1) {
   // Half-resolution pigment and Bayer-8 cells inherit the field lab's crisp
   // sand treatment, while masks and exported geometry retain full resolution.
   const canvas = surface(Math.ceil(width / 2), Math.ceil(height / 2)), ctx = context(canvas);
