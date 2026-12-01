@@ -6,6 +6,10 @@ on:
       - 'src/components/Popcan*'
       - 'src/components/popcan/**'
       - 'src/contexts/ThemeContext.js'
+      - 'src/contexts/AuthContext.js'
+      - 'src/components/ApplicationShell.js'
+      - 'scripts/auth-invoice-test-server.mjs'
+      - 'scripts/dark-evidence-browser.mjs'
       - 'scripts/verify-popcan*.mjs'
       - '.github/workflows/popcan-regressions.yml'
   pull_request:
@@ -13,6 +17,10 @@ on:
       - 'src/components/Popcan*'
       - 'src/components/popcan/**'
       - 'src/contexts/ThemeContext.js'
+      - 'src/contexts/AuthContext.js'
+      - 'src/components/ApplicationShell.js'
+      - 'scripts/auth-invoice-test-server.mjs'
+      - 'scripts/dark-evidence-browser.mjs'
       - 'scripts/verify-popcan*.mjs'
       - '.github/workflows/popcan-regressions.yml'
 permissions:

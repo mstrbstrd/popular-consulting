@@ -224,14 +224,28 @@ try {
       assert.equal(await evaluate("window.__orbState().pulseVersion"), 0);
       if (emote === "whimsy") await screenshot(config.id);
     }
-    await evaluate("window.__verificationActions = []");
+    await evaluate("window.__verificationActions = []; window.__streamIntermediate = null; window.__streamArticle = null");
     const before = await evaluate("({count:window.__orbMessages().length, version:window.__orbState().actionVersion})");
     await submit("Demo a two-part emotional stream");
-    await until(`window.__orbMessages().length === ${before.count + 2} && window.__orbMessages().at(-1).segments.length === 1 && window.__orbState().pending`);
-    const intermediate = await evaluate(`(() => { const m=window.__orbMessages().at(-1); window.__streamArticle=document.querySelector('[data-message-id="'+m.id+'"]'); return {id:m.id,count:window.__orbMessages().length,emote:m.emote,status:m.status,version:window.__orbState().actionVersion}; })()`);
+    // Readiness and evidence must be one browser task. On a slow renderer the
+    // second segment can arrive between a successful poll and the next CDP call.
+    // Keep an immutable first-segment snapshot, including its action count and
+    // original DOM node, rather than rereading the now-advanced reply.
+    await until(`(() => {
+      const messages = window.__orbMessages(), m = messages.at(-1), state = window.__orbState();
+      if (messages.length !== ${before.count + 2} || m?.segments.length !== 1 || !state.pending) return false;
+      const article = document.querySelector('[data-message-id="'+m.id+'"]');
+      if (!article) return false;
+      window.__streamArticle = article;
+      window.__streamIntermediate = { id: m.id, count: messages.length, emote: m.emote,
+        status: m.status, version: state.actionVersion,
+        thinking: window.__verificationActions.filter(action => action.loadingThinking).map(action => ({ ...action })) };
+      return true;
+    })()`);
+    const intermediate = await evaluate("window.__streamIntermediate");
     assert.equal(intermediate.emote, "whimsy");
     assert.equal(intermediate.status, "streaming");
-    const thinking = await evaluate("window.__verificationActions.filter(action => action.loadingThinking)");
+    const thinking = intermediate.thinking;
     assert(thinking.length <= 1 && thinking.every(action => action.delta === 1));
     assert.equal(intermediate.version, before.version + thinking.length + 1);
     await until(`!window.__orbState().pending && window.__orbMessages().at(-1).segments.length === 2`);

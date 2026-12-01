@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { findBrowser, createBuildServer } from './dark-evidence-browser.mjs';
+import { findBrowser } from './dark-evidence-browser.mjs';
+import { createBuildServer } from './auth-invoice-test-server.mjs';
 import { readDevToolsPort } from './devtools-port.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -12,9 +13,18 @@ const output = path.resolve(process.env.POPCAN_VERIFY_OUTPUT || 'popcan-regressi
 fs.mkdirSync(output, { recursive: true });
 const remote = process.env.POPCAN_VERIFY_ORIGIN;
 if (remote && !['https://popular-consulting.com', 'https://popcon.dev'].includes(remote)) throw new Error('Unexpected verification origin');
-const server = remote ? null : createBuildServer({ buildRoot: path.resolve('build') });
+// Resolve real AuthProvider state as anonymous in the local public-tool fixture.
+// Static HTML at /api/auth/session is an auth outage, not anonymous access.
+const server = remote ? null : createBuildServer({
+  buildRoot: path.resolve('build'), getSession: () => ({ authenticated: false }),
+});
 if (server) await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = remote || `http://127.0.0.1:${server.address().port}`;
+if (server) {
+  const sessionResponse = await fetch(`${origin}/api/auth/session`);
+  assert.equal(sessionResponse.status, 200, 'Public-tool fixture must resolve authentication');
+  assert.deepEqual(await sessionResponse.json(), { authenticated: false });
+}
 let child, socket, profile;
 const results = [], errors = [];
 try {
@@ -61,13 +71,6 @@ try {
   // settings" on phones, "Collapse brush settings (\\)" on wider screens).
   const click = async (label) => { const selector = label === 'Close brush settings' ? '.pc-panel-close' : `button[aria-label=${JSON.stringify(label)}]`;
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`); await sleep(40); };
-  const navigationContrast = () => evaluate(`(() => {
-  const bg=getComputedStyle(document.querySelector('.nav-pill')).backgroundColor.match(/[0-9.]+/g).map(Number);
-  const fg=getComputedStyle(document.querySelector('.nav-link')).color.match(/[0-9.]+/g).map(Number);
-  const luminance=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-  const a=luminance(bg),b=luminance(fg);
-  return (bg.length===3||bg[3]===1)&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
-})()`);
   const painted = `document.querySelector('.pc-paint')`;
   const digest = () => evaluate(`${painted}.toDataURL()`);
   const pixel = (x, y) => evaluate(`Array.from(${painted}.getContext('2d').getImageData(${x},${y},1,1).data)`);
