@@ -75,55 +75,87 @@ test('choosing a profile fills the invoice and switching moves the rate', async 
   fireEvent.change(select, { target: { value: ID_A } });
   expect(invoiceNow()).toMatchObject({ clientName: 'Fictional Pumps Ltd.', currency: 'CAD', dueDate: '2026-12-31' });
   expect(invoiceNow().items[0]).toMatchObject({ cost: '120', gst: true, pst: false });
-  expect(screen.getByRole('status')).toHaveTextContent('Applied Fictional Pumps Ltd.: client details, CAD, rate 120 on 1 line, due in 30 days.');
+  expect(spaced(screen.getByRole('status').textContent))
+    .toBe('Fictional Pumps Ltd. applied: CAD 120.00 / hour on 1 line · due 2026-12-31 · CAD.');
 
   fireEvent.change(select, { target: { value: ID_B } });
   expect(invoiceNow()).toMatchObject({ clientName: 'Acme Fixtures', currency: 'USD' });
   expect(invoiceNow().items[0]).toMatchObject({ cost: '95', gst: false, pst: true });
+  // A saved client never offers to be saved again.
+  expect(screen.queryByRole('button', { name: /as a client profile/ })).not.toBeInTheDocument();
 });
 
-test('profiles can be created from the invoice, replaced and deleted with confirmation', async () => {
+test('the invoice client is saved from Bill to in one step and becomes the active profile', async () => {
   const fake = account([stored(ID_A)]);
-  const { container } = render(<Harness request={fake.request}
+  render(<Harness request={fake.request}
     initialInvoice={{ ...baseInvoice(), clientName: 'New Client Co.', clientAddress: '9 Fixture Rd' }} />);
-  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Client profile' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Manage profiles' }));
-  const manager = screen.getByRole('region', { name: 'Client profiles' });
-  expect(await axe(container)).toHaveNoViolations();
-
-  // Save the client on this invoice.
-  fireEvent.click(within(manager).getByRole('button', { name: "Save this invoice's client" }));
-  expect(screen.getByLabelText('Client name')).toHaveValue('New Client Co.');
-  expect(screen.getByLabelText('Client name')).toHaveFocus();
-  fireEvent.change(screen.getByLabelText('Your rate'), { target: { value: '12.345' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('2 decimal places');
+  fireEvent.click(await screen.findByRole('button', { name: 'Save “New Client Co.” as a client profile' }));
+  const dialog = screen.getByRole('dialog', { name: 'Client profiles' });
+  expect(within(dialog).getByLabelText('Client name')).toHaveValue('New Client Co.');
+  expect(within(dialog).getByLabelText('Client name')).toHaveFocus();
+  fireEvent.change(within(dialog).getByLabelText('Your rate'), { target: { value: '12.345' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save profile' }));
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('2 decimal places');
   expect(fake.calls.filter(call => call.action === 'save')).toHaveLength(0);
-  fireEvent.change(screen.getByLabelText('Your rate'), { target: { value: '150' } });
-  fireEvent.change(screen.getByLabelText('Terms (days)'), { target: { value: '15' } });
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save profile' })); });
+  fireEvent.change(within(dialog).getByLabelText('Your rate'), { target: { value: '150' } });
+  fireEvent.change(within(dialog).getByLabelText('Terms (days)'), { target: { value: '15' } });
+  await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save profile' })); });
   expect(fake.calls.at(-1)).toMatchObject({ action: 'save', profileId: ID_NEW, expectedVersion: 0,
     profile: { name: 'New Client Co.', address: '9 Fixture Rd', rate: '150', paymentTermsDays: 15 } });
-  expect(screen.getByRole('status')).toHaveTextContent('New Client Co. saved to your client profiles.');
+  expect(within(dialog).getByText('New Client Co. saved. It is now this invoice’s client profile.')).toBeInTheDocument();
+  expect(within(dialog).getByRole('button', { name: 'Edit New Client Co.' })).toHaveTextContent('On this invoice');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close client profiles' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Client profile' })).toHaveValue(ID_NEW);
+  expect(screen.queryByRole('button', { name: /as a client profile/ })).not.toBeInTheDocument();
+});
 
-  // Replace: the request carries the version you saw.
-  fireEvent.click(screen.getByRole('button', { name: 'Edit Fictional Pumps Ltd.' }));
-  fireEvent.change(screen.getByLabelText('Your rate'), { target: { value: '130' } });
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
+test('profiles are replaced and deleted in the dialog, and editing the active one re-applies it', async () => {
+  const fake = account([stored(ID_A), stored(ID_B, { name: 'Acme Fixtures' })]);
+  const { container } = render(<Harness request={fake.request} initialInvoice={baseInvoice()} />);
+  const select = await screen.findByRole('combobox', { name: 'Client profile' });
+  await waitFor(() => expect(select).toBeEnabled());
+  fireEvent.change(select, { target: { value: ID_A } });
+  fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+  const dialog = screen.getByRole('dialog', { name: 'Client profiles' });
+  expect(await axe(container.ownerDocument.body)).toHaveNoViolations();
+
+  // Replace the active client's rate: the request carries the version you saw,
+  // and the lines it priced follow.
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Edit Fictional Pumps Ltd.' }));
+  fireEvent.change(within(dialog).getByLabelText('Your rate'), { target: { value: '130' } });
+  await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' })); });
   expect(fake.calls.at(-1)).toMatchObject({ action: 'save', profileId: ID_A, expectedVersion: 1, profile: { rate: '130' } });
-  expect(screen.getByText(/CAD 130\.00 \/ hour · net 30 · GST/)).toBeInTheDocument();
+  expect(within(dialog).getByText('Fictional Pumps Ltd. saved and re-applied to this invoice.')).toBeInTheDocument();
+  expect(invoiceNow().items[0].cost).toBe('130');
+  expect(spaced(within(dialog).getByRole('button', { name: 'Edit Fictional Pumps Ltd.' }).textContent)).toMatch(/CAD 130\.00 \/ hour · net 30 · GST/);
 
   // Delete needs a second, explicit confirmation.
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Fictional Pumps Ltd.' }));
-  const confirm = screen.getByRole('group', { name: 'Delete Fictional Pumps Ltd.' });
-  expect(confirm).toHaveTextContent('Delete Fictional Pumps Ltd.? Invoices that used it are unchanged.');
-  fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Edit Acme Fixtures' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Acme Fixtures' }));
+  const confirm = within(dialog).getByRole('group', { name: 'Delete Acme Fixtures' });
+  expect(confirm).toHaveTextContent('Delete Acme Fixtures? Invoices that used it are unchanged.');
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Keep' }));
   expect(fake.calls.some(call => call.action === 'delete')).toBe(false);
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Fictional Pumps Ltd.' }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete profile' })); });
-  expect(fake.calls.at(-1)).toEqual({ action: 'delete', profileId: ID_A, expectedVersion: 2 });
-  expect(fake.profiles.map(profile => profile.name)).toEqual(['New Client Co.']);
-  expect(screen.queryByRole('button', { name: 'Edit Fictional Pumps Ltd.' })).not.toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Acme Fixtures' }));
+  await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Delete profile' })); });
+  expect(fake.calls.at(-1)).toEqual({ action: 'delete', profileId: ID_B, expectedVersion: 1 });
+  expect(fake.profiles.map(profile => profile.name)).toEqual(['Fictional Pumps Ltd.']);
+  expect(within(dialog).queryByRole('button', { name: 'Edit Acme Fixtures' })).not.toBeInTheDocument();
+  expect(within(dialog).getByText('Acme Fixtures deleted. Invoices that used it are unchanged.')).toBeInTheDocument();
+});
+
+test('saving a profile never submits the invoice form around it', async () => {
+  const fake = account([]);
+  const outerSubmit = jest.fn(event => event.preventDefault());
+  render(<form onSubmit={outerSubmit}><fieldset><Harness request={fake.request}
+    initialInvoice={{ ...baseInvoice(), clientName: 'Nested Co.' }} /></fieldset></form>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Save “Nested Co.” as a client profile' }));
+  const dialog = screen.getByRole('dialog', { name: 'Client profiles' });
+  expect(dialog.closest('form:not(.invoice-client-editor)')).toBeNull();
+  await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Save profile' })); });
+  expect(fake.calls.at(-1)).toMatchObject({ action: 'save', profile: { name: 'Nested Co.' } });
+  expect(outerSubmit).not.toHaveBeenCalled();
 });
 
 test('a failed load explains itself, leaves the invoice alone and can retry', async () => {

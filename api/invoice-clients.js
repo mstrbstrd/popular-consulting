@@ -14,7 +14,9 @@ const send = (response, status, value) => {
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
   response.end(JSON.stringify(value));
 };
-const defaultStore = () => createInvoiceClientsStore(getMetabloomSavedWorkDatabase());
+const { invoiceClientSeedsFor } = require('../server/invoiceClientSeeds');
+
+const defaultStore = () => createInvoiceClientsStore({ ...getMetabloomSavedWorkDatabase(), seedProfiles: invoiceClientSeedsFor });
 
 function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = auth.requireMetabloomSession } = {}) {
   return async function handler(request, response) {

@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const { validateMetabloomSavedWorkScope } = require('./metabloomSavedWorkDatabase');
 const { MAX_CLIENT_PROFILES, MAX_CLIENT_PROFILES_BYTES, PROFILE_INPUT_FIELDS, isClientProfileId,
   parseClientProfile, parseInvoiceClientsRequest, sortProfiles } = require('../src/utils/invoiceClientProfiles');
@@ -35,6 +36,11 @@ redis.call('SET',KEYS[1],ARGV[2])
 return {'ok'}
 `;
 
+// Seeds are profiles added once per account (server/invoiceClientSeeds.js).
+const MAX_SEEDS = 16;
+const isSeedKey = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(value);
+const sameName = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }) === 0;
+
 const integer = (value, minimum, maximum) => Number.isSafeInteger(value) && value >= minimum && value <= maximum;
 const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -46,26 +52,37 @@ function parseRecord(raw, scope, owner) {
   if (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > MAX_CLIENT_PROFILES_BYTES) throw clientsError('clients_corrupt');
   let record;
   try { record = JSON.parse(raw); } catch { throw clientsError('clients_corrupt'); }
+  const keys = Object.keys(record || {});
   if (!plain(record) || record.schemaVersion !== 1 || record.scope !== scope || record.accountKey !== owner
     || !Array.isArray(record.profiles) || record.profiles.length > MAX_CLIENT_PROFILES
-    || Object.keys(record).length !== 4) throw clientsError('clients_corrupt');
+    || keys.length !== (Object.prototype.hasOwnProperty.call(record, 'seeds') ? 5 : 4)) throw clientsError('clients_corrupt');
+  const seeds = record.seeds ?? [];
+  if (!Array.isArray(seeds) || seeds.length > MAX_SEEDS || (record.seeds && !seeds.length)
+    || seeds.some((seed, index) => !isSeedKey(seed) || (index && seeds[index - 1] >= seed))) throw clientsError('clients_corrupt');
   const profiles = record.profiles.map(parseClientProfile);
   if (profiles.some(profile => !profile) || new Set(profiles.map(profile => profile.id)).size !== profiles.length) {
     throw clientsError('clients_corrupt');
   }
-  return { ...record, profiles };
+  return { schemaVersion: 1, scope, accountKey: owner, profiles, seeds };
 }
 
-function createInvoiceClientsStore({ config, command, now = Date.now } = {}) {
+function createInvoiceClientsStore({ config, command, now = Date.now, newId = randomUUID, seedProfiles = () => [] } = {}) {
   let scope;
   try { scope = validateMetabloomSavedWorkScope(config).scope; } catch { throw clientsError(); }
-  if (typeof command !== 'function' || typeof now !== 'function') throw clientsError();
+  if (typeof command !== 'function' || typeof now !== 'function' || typeof newId !== 'function'
+    || typeof seedProfiles !== 'function') throw clientsError();
   const key = owner => `invoice:clients:v1:{${scope}:${owner}}`;
   const ownerOf = identity => {
     if (!plain(identity) || typeof identity.accountKey !== 'string' || !/^[a-f0-9]{64}$/.test(identity.accountKey)) {
       throw clientsError('clients_invalid');
     }
     return identity.accountKey;
+  };
+  const seedsFor = identity => {
+    const seeds = seedProfiles(identity);
+    if (!Array.isArray(seeds) || seeds.length > MAX_SEEDS
+      || seeds.some(seed => !plain(seed) || !isSeedKey(seed.key) || !plain(seed.profile))) throw clientsError();
+    return seeds;
   };
   const run = async (args, options) => {
     options?.signal?.throwIfAborted();
@@ -94,9 +111,13 @@ function createInvoiceClientsStore({ config, command, now = Date.now } = {}) {
   const change = async (owner, options, prepare) => {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const current = await read(owner, options);
-      const outcome = prepare(current.record || { schemaVersion: 1, scope, accountKey: owner, profiles: [] });
+      const base = current.record || { schemaVersion: 1, scope, accountKey: owner, profiles: [], seeds: [] };
+      const outcome = prepare(base);
       if (!outcome.profiles) return outcome.result;
-      const next = canonicalJson({ schemaVersion: 1, scope, accountKey: owner, profiles: sortProfiles(outcome.profiles) });
+      const seeds = [...new Set(outcome.seeds || base.seeds)].sort();
+      // Records without seeds keep their original four-field shape.
+      const next = canonicalJson({ schemaVersion: 1, scope, accountKey: owner, profiles: sortProfiles(outcome.profiles),
+        ...(seeds.length ? { seeds } : {}) });
       if (Buffer.byteLength(next, 'utf8') > MAX_CLIENT_PROFILES_BYTES) throw clientsError('clients_limit');
       try {
         const result = await run(['EVAL', COMMIT_CLIENTS_SCRIPT, '1', key(owner), current.raw || '', next], options);
@@ -111,8 +132,25 @@ function createInvoiceClientsStore({ config, command, now = Date.now } = {}) {
 
   return Object.freeze({
     async list(identity, options) {
-      const { record } = await read(ownerOf(identity), options);
-      return { profiles: sortProfiles(record?.profiles || []) };
+      const owner = ownerOf(identity);
+      const { record } = await read(owner, options);
+      const applied = new Set(record?.seeds || []);
+      const pending = seedsFor(identity).filter(seed => !applied.has(seed.key));
+      if (!pending.length) return { profiles: sortProfiles(record?.profiles || []) };
+      // Add each pending seed once, in the same compare-and-set as any write.
+      return change(owner, options, current => {
+        const fresh = seedsFor(identity).filter(seed => !current.seeds.includes(seed.key));
+        if (!fresh.length) return { result: { profiles: sortProfiles(current.profiles) } };
+        const profiles = [...current.profiles];
+        for (const seed of fresh) {
+          if (profiles.length >= MAX_CLIENT_PROFILES || profiles.some(profile => sameName(profile.name, seed.profile.name))) continue;
+          const id = newId();
+          if (!isClientProfileId(id)) throw clientsError();
+          const createdAt = timestamp();
+          profiles.push({ id, version: 1, createdAt, updatedAt: createdAt, ...seed.profile });
+        }
+        return { profiles, seeds: [...current.seeds, ...fresh.map(seed => seed.key)], result: { profiles: sortProfiles(profiles) } };
+      });
     },
     async save(identity, input, options) {
       const owner = ownerOf(identity);

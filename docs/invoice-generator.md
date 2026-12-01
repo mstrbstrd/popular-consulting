@@ -83,13 +83,21 @@ editable. Keep sensitive banking or personal data out of shared-device drafts.
 
 ## Client profiles
 
-The Bill to section starts with a **Client profile** picker. Each profile holds a
-client's name, optional contact, email, phone and address, your rate for that
-client (per hour, day, week, month, item or project), currency, payment terms in
-days, GST/PST choices, a default line description and invoice notes. Manage
-profiles opens a list with Edit (replace) and Delete (inline confirmation), plus
-New client profile and Save this invoice's client, which seeds the form from the
-open invoice.
+The Bill to section starts with one compact row: a **Client profile** picker and
+**Manage**. A one-line status says what choosing a profile changed, and when the
+invoice's client is not saved yet, a "Save … as a client profile" link opens the
+editor already filled from the invoice (the saved profile then becomes the
+invoice's profile).
+
+Manage opens a modal dialog (regular glass, portalled to the page root so it is
+never inside the invoice form, whose submit prints). Desktop shows the saved
+clients beside the editor; phones show one screen at a time with an "All
+clients" back link. Each profile holds a client's name, optional contact, phone,
+email and address, your rate for that client (per hour, day, week, month, item
+or project), currency, payment terms in days, GST/PST, and under a disclosure a
+default line description and invoice notes. Delete sits in the editor footer
+and asks for a second confirmation. Saving changes to the profile that is on the
+open invoice re-applies it, so the lines it priced follow the new rate.
 
 Choosing a profile changes only what it governs, through the invoice
 controller (line identities are kept and the draft is marked unsaved):
@@ -113,6 +121,14 @@ replace and delete carry the version the browser last saw, so another tab's
 change is reported, never overwritten. An exact retry of a landed save returns
 the same receipt, and deleting what is already gone succeeds. A failed request
 never changes the open invoice. Keep bank details out of profiles.
+
+Owner seeds: `server/invoiceClientSeeds.js` lists profiles added once to the
+owner's account (`isAdministratorAccount`); customers receive none. DY Concrete
+Pumps Inc., formerly the hard-coded Bill to default, is the first. The first list
+after deploy adds it in the same compare-and-set as any write and records its key
+in the record's `seeds`, so deleting it never brings it back and a profile with
+the same name is never duplicated. Records without seeds keep their original
+four-field shape.
 
 Tests: `npm run test:invoice-clients` (store logic, native Redis Lua when
 `redis-server` is present, and the API handler), plus

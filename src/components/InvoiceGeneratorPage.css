@@ -583,26 +583,117 @@ html[data-theme="dark"] .invoice-page {
   .invoice-assistant-scope[data-expanded="false"] > :not(.invoice-assistant-toggle) { display: none; }
 }
 
-/* Client profiles (InvoiceClientProfiles.js): a picker above Bill to and an
-   in-place manager. They reuse the form's field and button styles. */
-/* Client profiles (account-saved): picker, manager and editor. */
+/* Client profiles (InvoiceClientProfiles.js). Bill to keeps one compact row:
+   the picker, Manage, a one-line status and a contextual "Save as profile"
+   link. Saving, replacing and deleting happen in a modal dialog portalled to
+   the page root (outside the invoice form), so the form never jumps. */
 @media screen {
-  .invoice-client-profiles { display: grid; gap: 0.6rem; margin-bottom: 1.2rem; }
-  .invoice-client-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 0.8rem; }
-  .invoice-client-picker > .invoice-field { flex: 1 1 26rem; margin: 0; }
-  .invoice-client-manage { flex: 0 0 auto; }
-  .invoice-client-profiles .invoice-help[role='status']:empty { display: none; }
-  .invoice-client-manager { display: grid; gap: 1rem; padding: 1.2rem; border: 1px solid var(--aetheris-line-strong); border-radius: 1.4rem; }
-  .invoice-client-list { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
-  .invoice-client-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--aetheris-line); }
-  .invoice-client-list > li > div:first-child { display: grid; min-width: 0; }
-  .invoice-client-list strong { overflow-wrap: anywhere; }
-  .invoice-client-list small { color: var(--aetheris-ink-2); }
-  .invoice-client-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .invoice-client-confirm { display: grid; gap: 0.6rem; }
-  .invoice-client-confirm p { margin: 0; }
-  .invoice-client-editor { display: grid; gap: 1rem; }
-  .invoice-client-editor h4 { margin: 0; font-size: 1.5rem; }
-  .invoice-client-editor .invoice-error { margin: 0; padding-left: 2rem; }
-  .invoice-client-rate { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .invoice-client-profiles { display: grid; gap: 4px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--invoice-line); }
+  .invoice-client-picker { display: flex; align-items: end; gap: 10px; }
+  .invoice-client-picker > .invoice-field { flex: 1 1 auto; margin: 0; }
+  .invoice-page .invoice-client-manage { flex: none; min-height: 46px; padding-inline: 18px; }
+  .invoice-client-status { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--invoice-muted); }
+  .invoice-client-status:empty { display: none; }
+  .invoice-client-error { margin: 6px 0 0; padding: 10px 14px; border: 1px solid var(--invoice-error); border-radius: 12px; color: var(--invoice-error); background: var(--invoice-error-bg); font-size: 13.5px; }
+  .invoice-client-error p, .invoice-client-error ul { margin: 0; }
+  .invoice-client-error ul { padding-left: 18px; }
+  .invoice-client-load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+  /* Text-like buttons: no capsule, no lift. */
+  .invoice-page :is(.invoice-client-link, .invoice-client-quiet) {
+    justify-self: start; min-height: 36px; padding: 6px 2px; border: 0; background: transparent; box-shadow: none;
+    color: var(--invoice-accent); font: 500 13px/1.4 var(--invoice-sans); letter-spacing: 0; text-transform: none;
+  }
+  .invoice-page .invoice-client-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .invoice-page :is(.invoice-client-link, .invoice-client-quiet):hover:not(:disabled) {
+    border: 0; background: transparent; box-shadow: none; transform: none; text-decoration-thickness: 2px;
+  }
+  .invoice-page .invoice-client-quiet { padding-inline: 10px; color: var(--invoice-muted); }
+  .invoice-page .invoice-client-quiet:hover:not(:disabled) { color: var(--invoice-ink); }
+  .invoice-page .invoice-client-danger { color: var(--invoice-error); }
+  .invoice-page .invoice-client-danger:not(.invoice-client-quiet) { background: var(--invoice-error-bg); }
+  .invoice-page .invoice-client-quiet.invoice-client-danger:hover:not(:disabled) { color: var(--invoice-error); }
+
+  /* The dialog: regular glass, like the Calendar's event dialog. */
+  .invoice-page .invoice-client-dialog {
+    width: min(880px, calc(100vw - 48px)); height: min(720px, calc(100dvh - 48px)); max-width: none; max-height: none;
+    margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--invoice-line); border-radius: 26px;
+    color: var(--invoice-ink); background: var(--invoice-panel); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  }
+  .invoice-page .invoice-client-dialog[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .invoice-client-dialog::backdrop { background: rgba(32, 26, 27, 0.22); }
+  :where([data-theme='dark']) .invoice-client-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  .invoice-client-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 22px 14px 26px; border-bottom: 1px solid var(--invoice-line); }
+  .invoice-client-dialog-header h2 { margin: 0; font: 600 22px/1.25 var(--invoice-sans); letter-spacing: -0.02em; }
+  .invoice-client-dialog-header p { margin: 4px 0 0; font-size: 12.5px; color: var(--invoice-muted); }
+  .invoice-page .invoice-client-close { flex: none; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+  .invoice-client-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .invoice-client-dialog-status { margin: 0; padding: 10px 26px 0; color: var(--invoice-accent); }
+  .invoice-client-dialog-error { margin: 12px 22px 0; }
+  .invoice-client-dialog-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0; }
+
+  /* Saved clients: a quiet list, one row per client. */
+  .invoice-client-index { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 16px 12px 16px 18px; border-right: 1px solid var(--invoice-line); }
+  .invoice-page .invoice-client-new { flex: none; width: 100%; }
+  .invoice-client-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .invoice-page .invoice-client-list button {
+    display: grid; justify-content: stretch; justify-items: start; gap: 2px; width: 100%; min-height: 56px; padding: 9px 12px; border: 0; border-radius: 14px;
+    background: transparent; box-shadow: none; color: var(--invoice-ink); text-align: left; text-transform: none; letter-spacing: 0;
+    font: 400 14px/1.35 var(--invoice-sans);
+  }
+  .invoice-page .invoice-client-list button:hover:not(:disabled) { border: 0; background: var(--lg-lens, var(--invoice-input)); box-shadow: none; transform: none; }
+  .invoice-page .invoice-client-list button[aria-current='true'] { background: var(--lg-lens-hover, var(--invoice-input)); box-shadow: inset 3px 0 0 var(--invoice-accent), var(--lg-lens-edge, none); }
+  .invoice-client-list strong { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+  .invoice-client-list li + li { border-top: 1px solid color-mix(in srgb, var(--invoice-line) 55%, transparent); }
+  .invoice-client-list li:has(button:hover, button[aria-current='true']) + li, .invoice-client-list li:has(+ li button:hover, + li button[aria-current='true']) { border-top-color: transparent; }
+  .invoice-client-list em { order: -1; font: 500 10.5px/1.4 var(--invoice-mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--invoice-accent); }
+  .invoice-client-list small { max-width: 100%; font: 400 11px/1.5 var(--invoice-mono); color: var(--invoice-muted); overflow-wrap: anywhere; }
+  .invoice-client-empty { margin: 4px 12px; }
+
+  /* Editor pane: a scrolling body and a footer that stays in reach. */
+  .invoice-client-pane { display: flex; flex-direction: column; min-height: 0; }
+  .invoice-page .invoice-client-back { display: none; }
+  .invoice-client-placeholder { display: grid; align-content: center; justify-items: center; gap: 12px; height: 100%; padding: 32px; text-align: center; color: var(--invoice-muted); }
+  .invoice-client-placeholder p { max-width: 30ch; margin: 0; font-size: 14px; }
+  .invoice-client-editor { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .invoice-client-editor-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 18px; padding: 20px 26px; }
+  .invoice-client-editor h3 { margin: 0; font: 600 18px/1.3 var(--invoice-sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .invoice-client-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+  .invoice-client-group > legend, .invoice-client-defaults > summary { padding: 0; margin-bottom: 10px; color: var(--invoice-ink); font: 600 14px/1.4 var(--invoice-sans); letter-spacing: 0; text-transform: none; }
+  .invoice-client-group + .invoice-client-group { padding-top: 6px; }
+  .invoice-client-group .invoice-field > span > label { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+  .invoice-client-group .invoice-field { margin-bottom: 12px; }
+  .invoice-client-wide, .invoice-client-rate, .invoice-client-defaults > summary { grid-column: 1 / -1; }
+  .invoice-client-rate { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+  .invoice-client-terms .invoice-field .invoice-help { font-size: 11.5px; line-height: 1.45; }
+  .invoice-client-terms .invoice-item-taxes { min-height: 46px; align-items: center; }
+  .invoice-client-defaults > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 4px; }
+  .invoice-client-defaults > summary::-webkit-details-marker { display: none; }
+  .invoice-client-defaults > summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--invoice-line); font-size: 12px; letter-spacing: 0; }
+  .invoice-client-defaults[open] > summary::before { content: "−"; }
+  .invoice-client-editor-footer { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 22px 14px; border-top: 1px solid var(--invoice-line); }
+  .invoice-client-spacer { flex: 1 1 auto; }
+  .invoice-client-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+  .invoice-client-confirm p { flex: 1 1 18ch; margin: 0; font-size: 13.5px; }
+
+  /* Phones: one screen at a time, full height. */
+  @media screen and (max-width: 700px) {
+    .invoice-page .invoice-client-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+    .invoice-client-dialog-header { padding: 16px 14px 12px 18px; }
+    .invoice-client-dialog-status { padding-inline: 18px; }
+    .invoice-client-dialog-body { grid-template-columns: minmax(0, 1fr); }
+    .invoice-client-index { padding: 14px; border-right: 0; }
+    .invoice-client-dialog[data-view='editor'] .invoice-client-index,
+    .invoice-client-dialog[data-view='list'] .invoice-client-placeholder { display: none; }
+    .invoice-client-dialog[data-view='list'] .invoice-client-pane:has(.invoice-client-placeholder) { display: none; }
+    .invoice-page .invoice-client-back { display: inline-flex; align-self: flex-start; margin: 8px 0 0 8px; }
+    .invoice-client-editor-body { padding: 8px 18px 18px; }
+    .invoice-client-editor-footer { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+    .invoice-client-confirm p { flex-basis: 100%; }
+  }
+  @media screen and (max-width: 380px) {
+    .invoice-client-group { grid-template-columns: minmax(0, 1fr); }
+    .invoice-client-rate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .invoice-client-rate > :first-child { grid-column: 1 / -1; }
+  }
 }

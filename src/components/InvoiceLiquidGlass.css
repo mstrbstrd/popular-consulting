@@ -94,14 +94,29 @@
   }
 }
 
+/* The client profiles dialog is regular glass, like the Calendar's event
+   dialog. It sits in the top layer above the live field and the dock. */
+@media screen {
+  .invoice-page .invoice-client-dialog {
+    border-color: transparent;
+    background: var(--lg-menu-fill);
+    -webkit-backdrop-filter: var(--lg-regular-blur) var(--lg-post);
+    backdrop-filter: var(--lg-regular-blur) var(--lg-post);
+    box-shadow: var(--lg-specular), var(--lg-shadow);
+  }
+  .invoice-page .invoice-client-dialog :is(.invoice-client-dialog-header, .invoice-client-index, .invoice-client-editor-footer) {
+    border-color: color-mix(in srgb, var(--lg-rim) 60%, var(--aetheris-line));
+  }
+}
+
 /* The Ask Metabloom launcher's regular glass lives in ApplicationShell.css so
    it matches on every docked workspace. */
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .invoice-page :is(.invoice-actions, .invoice-toolbar), .metabloom-assistant-launcher { background: var(--aetheris-panel); }
+  .invoice-page :is(.invoice-actions, .invoice-toolbar, .invoice-client-dialog), .metabloom-assistant-launcher { background: var(--aetheris-panel); }
 }
 @media screen and (forced-colors: active) {
-  .invoice-page :is(.invoice-actions, .invoice-toolbar, .invoice-assistant-scope, .invoice-form > fieldset, .invoice-settings, .invoice-field input, .invoice-field select, .invoice-field textarea, button),
+  .invoice-page :is(.invoice-actions, .invoice-toolbar, .invoice-assistant-scope, .invoice-form > fieldset, .invoice-settings, .invoice-client-dialog, .invoice-field input, .invoice-field select, .invoice-field textarea, button),
   .metabloom-assistant-launcher {
     background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
