@@ -95,11 +95,17 @@ describe('one liquid glass system across the signed-in workspace', () => {
     expect(clear).toContain('text-shadow: var(--lg-text-halo);');
     const bar = css.match(/\.calendar-toolbar \{([^}]*)\}/)[1];
     expect(bar).not.toMatch(/backdrop-filter|background/);
-    // Regular glass: frosted panes like the Orb's workspace panel.
+    // Regular glass: frosted session and connect panes like the Orb's workspace panel.
     const pane = css.match(/\.calendar-pane \{([^}]*)\}/)[1];
     expect(pane).toContain('background: var(--lg-panel-fill);');
     expect(pane).toContain('backdrop-filter: var(--lg-regular-blur) var(--lg-post);');
     expect(pane).toContain('box-shadow: var(--lg-specular), var(--lg-shadow);');
+    // The schedule and notice banners match the toolbar capsules and nav pill:
+    // clear glass, kept at .calendar-pane's specificity so fallbacks still win.
+    const clearPane = css.match(/\.calendar-pane:where\(\.calendar-surface, \.calendar-status-banner, \.calendar-undo-banner, \.calendar-error-banner\) \{([^}]*)\}/)[1];
+    expect(clearPane).toContain('background: var(--lg-clear-fill);');
+    expect(clearPane).toMatch(/-webkit-backdrop-filter: var\(--lg-clear-fallback\) var\(--lg-post\);\s*backdrop-filter: var\(--lg-refraction, var\(--lg-clear-fallback\)\) var\(--lg-post\);/);
+    expect(clearPane).toContain('text-shadow: var(--lg-text-halo);');
     expect(css).toMatch(/\.calendar-modal \{[^}]*backdrop-filter: var\(--lg-refraction, var\(--lg-regular-blur\)\) var\(--lg-post\);/);
     // index.css's bare-element styles (padded purple buttons, italic h2) stay out.
     expect(css).toMatch(/\.calendar-main :where\(button, a, h1, h2, h3, p, li, label, input, select, textarea, legend\) \{[^}]*padding: 0;[^}]*font-style: normal;/);

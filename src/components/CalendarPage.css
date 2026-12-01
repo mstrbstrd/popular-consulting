@@ -1,14 +1,15 @@
 /* Calendar workspace on the shared Liquid Glass system (LiquidGlass.css owns the
    --lg-* tokens, the nav pill and the accessibility fallbacks; .calendar-page is
    in its scope). The same two materials as the Orb, over Quasicrystal Chorus:
-     clear glass   — the toolbar and header capsules float over the field like the
-                     Orb's composer controls: a near-transparent fill, rim
-                     refraction in Chromium (useCalendarLiquidGlass), curved
-                     specular highlights and a text halo. No bar behind them.
-     regular glass — the schedule, session and connect panes, banners and the
-                     event dialog: frosted, like the Orb's workspace panel, so the
-                     field glows through while text stays calm. Too large for a
-                     persistent lens; the dialog lenses while open.
+     clear glass   — the toolbar and header capsules, the schedule and the notice
+                     banners float over the field like the nav pill and the Orb's
+                     composer controls: a near-transparent fill, rim refraction
+                     in Chromium (useCalendarLiquidGlass; capsules and banners
+                     within the persistent budget), curved specular highlights
+                     and a text halo. No bar behind the toolbar.
+     regular glass — the session and connect panes and the event dialog:
+                     frosted, like the Orb's workspace panel, so the field glows
+                     through while text stays calm. The dialog lenses while open.
      lenses        — every control, field and event inside those surfaces
    Spectral rings follow the Orb's control language: soft at rest, full on hover
    and focus, a 2px full ring for the primary action, today and the selection.
@@ -522,6 +523,19 @@ body[data-metabloom-companion='calendar'] .calendar-main {
   -webkit-backdrop-filter: var(--lg-regular-blur) var(--lg-post);
   backdrop-filter: var(--lg-regular-blur) var(--lg-post);
   box-shadow: var(--lg-specular), var(--lg-shadow);
+}
+
+/* The schedule and the notice banners are clear glass, the same material as the
+   toolbar capsules and the nav pill: a near-transparent fill, the light clear
+   blur (or the rim lens in Chromium where a banner fits the persistent budget;
+   the schedule never does) and a text halo. Events and controls inside stay
+   lenses. :where() keeps this at .calendar-pane's specificity so the banners'
+   tinted rings and the @supports / forced-colours fallbacks below still win. */
+.calendar-pane:where(.calendar-surface, .calendar-status-banner, .calendar-undo-banner, .calendar-error-banner) {
+  background: var(--lg-clear-fill);
+  -webkit-backdrop-filter: var(--lg-clear-fallback) var(--lg-post);
+  backdrop-filter: var(--lg-refraction, var(--lg-clear-fallback)) var(--lg-post);
+  text-shadow: var(--lg-text-halo);
 }
 
 .calendar-surface {
