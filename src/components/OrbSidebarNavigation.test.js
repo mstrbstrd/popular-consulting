@@ -56,6 +56,15 @@ test('Explore retains the site and workspace routes, active destination, and con
   expect(draft).toHaveValue('Keep this draft');
 });
 
+test('the sidebar logo opens the workspace Home, never the Welcome page', () => {
+  const { navigate } = mount();
+  const brand = screen.getAllByRole('link', { name: 'Popular Consulting home' })[0];
+  expect(brand).toHaveAttribute('href', '/home');
+  fireEvent.click(brand);
+  expect(navigate).toHaveBeenCalledWith(`${window.location.origin}/home`);
+  expect(navigate).not.toHaveBeenCalledWith(`${window.location.origin}/`);
+});
+
 test('modified navigation leaves the sidebar open and preserves native browser behavior', () => {
   const { navigate } = mount();
   fireEvent.click(screen.getByRole('button', { name: 'Explore', exact: true }));

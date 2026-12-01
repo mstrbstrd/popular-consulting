@@ -38,9 +38,12 @@ describe("Orb shared navigation integration", () => {
     const { container } = render(
       <>
         <ImmersiveRouteNavigationBridge navigate={navigate} />
-        <NavMenu audience={SITE_AUDIENCES.BUSINESS} />
+        <NavMenu audience={SITE_AUDIENCES.BUSINESS} brandHref="/home" />
       </>,
     );
+    // Mirrors OrbPage's own menu.
+    expect(require("fs").readFileSync(require("path").join(__dirname, "OrbPage.js"), "utf8"))
+      .toContain('<NavMenu audience={SITE_AUDIENCES.BUSINESS} brandHref="/home" />');
 
     act(() => {
       jest.advanceTimersByTime(1);
@@ -57,14 +60,14 @@ describe("Orb shared navigation integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "About" }));
     fireEvent.click(screen.getByRole("button", { name: "Services" }));
     fireEvent.click(screen.getByRole("button", { name: "Contact" }));
-    fireEvent.click(container.querySelector(".nav-brand"));
 
     expect(navigate.mock.calls).toEqual([
       ["/#section-1"],
       ["/#section-2"],
       ["/#section-3"],
-      ["/"],
     ]);
+    // The Orb is signed-in only: its logo opens the workspace Home, never Welcome.
+    expect(container.querySelector(".nav-brand")).toHaveAttribute("href", "/home");
     expect(screen.getByRole("link", { name: "Work" })).toHaveAttribute(
       "href",
       "/work",

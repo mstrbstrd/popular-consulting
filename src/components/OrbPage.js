@@ -359,7 +359,7 @@ const OrbPageContent = ({ onReady, hosted = false }) => {
         </div>
 
         <div className="orb-page__foreground" style={pageHideStyle}>
-          {full && !threads.enabled && <><ImmersiveRouteNavigationBridge /><NavMenu audience={SITE_AUDIENCES.BUSINESS} /></>}
+          {full && !threads.enabled && <><ImmersiveRouteNavigationBridge /><NavMenu audience={SITE_AUDIENCES.BUSINESS} brandHref="/home" /></>}
           {full && !threads.enabled && renderAppearance()}
 
           {/* History is page chrome, like Claude's sidebar: it sits outside the

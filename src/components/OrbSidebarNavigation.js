@@ -20,9 +20,10 @@ function dismissDisclosure(event) {
   event.currentTarget.open = false;
   event.currentTarget.querySelector('summary')?.focus();
 }
+// The Orb is signed-in only: its logo opens the workspace Home, never Welcome.
 export function OrbSidebarBrand({ onNavigate, compact = false }) {
   const navigation = useAppNavigation();
-  return <a className="orb-sidebar-brand" href="/" aria-label="Popular Consulting home" title="Popular Consulting"
+  return <a className="orb-sidebar-brand" href="/home" aria-label="Popular Consulting home" title="Popular Consulting"
     onClick={event => navigateFromSidebar(event, navigation, onNavigate)}>
     <img src={logo} alt="" width="24" height="24" />{!compact && <span>Metabloom</span>}
   </a>;

@@ -10,7 +10,9 @@ import { getImmersiveRouteDestination } from "./ImmersiveRouteNavigationBridge";
 import { clickedAppDestination } from '../utils/appRoutes';
 
 // Standalone pages use real route links, not homepage-only section-dot clicks.
-const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initialSection = 0 }) => {
+// `brandHref` sends the logo to a page instead of the immersive Welcome section:
+// signed-in tools (the Orb) pass /home, so the logo never lands on Welcome.
+const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initialSection = 0, brandHref = null }) => {
   const { isDark, toggleTheme } = useThemeMode();
   const { status } = useAuth();
   const appNavigation = useAppNavigation();
@@ -22,7 +24,8 @@ const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initi
   const [activeSection, setActiveSection] = useState(standalone ? -1 : initialSection);
   const overlayRef = useRef(null);
   const burgerRef = useRef(null);
-  const Brand = standalone ? "a" : "button";
+  const brandDestination = standalone ? (status === 'authenticated' ? '/home' : '/') : brandHref;
+  const Brand = brandDestination ? "a" : "button";
 
   useEffect(() => {
     const checkMobile = () => {
@@ -164,8 +167,8 @@ const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initi
         <nav className="nav-pill" aria-label="Primary navigation">
           <Brand
             className="nav-brand"
-            href={standalone ? status === 'authenticated' ? '/home' : '/' : undefined}
-            onClick={standalone ? undefined : () => navigate(0)}
+            href={brandDestination || undefined}
+            onClick={brandDestination ? undefined : () => navigate(0)}
             aria-label={navigation.brandAriaLabel}
           >
             <img src={logo} alt="" aria-hidden="true" className="nav-logo" />
