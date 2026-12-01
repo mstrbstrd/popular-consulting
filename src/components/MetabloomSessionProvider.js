@@ -8,6 +8,24 @@ const isOrbRoute = pathname => /^\/orb(?:\/index\.html)?\/?$/.test(pathname || '
 const isInvoiceRoute = pathname => /^\/invoice-generator(?:\/index\.html)?\/?$/.test(pathname || '');
 const isCalendarRoute = pathname => /^\/calendar(?:\/index\.html)?\/?$/.test(pathname || '');
 
+// The companion loads its own chunks beside the route, outside the shell's
+// route boundary. If one fails to load (a deploy in flight, a dropped
+// connection), only the companion is missing: the page keeps working, and the
+// full /orb screen, which is the companion, offers a reload instead.
+class AssistantLoadBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFailed?.(); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    if (!this.props.full) return null;
+    return <main className="app-route-error" tabIndex={-1}><h1>This screen could not open.</h1>
+      <p>Your connection or an application update may have interrupted loading.</p>
+      <button type="button" onClick={() => window.location.reload()}>Reload this screen</button>
+      <a href="/" data-document-navigation="true">Return to Popular Consulting</a></main>;
+  }
+}
+
 // Route changes change presentation, not the identity of the actual chat tree.
 // Signed in, the assistant is available on every page: it mounts once the
 // first non-Welcome screen shows and is only hidden (never unmounted) while a
@@ -66,8 +84,10 @@ export default function MetabloomSessionProvider({ navigation, onReady, children
   return <MetabloomSessionContext.Provider value={value}>
     {children}
     {enabled && (started || full) && signedIn &&
-      <React.Suspense fallback={null}>
-        <MetabloomAssistantHost key={`${auth.user?.id}:${auth.logoutRevision}`} onReady={full ? onReady : undefined} />
-      </React.Suspense>}
+      <AssistantLoadBoundary key={`${auth.user?.id}:${auth.logoutRevision}`} full={full} onFailed={full ? onReady : undefined}>
+        <React.Suspense fallback={null}>
+          <MetabloomAssistantHost onReady={full ? onReady : undefined} />
+        </React.Suspense>
+      </AssistantLoadBoundary>}
   </MetabloomSessionContext.Provider>;
 }
