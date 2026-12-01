@@ -1,6 +1,6 @@
 import * as oidc from 'openid-client';
 import { SESSION_COOKIE, LOGIN_COOKIE, SESSION_SECONDS, LOGIN_SECONDS, PRIVATE_HEADERS,
-  readAuthConfig, createAuthStore, readAdminSession, readCookie, randomToken, digest, cookie,
+  readAuthConfig, createAuthStore, readAccountSession, getAccountRole, readCookie, randomToken, digest, cookie,
   sameOriginPost, authResponse, isToken, readPasskeyProof, getPasskeyProofFailure, SESSION_VERSION } from './auth-session.mjs';
 
 let discovered;
@@ -41,9 +41,9 @@ export function createAuthHandler({ env = process.env, storeFactory = createAuth
     const store = storeFactory(config);
     try {
       if (action === '/api/auth/session') {
-        const session = await readAdminSession(request, config, store, now());
+        const session = await readAccountSession(request, config, store, now());
         if (!session) return authResponse({ authenticated: false });
-        return authResponse({ authenticated: true, user: { id: await digest(`${session.issuer}\n${session.subject}`), name: session.name, role: 'admin' },
+        return authResponse({ authenticated: true, user: { id: await digest(`${session.issuer}\n${session.subject}`), name: session.name, role: session.role },
           csrfToken: session.csrf, expiresAt: session.expiresAt });
       }
       if (action === '/api/auth/login') {
@@ -87,9 +87,9 @@ export function createAuthHandler({ env = process.env, storeFactory = createAuth
           });
           claims = tokens.claims();
         } catch { return failed(); }
-        // Exact owner AND a fresh signed passkey attestation, never password/MFA
+        // An approved account AND a fresh signed passkey attestation, never password/MFA
         // fallback or merely having a passkey enrolled on the Auth0 user profile.
-        if (!claims || claims.iss !== config.issuer || !config.adminSubjects.includes(claims.sub)) return failed();
+        if (!claims || claims.iss !== config.issuer || !getAccountRole(config, claims.sub)) return failed();
         const verifiedAt = now();
         const authentication = readPasskeyProof(claims, transaction.createdAt, verifiedAt);
         if (!authentication) {
@@ -101,7 +101,7 @@ export function createAuthHandler({ env = process.env, storeFactory = createAuth
         }
         const sessionToken = randomToken();
         const issuedAt = now();
-        const name = typeof claims.name === 'string' ? claims.name.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 80) : 'Administrator';
+        const name = typeof claims.name === 'string' ? claims.name.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 80) : 'Member';
         const previous = readCookie(request.headers, SESSION_COOKIE);
         if (previous) await store.remove('session', previous);
         await store.put('session', sessionToken, { version: SESSION_VERSION, subject: claims.sub, issuer: config.issuer,
@@ -110,7 +110,7 @@ export function createAuthHandler({ env = process.env, storeFactory = createAuth
         // signed-in=1 lets Home show its Welcome once, for this landing only.
         return redirect(`${config.origin}/home?signed-in=1`, [cookie(LOGIN_COOKIE, '', 0), cookie(SESSION_COOKIE, sessionToken, SESSION_SECONDS)]);
       }
-      const session = await readAdminSession(request, config, store, now());
+      const session = await readAccountSession(request, config, store, now());
       if (session && request.headers.get('x-csrf-token') !== session.csrf) return authResponse({ error: 'invalid_csrf' }, 403);
       if (session) await store.remove('session', session.token);
       const response = authResponse({ loggedOut: true });

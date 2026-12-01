@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import logo from "../assets/icons/logo2026_128.png";
 import { ThemeProvider } from "../contexts/ThemeContext";
+import { useAuth } from "../contexts/AuthContext";
+import { getInvoiceDraftKey } from "../utils/invoiceDraftKey";
 import { useWorkspaceLocked } from "./RequireAdmin";
 import NavMenu from "./NavMenu";
 import InvoiceGeneratorBackground from "./InvoiceGeneratorBackground";
 import { calculateInvoice, createInvoice, createInvoiceItem, formatInvoiceMoney,
-  INVOICE_DRAFT_KEY, MAX_DRAFT_BYTES, MAX_INVOICE_ITEMS, normalizeInvoiceDraft,
+  MAX_DRAFT_BYTES, MAX_INVOICE_ITEMS, normalizeInvoiceDraft,
   parseInvoiceDraft, validateInvoice } from "../utils/invoice";
 import { readInvoiceLogo } from "../utils/invoiceLogo";
 import { createGuidedInvoice, createInvoiceWorkspaceController } from "../utils/invoiceWorkspaceController";
@@ -26,13 +28,13 @@ const InvoiceField = ({ id, label, value, onChange, multiline = false, ...props 
   );
 };
 
-export const InvoiceDocument = ({ invoice, calculation, guided = false }) => {
+export const InvoiceDocument = ({ invoice, calculation, guided = false, ownerDefaults = false }) => {
   const money = (cents) => formatInvoiceMoney(cents, invoice.currency);
   return (
     <article className="invoice-paper" aria-label="Invoice preview">
       <header className="invoice-document-header">
         <div className="invoice-company">
-          <img className="invoice-company-logo" src={invoice.logoDataUrl || logo} alt="Company logo" />
+          {(invoice.logoDataUrl || ownerDefaults) && <img className="invoice-company-logo" src={invoice.logoDataUrl || logo} alt="Company logo" />}
           <h2>{invoice.companyName || "Your company"}</h2>
           <p>{invoice.companyAddress}</p>
           <p>{[invoice.companyEmail, invoice.companyPhone].filter(Boolean).join(" · ")}</p>
@@ -105,13 +107,20 @@ function applyStickyScrollPadding(header, bar, fallback = "") {
 
 export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceChange, onReady, workspaceBridge, isWorkspaceAuthorized = () => true } = {}) => {
   const locked = useWorkspaceLocked();
+  const auth = useAuth();
+  // The private entry remounts this editor on account/logout changes. Keep its
+  // original owner while a temporary session lock preserves unfinished work.
+  const account = useRef(auth.status === "authenticated" ? auth.user : null).current;
+  const ownerDefaults = account?.role === "admin";
+  const draftKey = getInvoiceDraftKey(account);
+  const newInvoice = () => createInvoice({ ownerDefaults });
   const authorization = useRef(isWorkspaceAuthorized);
   authorization.current = isWorkspaceAuthorized;
   const lockRef = useRef(locked);
   lockRef.current = locked;
   const privateController = useRef(null);
   if (!privateController.current) privateController.current = createInvoiceWorkspaceController({
-    invoice: initialWorkspace?.invoice || createInvoice(), assistance: initialWorkspace?.assistance,
+    invoice: initialWorkspace?.invoice || newInvoice(), assistance: initialWorkspace?.assistance,
     isAuthorized: () => !lockRef.current && authorization.current(),
   });
   const controller = privateController.current;
@@ -300,15 +309,17 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   };
   const saveDraft = () => {
     try {
+      if (locked || !draftKey) throw new Error("Sign in before saving a device draft.");
       const text = JSON.stringify(draftForStorage());
       if (new Blob([text]).size > MAX_DRAFT_BYTES) throw new Error("This draft is too large to save.");
-      localStorage.setItem(INVOICE_DRAFT_KEY, text);
+      localStorage.setItem(draftKey, text);
       setDirty(false); setSavedOnDevice(true); setActionError(""); setStatus("Draft saved on this device. It is not encrypted or synced.");
     } catch (error) { setActionError(`Draft not saved. ${error.message}`); }
   };
   const loadDraft = () => {
     try {
-      const text = localStorage.getItem(INVOICE_DRAFT_KEY);
+      if (locked || !draftKey) throw new Error("Sign in before loading a device draft.");
+      const text = localStorage.getItem(draftKey);
       if (!text) { setStatus("No saved invoice draft on this device."); return; }
       const draft = parseInvoiceDraft(text);
       if (confirmReplace()) { replaceInvoice(draft); setSavedOnDevice(true); setStatus("Saved draft loaded."); }
@@ -438,7 +449,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
                 <button type="button" onClick={() => { closeDraftMenu(); loadDraft(); }}>Load saved</button>
                 <button type="button" onClick={() => { closeDraftMenu(); exportDraft(); }} disabled={logoPending}>Export draft</button>
                 <button type="button" onClick={() => { closeDraftMenu(); importRef.current?.click(); }}>Import draft</button>
-                <button type="button" onClick={() => { closeDraftMenu(); if (confirmReplace()) { replaceInvoice(createInvoice()); setStatus("New invoice started. The saved device draft is unchanged."); } }}>New invoice</button>
+                <button type="button" onClick={() => { closeDraftMenu(); if (confirmReplace()) { replaceInvoice(newInvoice()); setStatus("New invoice started. The saved device draft is unchanged."); } }}>New invoice</button>
               </div>
             </details>
             <input ref={importRef} type="file" accept=".json,application/json" className="invoice-sr-only" tabIndex="-1" aria-label="Import invoice draft" onChange={importDraft} />
@@ -469,7 +480,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
             <details className="invoice-settings" data-invoice-section="company">
               <summary><span><strong>From your studio</strong><small>{invoice.companyName || "Company name required"} · Sender details &amp; logo</small></span><span className="invoice-disclosure-label" aria-hidden="true">Edit</span></summary>
               <fieldset><legend className="invoice-sr-only">Sender details</legend>
-                <div className="invoice-logo-row"><img id="logo-preview" src={invoice.logoDataUrl || logo} alt="Selected invoice logo"/>
+                <div className="invoice-logo-row">{(invoice.logoDataUrl || ownerDefaults) && <img id="logo-preview" src={invoice.logoDataUrl || logo} alt="Selected invoice logo"/>}
                   <div><label htmlFor="logo-upload">Company logo</label><input id="logo-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadLogo}/>
                     <small>{logoPending ? "Processing logo…" : "PNG, JPEG or WebP. Up to 2 MB."}</small></div>
                   {invoice.logoDataUrl && <button type="button" onClick={() => { fileRequest.current += 1; setLogoPending(false); change("logoDataUrl", ""); }}>Reset logo</button>}</div>
@@ -520,13 +531,13 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
             <fieldset data-invoice-section="notes"><legend><span>04</span> Payment &amp; notes</legend>{field("notes", "invoice-notes", "Payment instructions / notes (optional)", { multiline: true, maxLength: 1500, placeholder: "Payment terms, reference numbers, or a note of thanks." })}</fieldset>
           </form>
           <details className="invoice-device-options"><summary>Privacy &amp; device storage</summary>
-            <p className="invoice-privacy">This workspace requires administrator sign-in. Authentication does not encrypt browser-local drafts. Invoice details stay in this browser unless you connect approved details to chat. Disconnect stops future sharing; it does not delete previously sent messages. Saving is optional, unencrypted, and limited to one draft per browser. Shared-device users and other scripts on this site can access a saved draft. Export a draft for a portable backup.</p>
-            <button type="button" onClick={() => { if (window.confirm("Delete the saved device draft? The open invoice will not be changed.")) { try { localStorage.removeItem(INVOICE_DRAFT_KEY); setSavedOnDevice(false); setDirty(true); setStatus("Saved device draft deleted. The open invoice is unchanged."); } catch { setActionError("The browser did not allow deleting the saved draft."); } } }}>Delete saved draft</button>
+            <p className="invoice-privacy">This workspace requires account sign-in. Authentication does not encrypt browser-local drafts. Invoice details stay in this browser unless you connect approved details to chat. Disconnect stops future sharing; it does not delete previously sent messages. Saving is optional, unencrypted, and limited to one draft per account on this browser. Shared-device users and other scripts on this site can access a saved draft. Export a draft for a portable backup.</p>
+            <button type="button" onClick={() => { if (window.confirm("Delete the saved device draft? The open invoice will not be changed.")) { try { if (locked || !draftKey) throw new Error("Sign in first."); localStorage.removeItem(draftKey); setSavedOnDevice(false); setDirty(true); setStatus("Saved device draft deleted. The open invoice is unchanged."); } catch { setActionError("The browser did not allow deleting the saved draft."); } } }}>Delete saved draft</button>
           </details>
         </section>
         <section ref={previewRef} id="invoice-preview" className="invoice-preview" aria-label="Preview workspace" tabIndex="-1">
           <div className="invoice-preview-heading invoice-no-print"><span className="invoice-eyebrow">Live document</span><span className="invoice-readiness" data-complete={ready}>{ready ? "Ready to print" : "Draft preview"}</span></div>
-          <div className="invoice-preview-document" role="region" aria-label="Scrollable invoice document" tabIndex="0"><InvoiceDocument invoice={invoice} calculation={calculation} guided={assistant.guided} /></div>
+          <div className="invoice-preview-document" role="region" aria-label="Scrollable invoice document" tabIndex="0"><InvoiceDocument invoice={invoice} calculation={calculation} guided={assistant.guided} ownerDefaults={ownerDefaults} /></div>
           {showErrors && calculationError && <p className="invoice-help invoice-no-print">Totals pending: {calculationError}</p>}
           <p className="invoice-help invoice-no-print">Print / save PDF opens your browser’s print dialog. Choose Letter paper and disable browser headers and footers. The PDF uses a standard table and stays white in either theme.</p>
         </section>

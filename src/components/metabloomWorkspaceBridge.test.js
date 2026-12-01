@@ -257,3 +257,15 @@ test('opening survives a private editor StrictMode registration cycle but old up
   expect((await f.bridge.apply(update(), { conversationId, requestId: 'request-one' })).status).toBe('cancelled');
   expect(f.controller.apply).not.toHaveBeenCalled();
 });
+
+
+test('customer workspace assistance cannot reuse another customer controller', () => {
+  const f = fixture({ register: false });
+  const customer = { ...auth, user: { id: 'customer-a', role: 'customer' } };
+  f.bridge.configure({ auth: customer });
+  f.bridge.register(f.controller);
+  expect(f.capture()).toMatchObject({ status: 'connected', workspaceInstanceId: 'invoice-one' });
+  f.bridge.configure({ auth: { ...customer, user: { id: 'customer-b', role: 'customer' } } });
+  expect(f.bridge.getStatus().connected).toBe(false);
+  expect(f.capture()?.workspaceInstanceId).not.toBe('invoice-one');
+});

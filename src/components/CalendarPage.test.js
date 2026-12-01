@@ -135,7 +135,8 @@ describe('CalendarPage', () => {
     else process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED = originalFlag;
   });
 
-  test('renders Month, Week, Day, and Agenda views with provider badge and export link', async () => {
+  test.each(['admin', 'customer'])('renders Month, Week, Day, and Agenda views for %s with provider badge and export link', async role => {
+    useAuth.mockReturnValue({ status: 'authenticated', user: { id: 'account-1', role, name: 'Account' }, logoutRevision: 0, refresh: jest.fn() });
     const onReady = jest.fn();
     render(<CalendarPage onReady={onReady} />);
 

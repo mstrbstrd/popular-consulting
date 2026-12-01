@@ -76,3 +76,23 @@ test.each([false, true])('invoice navigation requires authentication (inline=%s)
   rerender(page(session('unavailable'), <WorkspaceMenu inline={inline} />));
   expect(document.querySelector('a[href="/invoice-generator"]')).toBeNull();
 });
+
+
+test('switching accounts replaces the host before the new private root is mounted', async () => {
+  const firstController = { update: jest.fn(), dispose: jest.fn() };
+  const module = { syncSession: jest.fn(), mountInvoice: jest.fn(host => {
+    host.textContent = 'PRIVATE CUSTOMER A';
+    return firstController;
+  }) };
+  loadPrivateInvoice.mockResolvedValue({ module, css: '/_private/invoice/app-account.css' });
+  const { rerender } = render(page(session()));
+  await waitFor(() => expect(document.querySelector('link[href="/_private/invoice/app-account.css"]')).not.toBeNull());
+  fireEvent.load(document.querySelector('link[href="/_private/invoice/app-account.css"]'));
+  const oldHost = document.querySelector('.private-invoice-host');
+  expect(oldHost).toHaveTextContent('PRIVATE CUSTOMER A');
+  rerender(page(session('authenticated', 'b'.repeat(64))));
+  expect(document.querySelector('.private-invoice-host')).not.toBe(oldHost);
+  expect(screen.queryByText('PRIVATE CUSTOMER A')).not.toBeInTheDocument();
+  expect(firstController.dispose).toHaveBeenCalledTimes(1);
+  expect(module.mountInvoice).toHaveBeenCalledTimes(1);
+});

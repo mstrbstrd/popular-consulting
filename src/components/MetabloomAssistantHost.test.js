@@ -86,7 +86,7 @@ test('the assistant waits out a Welcome screen and is then hidden, never unmount
   expect(host).not.toHaveAttribute('inert');
 });
 
-test('signed-out visitors and non-admin accounts get no assistant', () => {
+test('signed-out visitors and unsupported roles get no assistant', () => {
   mockAuth = { status: 'anonymous', user: null, logoutRevision: 0 };
   const { rerender } = render(<View pathname="/work" />);
   expect(screen.queryByTestId('actual-orb-canvas')).toBeNull();
@@ -109,4 +109,27 @@ test('a direct invoice visit has its single assistant ready without a launcher',
   fireEvent.click(screen.getByRole('button', { name: 'Hide assistant' }));
   expect(screen.getByRole('button', { name: 'Show Metabloom' })).toBeInTheDocument();
   expect(screen.queryByRole('textbox', { name: 'Message Metabloom' })).toBeNull();
+});
+
+
+test('customer switching aborts the previous conversation and clears its draft', async () => {
+  mockAuth = { status: 'authenticated', user: { id: 'a'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  let request;
+  const claim = event => { request = event.detail; request.claim(); };
+  window.addEventListener('metabloom:user-message', claim);
+  try {
+    const { rerender } = render(<View pathname="/orb" />);
+    const first = await screen.findByTestId('actual-orb-canvas');
+    const input = screen.getByRole('textbox', { name: 'Message Metabloom' });
+    fireEvent.change(input, { target: { value: 'Customer A private question' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.change(input, { target: { value: 'Customer A unfinished question' } });
+    mockAuth = { ...mockAuth, user: { id: 'b'.repeat(64), role: 'customer' } };
+    rerender(<View pathname="/orb" />);
+    expect(await screen.findByTestId('actual-orb-canvas')).not.toBe(first);
+    expect(request.signal.aborted).toBe(true);
+    expect(screen.getByRole('textbox', { name: 'Message Metabloom' })).toHaveValue('');
+    act(() => request.respond({ version: '2.0.0', segments: [{ response: 'Late private answer' }] }));
+    expect(screen.queryByText('Late private answer')).not.toBeInTheDocument();
+  } finally { window.removeEventListener('metabloom:user-message', claim); }
 });

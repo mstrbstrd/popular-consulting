@@ -22,7 +22,7 @@ export const AuthProvider = ({ children }) => {
       const data = await response.json();
       if (revision.current !== current) return;
       if (data.authenticated === true) {
-        if (data.user?.role !== 'admin' || !/^[0-9a-f]{64}$/.test(data.user?.id || '') ||
+        if (!['admin', 'customer'].includes(data.user?.role) || !/^[0-9a-f]{64}$/.test(data.user?.id || '') ||
           !/^[0-9a-f]{64}$/.test(data.csrfToken || '') || !Number.isSafeInteger(data.expiresAt) || data.expiresAt <= Date.now()) throw new Error('Invalid session');
         setSession({ status: 'authenticated', user: data.user, csrfToken: data.csrfToken, expiresAt: data.expiresAt });
       } else if (data.authenticated === false) setSession(anonymous);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AuthPage from './AuthPage';
@@ -33,7 +33,7 @@ test('enrollment/password callback explains the next passkey login without grant
 test('a rejected identity remains generic and arbitrary query strings never render as errors', () => {
   window.history.replaceState({}, '', '/login?error=denied');
   const { unmount } = render(<AuthPage />);
-  expect(screen.getByRole('alert')).toHaveTextContent('approved administrator account');
+  expect(screen.getByRole('alert')).toHaveTextContent('approved account');
   unmount();
   window.history.replaceState({}, '', '/login?error=%3Cimg%20onerror%3Dalert(1)%3E&passkey=true');
   render(<AuthPage />);
@@ -51,4 +51,23 @@ test('a stale login error does not appear on the logout page', () => {
   render(<AuthPage logoutPage />);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.queryByText('Need help signing in?')).not.toBeInTheDocument();
+});
+
+
+test('customer logout deletes only that account draft, even when the session disappears during logout', async () => {
+  const user = { id: 'a'.repeat(64), role: 'customer' };
+  const ownKey = `popcon-invoice-draft-v1:${user.id}`;
+  const otherKey = `popcon-invoice-draft-v1:${'b'.repeat(64)}`;
+  localStorage.setItem(ownKey, 'Customer A');
+  localStorage.setItem(otherKey, 'Customer B');
+  localStorage.setItem('popcon-invoice-draft-v1', 'Owner');
+  const logout = jest.fn(async () => useAuth.mockReturnValue({ status: 'anonymous', user: null, logout, refresh: jest.fn() }));
+  useAuth.mockReturnValue({ status: 'authenticated', user, logout, refresh: jest.fn() });
+  render(<AuthPage logoutPage />);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await waitFor(() => expect(localStorage.getItem(ownKey)).toBeNull());
+  expect(localStorage.getItem(otherKey)).toBe('Customer B');
+  expect(localStorage.getItem('popcon-invoice-draft-v1')).toBe('Owner');
+  localStorage.clear();
 });

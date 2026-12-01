@@ -295,3 +295,55 @@ test('holds the native exit while the next immersive route loads, without remoun
   expect(mockSceneLifecycle).toEqual(['mount']);
   expect(scene).toHaveAttribute('data-transition-phase', 'idle');
 });
+
+
+test.each(['/popcan', '/dither-canvas', '/calendar', '/orb'])('customer switching clears %s before the next account can use its state', path => {
+  window.history.replaceState({}, '', path);
+  mockAuth = { status: 'authenticated', user: { id: 'a'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  const { rerender } = render(<ApplicationShell />); advance(360);
+  fireEvent.change(screen.getByLabelText('Draft'), { target: { value: 'Private customer A work' } });
+  const oldSave = mockNavigation.saveToolState;
+  mockAuth = { ...mockAuth, user: { id: 'b'.repeat(64), role: 'customer' } };
+  rerender(<ApplicationShell />);
+  expect(screen.getByLabelText('Draft')).toHaveValue('');
+  act(() => oldSave('mockDraft', 'Late customer A work'));
+  expect(mockNavigation.getToolState('mockDraft')).toBeUndefined();
+});
+
+test('anonymous creative work is not inherited by a newly signed-in customer', () => {
+  window.history.replaceState({}, '', '/popcan');
+  mockAuth = { status: 'anonymous', user: null, logoutRevision: 0 };
+  const { rerender } = render(<ApplicationShell />); advance(360);
+  fireEvent.change(screen.getByLabelText('Draft'), { target: { value: 'Shared browser work' } });
+  mockAuth = { status: 'authenticated', user: { id: 'b'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  rerender(<ApplicationShell />);
+  expect(screen.getByLabelText('Draft')).toHaveValue('');
+});
+
+
+test.each(['anonymous', 'unavailable', 'loading'])('a %s session cannot inherit or repopulate customer snapshots', status => {
+  window.history.replaceState({}, '', '/popcan');
+  mockAuth = { status: 'authenticated', user: { id: 'a'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  const { rerender } = render(<ApplicationShell />); advance(360);
+  fireEvent.change(screen.getByLabelText('Draft'), { target: { value: 'Private customer work' } });
+  const oldSave = mockNavigation.saveToolState;
+  mockAuth = { status, user: null, logoutRevision: 0 };
+  rerender(<ApplicationShell />);
+  expect(screen.getByLabelText('Draft')).toHaveValue('');
+  act(() => oldSave('mockDraft', 'Late private save'));
+  expect(mockNavigation.getToolState('mockDraft')).toBeUndefined();
+});
+
+test('invoice memory is retained through expiry but discarded for the next customer', () => {
+  window.history.replaceState({}, '', '/invoice-generator');
+  mockAuth = { status: 'authenticated', user: { id: 'a'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  const { rerender } = render(<ApplicationShell />); advance(360);
+  fireEvent.change(screen.getByLabelText('Draft'), { target: { value: 'Unfinished private invoice' } });
+  mockAuth = { status: 'anonymous', user: null, logoutRevision: 0 };
+  rerender(<ApplicationShell />);
+  // The real invoice guard locks this editor; the shell keeps its memory only.
+  expect(screen.getByLabelText('Draft')).toHaveValue('Unfinished private invoice');
+  mockAuth = { status: 'authenticated', user: { id: 'b'.repeat(64), role: 'customer' }, logoutRevision: 0 };
+  rerender(<ApplicationShell />);
+  expect(screen.getByLabelText('Draft')).toHaveValue('');
+});

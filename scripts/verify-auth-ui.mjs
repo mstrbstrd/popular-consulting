@@ -11,6 +11,7 @@ import { findBrowser } from './dark-evidence-browser.mjs';
 
 let session = { authenticated: false };
 const admin = () => ({ authenticated: true, user: { id: 'a'.repeat(64), role: 'admin', name: 'Fictional administrator' }, csrfToken: 'b'.repeat(64), expiresAt: Date.now() + 3600000 });
+const customer = id => ({ ...admin(), user: { id: id.repeat(64), role: 'customer', name: 'Fictional customer' } });
 const server = createBuildServer({ buildRoot: path.resolve('build'), getSession: () => session, onLogout: request => {
   assert.equal(request.method, 'POST'); assert.equal(request.headers['x-csrf-token'], 'b'.repeat(64)); session = { authenticated: false };
 } });
@@ -153,6 +154,25 @@ try {
       check(await evaluate('localStorage.getItem("popcon-invoice-draft-v1") === null'), 'Explicit draft deletion failed');
       check(!session.authenticated, 'Sign out not reflected by fixture');
       await capture('logout');
+      // Same browser, separate customer identities: no owner defaults or draft bleed.
+      session = customer('c');
+      await call('Page.navigate', { url: `${origin}/invoice-generator?graphics=css` });
+      await wait('document.querySelector(".invoice-paper")');
+      check(await evaluate('document.querySelector(".auth-guard").dataset.authorized === "true"'), 'Customer gate stayed closed');
+      check(await evaluate('document.getElementById("company-name").value === ""'), 'Customer inherited owner company');
+      await evaluate(`(()=>{const input=document.getElementById('company-name');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Customer C Studio');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+      await evaluate('[...document.querySelectorAll("button")].find(el=>el.textContent.trim()==="Save draft").click()');
+      session = customer('d');
+      await evaluate('dispatchEvent(new Event("focus"))');
+      await wait('document.getElementById("company-name")?.value === ""');
+      check(await evaluate('document.getElementById("item-description-0").value === ""'), 'Second customer inherited invoice data');
+      session = customer('c');
+      await call('Page.navigate', { url: `${origin}/invoice-generator?graphics=css` });
+      await wait('document.querySelector(".invoice-paper")');
+      await evaluate('[...document.querySelectorAll("button")].find(el=>el.textContent.trim()==="Load saved").click()');
+      await wait('document.getElementById("company-name")?.value === "Customer C Studio"');
+      check(await evaluate('document.getElementById("company-name").value === "Customer C Studio"'), 'Customer could not recover own draft');
+      await capture('customer');
     } catch (error) { report.failures.push(error.message); await capture('error').catch(()=>{}); report.body = await evaluate('document.body.innerText').catch(()=> 'unavailable'); report.errors = [...errors]; }
     reports.push(report); console.log(JSON.stringify(report));
     await send('Target.closeTarget', { targetId });

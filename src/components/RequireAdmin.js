@@ -20,7 +20,7 @@ export default function RequireAdmin({ children }) {
     {owner && <div className="auth-protected-content" hidden={!unlocked} inert={!unlocked ? '' : undefined} aria-hidden={!unlocked} key={`${owner}:${logoutRevision}`}><WorkspaceLock.Provider value={!unlocked}>{children}</WorkspaceLock.Provider></div>}
     {!unlocked && <section className="auth-lock" aria-labelledby="auth-lock-title">
       <p className="auth-eyebrow">Private workspace</p><h1 id="auth-lock-title">{status === 'loading' ? 'Checking access…' : 'Your workspace is locked.'}</h1>
-      <p>{owner ? 'Your unfinished invoice is held in this tab while locked. Sign in again with the same account in a new tab, then return here. Do not refresh or close this tab before recovering your work.' : 'Sign in with the approved administrator account to continue.'}</p>
+      <p>{owner ? 'Your unfinished invoice is held in this tab while locked. Sign in again with the same account in a new tab, then return here. Do not refresh or close this tab before recovering your work.' : 'Sign in with the approved account to continue.'}</p>
       <a className="auth-primary" href="/login" target={owner ? '_blank' : undefined} rel={owner ? 'noopener noreferrer' : undefined}>{owner ? 'Sign in in a new tab' : 'Sign in'}</a>
       <button type="button" onClick={refresh}>Check access again</button>
       <a href="/">Return to public site</a>

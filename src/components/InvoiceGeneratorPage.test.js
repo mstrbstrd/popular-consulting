@@ -1,5 +1,6 @@
+import { AuthContext } from "../contexts/AuthContext";
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render as renderComponent, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { axe } from "jest-axe";
 import InvoiceGeneratorPage, { InvoiceGeneratorContent } from "./InvoiceGeneratorPage";
@@ -15,6 +16,8 @@ const complete = () => {
   fill("Item 1 description", "Engineering services");
   fill("Rate (CAD)", "65");
 };
+
+const render = element => renderComponent(<AuthContext.Provider value={{ status: "authenticated", user: { id: "a".repeat(64), role: "admin" }, logoutRevision: 0 }}>{element}</AuthContext.Provider>);
 
 beforeEach(() => {
   localStorage.clear();

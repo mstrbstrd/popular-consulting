@@ -18,7 +18,7 @@ let logoutRevision = null;
 let workspaceVersion = 0;
 let workspaceGeneration = 0;
 const mountedWorkspaces = new Set();
-const authorized = auth => auth.status === 'authenticated' && auth.user?.role === 'admin'
+const authorized = auth => auth.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role)
   && owner && auth.user.id === owner && auth.logoutRevision === logoutRevision;
 export function syncSession(auth) {
   if ((logoutRevision !== null && logoutRevision !== auth.logoutRevision) ||
@@ -51,7 +51,7 @@ export function stageGuidedInvoice(auth, { conversationId, expectedWorkspaceVers
 // Called only after the user selects a chat review card and the protected
 // manifest is rechecked. Return status/version only, never the local invoice.
 export function stageChatInvoice(draft, auth, expectedWorkspaceVersion = null) {
-  if (auth.status !== 'authenticated' || auth.user?.role !== 'admin' || !owner
+  if (auth.status !== 'authenticated' || !['admin', 'customer'].includes(auth.user?.role) || !owner
     || auth.user.id !== owner || auth.logoutRevision !== logoutRevision) throw new Error('Sign in again before opening this invoice.');
   const invoice = invoiceForHandoff(draft);
   const chatDraftKey = `${draft.id}:${draft.revision}`;

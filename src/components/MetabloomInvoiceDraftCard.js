@@ -12,14 +12,14 @@ export default function MetabloomInvoiceDraftCard({ draft }) {
   const [busy, setBusy] = React.useState(false), [status, setStatus] = React.useState('');
   React.useEffect(() => () => { pending.current?.abort(); pending.current = null; }, []);
   const view = invoiceDraftView(draft);
-  const allowed = auth?.status === 'authenticated' && auth.user?.role === 'admin';
+  const allowed = auth?.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role);
   const money = amount => formatInvoiceMoney(amount, draft.fields.currency || 'CAD');
   const open = async () => {
     if (!allowed || !view.ready || pending.current) return;
     const controller = new AbortController(); pending.current = controller;
     const original = { owner: auth.user.id, logoutRevision: auth.logoutRevision };
     const sameSession = () => !controller.signal.aborted && currentAuth.current?.status === 'authenticated'
-      && currentAuth.current.user?.role === 'admin' && currentAuth.current.user.id === original.owner
+      && ['admin', 'customer'].includes(currentAuth.current.user?.role) && currentAuth.current.user.id === original.owner
       && currentAuth.current.logoutRevision === original.logoutRevision;
     setBusy(true); setStatus('Opening the private invoice editor…');
     const timer = window.setTimeout(() => controller.abort(), 12000);

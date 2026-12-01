@@ -4,7 +4,7 @@ import { parseMetabloomWorkspaceContext, parseMetabloomWorkspaceProposal,
 
 const LOCAL_OPERATION_TIMEOUT_MS = 12000;
 const INVOICE_PATH = '/invoice-generator';
-const authority = auth => auth?.status === 'authenticated' && auth.user?.role === 'admin' && typeof auth.user.id === 'string';
+const authority = auth => auth?.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role) && typeof auth.user.id === 'string';
 const authKey = auth => JSON.stringify([auth?.status, auth?.user?.id, auth?.user?.role, auth?.logoutRevision]);
 const failure = (status, message) => Object.assign(new Error(message), { status });
 const aborted = () => failure('cancelled', 'The invoice update was stopped.');
@@ -173,7 +173,11 @@ export function createMetabloomWorkspaceBridge({ loadInvoice = loadPrivateInvoic
       if (identityChanged || departed) invalidate();
       if (identityChanged) {
         availabilityCache = null; availabilityCheck = null;
-        controller?.disconnect?.(); status('idle');
+        controller?.disconnect?.();
+        if (oldKey !== configuredAuthKey) {
+          unsubscribeController?.(); unsubscribeController = null; controller = null;
+        }
+        status('idle');
       }
       registrations.forEach(wake => wake());
     },

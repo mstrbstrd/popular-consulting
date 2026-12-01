@@ -4,6 +4,11 @@ import { checkObjectPng } from './popcanObjects';
 const DB_NAME = 'popcan-local';
 const STORE = 'drafts';
 const KEY = 'current';
+export function draftKey(owner = null) {
+  if (owner === null) return KEY; // Existing public, device-local canvas.
+  if (typeof owner !== 'string' || !/^[a-f0-9]{64}$/.test(owner)) throw new Error('Canvas account unavailable.');
+  return `account:${owner}`;
+}
 function database() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) { reject(new Error('Local storage is unavailable.')); return; }
@@ -14,11 +19,18 @@ function database() {
     request.onblocked = () => reject(new Error('Local storage is blocked.'));
   });
 }
-export async function readDraft() {
+export async function readDraft(owner = null, { allowLegacy = false } = {}) {
+  const key = draftKey(owner);
   const db = await database();
   const draft = await new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readonly'), request = tx.objectStore(STORE).get(KEY);
-    request.onsuccess = () => resolve(request.result || null);
+    const tx = db.transaction(STORE, 'readonly'), request = tx.objectStore(STORE).get(key);
+    request.onsuccess = () => {
+      if (request.result || !owner || !allowLegacy) { resolve(request.result || null); return; }
+      // Only the verified administrator may recover a pre-account draft.
+      const legacy = tx.objectStore(STORE).get(KEY);
+      legacy.onsuccess = () => resolve(legacy.result || null);
+      legacy.onerror = () => reject(legacy.error);
+    };
     request.onerror = () => reject(request.error);
     tx.oncomplete = () => db.close(); tx.onabort = () => { db.close(); reject(tx.error); };
   });
@@ -33,11 +45,12 @@ export async function readDraft() {
   }
   return draft;
 }
-export async function writeDraft(draft) {
+export async function writeDraft(draft, owner = null) {
+  const key = draftKey(owner);
   const db = await database();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(draft, KEY);
+    tx.objectStore(STORE).put(draft, key);
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
   });

@@ -4,7 +4,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import * as oidc from 'openid-client';
 import passkeyAction from '../../auth0/actions/passkey-proof.js';
 import { createAuthHandler } from '../auth-handler.mjs';
-import { readAuthConfig, readAdminSession, protectInvoiceRequest, createAuthStore, cookie,
+import { readAuthConfig, readAccountSession, readAdminSession, protectInvoiceRequest, createAuthStore, cookie,
   randomToken, SESSION_COOKIE, LOGIN_COOKIE, SESSION_SECONDS, isPrivatePath, digest, PASSKEY_CLAIM, SESSION_VERSION } from '../auth-session.mjs';
 
 const env = Object.freeze({ AUTH_APP_ORIGIN: 'https://site.example.test', AUTH0_ISSUER: 'https://identity.example.test/',
@@ -20,7 +20,7 @@ const request = (path, { method = 'GET', cookies = '', csrf, origin = config.ori
   method, headers: { cookie: cookies, ...(method === 'POST' ? { Origin: origin, 'sec-fetch-site': 'same-origin' } : {}), ...(csrf ? { 'x-csrf-token': csrf } : {}), ...headers },
 });
 const cookieValue = (response, name) => response.headers.getSetCookie().find(value => value.startsWith(`${name}=`))?.split(';')[0] || '';
-function fixture({ claims = {}, signingKey = privateKey, expiredTransaction = false, methods, omitAction = false } = {}) {
+function fixture({ claims = {}, signingKey = privateKey, expiredTransaction = false, methods, omitAction = false, authEnv = env } = {}) {
   const records = new Map(); let transaction; let tokenRequests = 0; let failedStore = false;
   const store = {
     put: async (kind, token, value) => { if (failedStore) throw new Error('offline'); records.set(`${kind}:${token}`, structuredClone(value)); },
@@ -61,7 +61,7 @@ function fixture({ claims = {}, signingKey = privateKey, expiredTransaction = fa
     const id_token = `${encoded}.${sign('RSA-SHA256', Buffer.from(encoded), signingKey).toString('base64url')}`;
     return Response.json({ token_type: 'Bearer', access_token: 'fixture-not-retained', expires_in: 300, id_token });
   };
-  const handler = createAuthHandler({ env, storeFactory: () => store, getOidcConfig: async () => client });
+  const handler = createAuthHandler({ env: authEnv, storeFactory: () => store, getOidcConfig: async () => client });
   const begin = async () => {
     const response = await handler(request('/api/auth/login', { method: 'POST' }));
     assert.equal(response.status, 200);
@@ -282,5 +282,77 @@ test('session schema never upgrades old MFA or password sessions into passkey ac
     f.records.set(`session:${token}`, { ...original, ...patch });
     assert.equal(await readAdminSession(request('/invoice-generator', { cookies }), config, f.store), null);
     assert.equal((await protectInvoiceRequest(request('/_private/invoice/app.js', { cookies }), { env, storeFactory: () => f.store })).status, 401);
+  }
+});
+
+
+test('customer membership is optional, bounded, unique and separate from administrator configuration', () => {
+  assert.deepEqual(readAuthConfig(env).customerSubjects, []);
+  const customers = readAuthConfig({ ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|alice", "auth0|bob"]' });
+  assert.deepEqual(customers.customerSubjects, ['auth0|alice', 'auth0|bob']);
+  assert.ok(Object.isFrozen(customers.customerSubjects));
+  for (const value of ['', 'null', '{}', '"auth0|alice"', '["auth0|alice", "auth0|alice"]',
+    '["auth0|owner"]', '[""]', '["auth0| alice"]', '[null]', JSON.stringify(['x'.repeat(201)]),
+    JSON.stringify(Array.from({ length: 101 }, (_, index) => `auth0|${index}`))]) {
+    assert.throws(() => readAuthConfig({ ...env, AUTH_CUSTOMER_SUBJECTS: value }));
+  }
+});
+
+test('approved customer completes verified OIDC login, opens tools, and cannot become administrator', async () => {
+  const authEnv = { ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|alice", "auth0|bob"]' };
+  const customerConfig = readAuthConfig(authEnv);
+  const f = fixture({ authEnv, claims: { sub: 'auth0|alice', name: 'Alice', role: 'admin',
+    user_metadata: { role: 'admin' } } });
+  const done = await f.finish(await f.begin());
+  const cookies = cookieValue(done, SESSION_COOKIE);
+  assert.ok(cookies);
+  const req = request('/api/auth/session', { cookies, headers: { role: 'admin', 'x-account-key': 'forged' } });
+  const data = await (await f.handler(req)).json();
+  assert.equal(data.authenticated, true);
+  assert.equal(data.user.role, 'customer');
+  assert.equal(data.user.id, await digest(`${config.issuer}\nauth0|alice`));
+  assert.equal(await readAdminSession(req, customerConfig, f.store), null);
+  assert.equal((await readAccountSession(req, customerConfig, f.store)).role, 'customer');
+  const token = cookies.split('=')[1];
+  const record = f.records.get(`session:${token}`);
+  assert.equal(Object.hasOwn(record, 'role'), false, 'Roles are not persisted as authority');
+  record.role = 'admin';
+  assert.equal((await readAccountSession(req, customerConfig, f.store)).role, 'customer');
+  assert.equal(await readAdminSession(req, customerConfig, f.store), null);
+  for (const path of ['/home', '/orb', '/calendar', '/invoice-generator', '/_private/invoice/app.js']) {
+    assert.equal(await protectInvoiceRequest(request(path, { cookies }), { env: authEnv, storeFactory: () => f.store }), null, path);
+  }
+  assert.equal((await f.handler(request('/api/auth/logout', { method: 'POST', cookies }))).status, 403);
+  assert.equal((await f.handler(request('/api/auth/logout', { method: 'POST', cookies, csrf: data.csrfToken }))).status, 200);
+  assert.equal(await readAccountSession(req, customerConfig, f.store), null);
+});
+
+test('customer removal revokes a live session without disturbing the existing administrator', async () => {
+  const authEnv = { ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|alice"]' };
+  const f = fixture({ authEnv, claims: { sub: 'auth0|alice' } });
+  const cookies = cookieValue(await f.finish(await f.begin()), SESSION_COOKIE);
+  const req = request('/api/auth/session', { cookies });
+  assert.equal((await (await f.handler(req)).json()).user.role, 'customer');
+  authEnv.AUTH_CUSTOMER_SUBJECTS = '[]';
+  assert.deepEqual(await (await f.handler(req)).json(), { authenticated: false });
+  assert.equal((await protectInvoiceRequest(request('/home', { cookies }), { env: authEnv, storeFactory: () => f.store })).status, 303);
+  const owner = fixture();
+  const ownerCookies = cookieValue(await owner.finish(await owner.begin()), SESSION_COOKIE);
+  assert.equal((await readAccountSession(request('/home', { cookies: ownerCookies }), config, owner.store)).role, 'admin');
+  assert.ok(await readAdminSession(request('/home', { cookies: ownerCookies }), config, owner.store));
+});
+
+test('customers still require a valid fresh passkey and an explicit current invitation', async () => {
+  for (const options of [
+    { claims: { sub: 'auth0|alice', role: 'customer' } },
+    { authEnv: { ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|bob"]' }, claims: { sub: 'auth0|alice', role: 'admin' } },
+    { authEnv: { ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|alice"]' }, claims: { sub: 'auth0|alice' }, omitAction: true },
+    { authEnv: { ...env, AUTH_CUSTOMER_SUBJECTS: '["auth0|alice"]' }, claims: { sub: 'auth0|alice' }, methods: seconds => methodsAt('pwd', seconds) },
+  ]) {
+    const f = fixture(options);
+    const done = await f.finish(await f.begin());
+    assert.match(done.headers.get('location'), /error=(denied|passkey_required)$/);
+    assert.equal(cookieValue(done, SESSION_COOKIE), '');
+    assert.equal(f.records.size, 0);
   }
 });

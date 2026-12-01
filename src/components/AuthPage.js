@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
-import { INVOICE_DRAFT_KEY } from '../utils/invoiceDraftKey';
+import { getInvoiceDraftKey } from '../utils/invoiceDraftKey';
 import NavMenu from './NavMenu';
 import './AuthPage.css';
 import './LoginSection.css';
 
 export default function AuthPage({ logoutPage = false, embedded = false }) {
   const sectionRef = useRef(null);
-  const { status, logout, refresh } = useAuth();
+  const { status, user, logout, refresh } = useAuth();
   const [busy, setBusy] = useState(false);
   const [clearDraft, setClearDraft] = useState(false);
   const [message, setMessage] = useState('');
@@ -43,10 +43,11 @@ export default function AuthPage({ logoutPage = false, embedded = false }) {
   }, [embedded]);
   const signOut = async () => {
     setBusy(true); setMessage('');
+    const draftKey = getInvoiceDraftKey(user);
     try {
       await logout();
       if (clearDraft) {
-        try { localStorage.removeItem(INVOICE_DRAFT_KEY); }
+        try { if (draftKey) localStorage.removeItem(draftKey); }
         catch { setMessage('Signed out. This browser blocked deletion of the saved draft. Clear it in browser storage settings.'); return; }
       }
       setMessage(clearDraft ? 'Signed out. The saved device draft was deleted.' : 'Signed out. Your saved device draft has not been deleted.');
@@ -82,7 +83,7 @@ export default function AuthPage({ logoutPage = false, embedded = false }) {
       <p className="auth-intro">{logoutPage ? 'Save or export unfinished invoices before signing out. Signing out also closes invoice workspaces in your other open tabs.' : 'Use your passkey to open your private workspace.'}</p>
       {status === 'loading' && <p role="status">Checking your session…</p>}
       {status === 'unavailable' && <div className="auth-notice" role="status"><p>Sign-in is temporarily unavailable. Private tools remain locked.</p><button type="button" onClick={refresh}>Try again</button></div>}
-      {!logoutPage && denied && !signedIn && <p className="auth-notice" role="alert">Use the approved administrator account and sign in with a passkey. You can retry an expired sign-in below.</p>}
+      {!logoutPage && denied && !signedIn && <p className="auth-notice" role="alert">Use the approved account and sign in with a passkey. You can retry an expired sign-in below.</p>}
       {!logoutPage && passkeyRequired && !signedIn && <div className="auth-notice" role="alert"><strong>Passkey verification incomplete.</strong><p>Choose Continue with a passkey in Auth0. Your workspace stays locked until it is verified.</p></div>}
       {!logoutPage && signedIn && <a className="auth-primary" href="/home">Open your workspace <span aria-hidden="true">↗</span></a>}
       {!logoutPage && !signedIn && status !== 'unavailable' && status !== 'loading' && <form method="post" action="/api/auth/login" onSubmit={event => { event.preventDefault(); signIn(); }}><button className="auth-primary" type="submit" disabled={busy}>{busy ? 'Opening sign-in…' : 'Continue to secure sign-in'} <span aria-hidden="true">↗</span></button><p className="auth-note">Use your passkey in Auth0 to continue. Public account registration is not available.</p></form>}

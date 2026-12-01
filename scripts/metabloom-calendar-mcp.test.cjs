@@ -34,6 +34,7 @@ test('rejects insecure, localhost, IP-literal, and malformed MCP endpoint URLs',
 test('supports Streamable HTTP JSON and SSE responses and sanitizes untrusted event content', async () => {
   const calls = [];
   const client = createMetabloomCalendarMcpClient({
+    ownerAccountKey: IDENTITY.accountKey,
     endpointUrl: 'https://calendar-mcp.example.com/mcp',
     authToken: 'mcp-secret-token',
     now: () => 1795450000000,
@@ -122,6 +123,7 @@ test('supports Streamable HTTP JSON and SSE responses and sanitizes untrusted ev
 
 test('enforces response byte ceiling and caller abort signal', async () => {
   const oversized = createMetabloomCalendarMcpClient({
+    ownerAccountKey: IDENTITY.accountKey,
     endpointUrl: 'https://calendar-mcp.example.com/mcp',
     fetchImpl: async () => streamResponse('x'.repeat(10), { contentLength: 300000 }),
   });
@@ -133,6 +135,7 @@ test('enforces response byte ceiling and caller abort signal', async () => {
   const controller = new AbortController();
   controller.abort();
   const abortable = createMetabloomCalendarMcpClient({
+    ownerAccountKey: IDENTITY.accountKey,
     endpointUrl: 'https://calendar-mcp.example.com/mcp',
     fetchImpl: async () => { throw new Error('should not be called'); },
   });
@@ -140,4 +143,37 @@ test('enforces response byte ceiling and caller abort signal', async () => {
     () => abortable.listEvents(IDENTITY, null, { signal: controller.signal }),
     error => error.name === 'AbortError',
   );
+});
+
+test('shared MCP credential is restricted to the configured administrator before any network call', async () => {
+  const { createMetabloomCalendarProvider } = require('../server/metabloomCalendarProvider');
+  const { createMetabloomAccountIdentity } = require('../server/metabloomAccountIdentity');
+  const issuer = 'https://login.example.com/';
+  const owner = createMetabloomAccountIdentity({ issuer, subject: 'auth0|owner' });
+  const customer = createMetabloomAccountIdentity({ issuer, subject: 'auth0|customer' });
+  let calls = 0;
+  const provider = createMetabloomCalendarProvider({
+    env: { CALENDAR_PROVIDER: 'mcp', CALENDAR_MCP_URL: 'https://mcp.example.com/calendar',
+      AUTH0_ISSUER: issuer, AUTH_ADMIN_SUBJECTS: JSON.stringify(['auth0|owner']) },
+    logger: () => {},
+    fetchImpl: async (url, init) => {
+      calls += 1;
+      return streamResponse(JSON.stringify({ jsonrpc: '2.0', id: JSON.parse(init.body).id,
+        result: { structuredContent: { events: [], version: 0 } } }));
+    },
+  });
+  for (const identity of [customer, { ...customer, role: 'admin' }, null]) {
+    for (const operation of ['getStatus', 'listEvents', 'createEvent', 'updateEvent', 'deleteEvent', 'undoOperation', 'exportIcs']) {
+      await assert.rejects(provider[operation](identity, {}), error => error.code === 'calendar_mcp_account_not_allowed');
+    }
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual((await provider.listEvents(owner)).events, []);
+  assert.equal(calls, 1);
+});
+
+test('MCP without a configured administrator identity cannot use shared credentials', async () => {
+  const client = createMetabloomCalendarMcpClient({ endpointUrl: 'https://mcp.example.com/calendar',
+    fetchImpl: async () => { throw new Error('Network must not run'); } });
+  await assert.rejects(client.listEvents(IDENTITY), error => error.code === 'calendar_mcp_account_not_allowed');
 });

@@ -84,3 +84,18 @@ test('bfcache restoration hides protected content until the server answers', asy
   expect(await screen.findByRole('heading', { name: 'Your workspace is locked.' })).toBeInTheDocument();
   expect(screen.queryByRole('textbox', { name: 'Fictional invoice' })).not.toBeInTheDocument();
 });
+
+
+test('a verified customer can open tools without being presented as an administrator', async () => {
+  const customer = { ...identity(), user: { ...identity().user, role: 'customer' } };
+  global.fetch.mockImplementation(() => reply(customer));
+  render(<AuthProvider><Probe/><AuthNavControl/><RequireAdmin><Invoice/></RequireAdmin></AuthProvider>);
+  await screen.findByLabelText('Fictional invoice');
+  expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+  expect(screen.getByText('Your account')).toBeInTheDocument();
+  expect(screen.queryByText('Administrator')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Fictional invoice'), { target: { value: 'Customer A draft' } });
+  global.fetch.mockImplementation(() => reply({ ...customer, user: { ...customer.user, id: 'c'.repeat(64) } }));
+  fireEvent.click(screen.getByText('Refresh session'));
+  await waitFor(() => expect(screen.getByLabelText('Fictional invoice')).toHaveValue(''));
+});

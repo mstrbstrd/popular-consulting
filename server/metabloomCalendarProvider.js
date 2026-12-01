@@ -1,3 +1,4 @@
+const { getAdministratorAccountKey, isAdministratorAccount, getAccountCalendarId } = require('./metabloomAccountAccess');
 const {
   findCalendarFreeSlots,
   exportCalendarEventsToIcs,
@@ -52,6 +53,7 @@ function createMetabloomCalendarProvider({
     : kind === 'mcp'
       ? createMetabloomCalendarMcpClient({
         endpointUrl: env.CALENDAR_MCP_URL,
+        ownerAccountKey: getAdministratorAccountKey(env),
         authToken: env.CALENDAR_MCP_AUTH_TOKEN || null,
         fetchImpl: fetchImpl || globalThis.fetch,
         now,
@@ -89,13 +91,14 @@ function createMetabloomCalendarProvider({
 
     async getStatus(identity, options = {}) {
       return traced('get_status', options, async () => {
+        if (kind === 'mcp' && !isAdministratorAccount(identity, env)) {
+          throw Object.assign(new Error('calendar_mcp_account_not_allowed'), { code: 'calendar_mcp_account_not_allowed' });
+        }
         if (kind === 'google' && typeof backend.getConnectionStatus === 'function') {
           const google = await backend.getConnectionStatus(identity, options);
           return { provider: kind, google };
         }
-        const calendarId = typeof env.GOOGLE_CALENDAR_ID === 'string' && env.GOOGLE_CALENDAR_ID.trim()
-          ? env.GOOGLE_CALENDAR_ID.trim()
-          : 'primary';
+        const calendarId = getAccountCalendarId(identity, { calendarId: env.GOOGLE_CALENDAR_ID }, env);
         return {
           provider: kind,
           google: {

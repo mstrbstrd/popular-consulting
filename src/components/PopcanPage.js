@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider, useThemeMode } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useAppNavigation } from '../contexts/AppNavigationContext';
 import routeMetadata from '../content/routeMetadata.json';
 import WorkspaceMenu from './WorkspaceMenu';
@@ -33,6 +34,19 @@ function ToolButton({ icon, label, children, className = '', ...props }) {
 }
 
 export function PopcanContent() {
+  const auth = useAuth();
+  const signedIn = auth.status === 'authenticated'
+    && ['admin', 'customer'].includes(auth.user?.role) && /^[a-f0-9]{64}$/.test(auth.user?.id || '');
+  // Never load the public device draft while the account is unresolved.
+  if (auth.status === 'loading') return <main className="pc-page"><p role="status">Checking canvas access…</p></main>;
+  if (auth.status !== 'anonymous' && !signedIn) return <main className="pc-page">
+    <p role="alert">Canvas access could not be verified.</p><button type="button" onClick={auth.refresh}>Retry</button>
+  </main>;
+  const owner = signedIn ? auth.user.id : null;
+  return <PopcanWorkspace key={`${owner || 'public'}:${auth.logoutRevision || 0}`} owner={owner} allowLegacy={signedIn && auth.user.role === 'admin'} />;
+}
+
+function PopcanWorkspace({ owner, allowLegacy }) {
   const navigation = useAppNavigation();
   const getToolState = navigation?.getToolState;
   const saveToolState = navigation?.saveToolState;
@@ -124,7 +138,7 @@ export function PopcanContent() {
         const data = await engine.draft();
         saveChain.current = saveChain.current.catch(() => {}).then(async () => {
           if (version !== saveVersion.current || !aliveRef.current) return;
-          await writeDraft({ ...data, title: savedTitle });
+          await writeDraft({ ...data, title: savedTitle }, owner);
           if (aliveRef.current && version === saveVersion.current) {
             dirtyRef.current = false; setSaveStatus('Saved on this device');
           }
@@ -134,7 +148,7 @@ export function PopcanContent() {
         if (aliveRef.current && version === saveVersion.current) setSaveStatus('Export to keep your work');
       }
     }, 350);
-  }, []);
+  }, [owner]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -149,7 +163,7 @@ export function PopcanContent() {
     } catch (failure) { setError(failure.message); return () => { aliveRef.current = false; }; }
     const open = async () => {
       try {
-        const draft = await getToolState?.('popcan') || await readDraft();
+        const draft = await getToolState?.('popcan') || await readDraft(owner, { allowLegacy });
         if (draft?.blob) {
           const image = await loadImage(draft.blob);
           if (!active) return;
@@ -177,7 +191,7 @@ export function PopcanContent() {
       clearTimeout(saveTimer.current); window.removeEventListener('beforeunload', beforeUnload);
       engine.destroy(); engineRef.current = null;
     };
-  }, [save, resetView, getToolState, saveToolState]);
+  }, [save, resetView, getToolState, saveToolState, owner, allowLegacy]);
 
   useEffect(() => {
     const html = document.documentElement;

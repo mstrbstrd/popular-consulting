@@ -60,12 +60,14 @@ export default function ApplicationShell() {
   const toolState = useRef(new Map());
   const toolStateRevision = useRef(0);
   const [stateRevision, setStateRevision] = useState(0);
+  const [invoiceRevision, setInvoiceRevision] = useState(0);
   const scrollPositions = useRef(new Map());
   const routeScrollRestoration = useRef(null);
   const entryKey = useRef(historyEntryKey());
   const firstReady = useRef(true);
   const enteredWorkspace = useRef(false);
-  const authSnapshot = useRef({ owner: user?.id, logoutRevision });
+  const activeOwner = auth.status === 'authenticated' ? user?.id : null;
+  const [authSnapshot, setAuthSnapshot] = useState({ owner: activeOwner, activeOwner, logoutRevision });
   const outletRef = useRef(null);
   const focusPending = useRef(false);
 
@@ -212,15 +214,19 @@ export default function ApplicationShell() {
     };
   }, [clearTimers, navigate]);
 
-  useEffect(() => {
-    const previous = authSnapshot.current;
-    if (logoutRevision !== previous.logoutRevision || (user?.id && previous.owner && previous.owner !== user.id)) {
-      toolStateRevision.current += 1;
-      toolState.current.clear(); enteredWorkspace.current = false;
-      setStateRevision(toolStateRevision.current);
+  // Reset before rendering the next account's tools. An effect would let a
+  // child first observe the old account's snapshots under the new identity.
+  if (logoutRevision !== authSnapshot.logoutRevision || activeOwner !== authSnapshot.activeOwner) {
+    toolStateRevision.current += 1;
+    toolState.current.clear(); enteredWorkspace.current = false;
+    setStateRevision(toolStateRevision.current);
+    // The private invoice guard retains locked in-memory work on expiry only.
+    // Explicit logout or a different account must still discard that editor.
+    if (logoutRevision !== authSnapshot.logoutRevision || (activeOwner && activeOwner !== authSnapshot.owner)) {
+      setInvoiceRevision(value => value + 1);
     }
-    authSnapshot.current = { owner: user?.id || previous.owner, logoutRevision };
-  }, [user, logoutRevision]);
+    setAuthSnapshot({ owner: activeOwner || authSnapshot.owner, activeOwner, logoutRevision });
+  }
   useEffect(() => { syncPrivateInvoiceSession(auth); }, [auth]);
 
   useEffect(() => {
@@ -260,7 +266,9 @@ export default function ApplicationShell() {
     getToolState, saveToolState, setRouteScrollRestoration,
   }), [location, navigate, getToolState, saveToolState, setRouteScrollRestoration, orbBackgroundEnabled, popcanBackgroundEnabled]);
   const busy = phase !== 'idle';
-  const routeEpoch = ['/home', '/orb', '/popcan', '/dither-canvas', '/invoice-generator', '/calendar'].includes(routeMetadataFor(navigation.pathname)?.path) ? stateRevision : 0;
+  const routePath = routeMetadataFor(navigation.pathname)?.path;
+  const routeEpoch = routePath === '/invoice-generator' ? invoiceRevision
+    : ['/home', '/orb', '/popcan', '/dither-canvas', '/calendar'].includes(routePath) ? stateRevision : 0;
   return <AppNavigationContext.Provider value={navigation}>
     <MetabloomSessionProvider navigation={navigation} onReady={ready}
       welcome={['/', '/engineering', '/home'].includes(routeMetadataFor(navigation.pathname)?.path) && immersiveSection === 0}>

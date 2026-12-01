@@ -26,12 +26,13 @@ test('review shows exact engine totals, gates incomplete input and remains acces
   expect(screen.getByRole('button', { name: 'Open in invoice generator' })).toBeDisabled();
   expect(screen.queryByText('CAD 819.00')).not.toBeInTheDocument();
 });
-test('explicit click rechecks the protected module then stages and navigates without invoice data in route state', async () => {
+test.each(['admin', 'customer'])('explicit %s click rechecks the protected module then stages and navigates without invoice data in route state', async role => {
+  const account = { ...auth, user: { ...auth.user, role } };
   const stageChatInvoice = jest.fn(() => ({ status: 'ready' })), syncSession = jest.fn();
-  loadPrivateInvoice.mockResolvedValue({ module: { stageChatInvoice, syncSession } }); render(element());
+  loadPrivateInvoice.mockResolvedValue({ module: { stageChatInvoice, syncSession } }); render(element(invoiceChatDraft(), account));
   expect(loadPrivateInvoice).not.toHaveBeenCalled();
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open in invoice generator' })); });
-  expect(stageChatInvoice).toHaveBeenCalledWith(invoiceChatDraft(), auth);
+  expect(stageChatInvoice).toHaveBeenCalledWith(invoiceChatDraft(), account);
   expect(navigateInApp).toHaveBeenCalledWith('/invoice-generator');
 });
 test('declining replacement preserves local work and does not navigate', async () => {

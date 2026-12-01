@@ -2,7 +2,7 @@ import { calculateInvoice, createInvoice, createInvoiceItem, generateInvoiceNumb
   invoiceDateToday, normalizeInvoiceDraft, parseInvoiceDecimal, parseInvoiceDraft, validateInvoice } from "./invoice";
 
 const complete = () => {
-  const draft = createInvoice();
+  const draft = createInvoice({ ownerDefaults: true });
   draft.invoiceNumber = "INV-TEST";
   draft.items = [{ ...createInvoiceItem(draft.invoiceDate), description: "Engineering", qty: "1.5", cost: "65", discount: "10", gst: true, pst: true }];
   return draft;
@@ -83,7 +83,7 @@ describe("Untrusted invoice drafts", () => {
     expect({}.polluted).toBeUndefined();
   });
   test("allows incomplete drafts without allowing them to print", () => {
-    const draft = normalizeInvoiceDraft(createInvoice());
+    const draft = normalizeInvoiceDraft(createInvoice({ ownerDefaults: true }));
     expect(validateInvoice(draft).length).toBeGreaterThan(0);
   });
   // eslint-disable-next-line no-script-url -- Deliberately hostile draft data is rejected, never executed.

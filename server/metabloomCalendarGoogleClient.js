@@ -1,3 +1,4 @@
+const { getAccountCalendarId } = require('./metabloomAccountAccess');
 const { createHash, randomBytes } = require('node:crypto');
 const {
   MAX_CALENDAR_READ_EVENTS,
@@ -330,7 +331,7 @@ function createMetabloomCalendarGoogleClient({
     if (typeof fetchImpl !== 'function') throw googleClientError('calendar_google_unavailable');
 
     const runWithRecord = async ({ record, config }) => {
-      const calendarId = record.calendarId || config.calendarId || 'primary';
+      const calendarId = getAccountCalendarId(identity, config, env, record);
       const url = new URL(`${GOOGLE_CALENDAR_API_BASE}/${encodeURIComponent(calendarId)}${pathSuffix}`);
       if (query) {
         for (const [key, value] of Object.entries(query)) {
@@ -462,7 +463,7 @@ function createMetabloomCalendarGoogleClient({
           configured: true,
           connected: false,
           email: null,
-          calendarId: config.calendarId,
+          calendarId: getAccountCalendarId(identity, config, env),
         };
       }
       try {
@@ -472,14 +473,14 @@ function createMetabloomCalendarGoogleClient({
             configured: true,
             connected: false,
             email: null,
-            calendarId: config.calendarId,
+            calendarId: getAccountCalendarId(identity, config, env),
           };
         }
         return {
           configured: true,
           connected: true,
           email: record.email || null,
-          calendarId: record.calendarId || config.calendarId,
+          calendarId: getAccountCalendarId(identity, config, env, record),
         };
       } catch (error) {
         if (error?.code === 'calendar_google_token_corrupt') {
@@ -487,7 +488,7 @@ function createMetabloomCalendarGoogleClient({
             configured: true,
             connected: false,
             email: null,
-            calendarId: config.calendarId,
+            calendarId: getAccountCalendarId(identity, config, env),
           };
         }
         throw error;

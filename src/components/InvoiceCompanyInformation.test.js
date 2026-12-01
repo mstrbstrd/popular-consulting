@@ -1,5 +1,6 @@
+import { AuthContext } from "../contexts/AuthContext";
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as renderComponent, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { InvoiceGeneratorContent } from './InvoiceGeneratorPage';
 import { INVOICE_DRAFT_KEY } from '../utils/invoice';
@@ -7,6 +8,8 @@ import { INVOICE_DRAFT_KEY } from '../utils/invoice';
 jest.mock('./NavMenu', () => () => null);
 jest.mock('./InvoiceGeneratorBackground', () => () => null);
 jest.mock('../contexts/ThemeContext', () => ({ ThemeProvider: ({ children }) => children }));
+
+const render = element => renderComponent(<AuthContext.Provider value={{ status: "authenticated", user: { id: "a".repeat(64), role: "admin" }, logoutRevision: 0 }}>{element}</AuthContext.Provider>);
 
 beforeEach(() => { localStorage.clear(); window.print = jest.fn(); });
 

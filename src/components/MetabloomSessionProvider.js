@@ -29,8 +29,9 @@ export default function MetabloomSessionProvider({ navigation, onReady, children
   const [hidden, setHidden] = React.useState(false);
   const [session, setSession] = React.useState({ busy: false, bubbleText: '', statusText: '', providerLabel: '' });
   const controls = React.useRef(null);
-  const autoStart = enabled && auth.status === 'authenticated' && auth.user?.role === 'admin' && !welcome;
-  React.useEffect(() => { if ((full || autoStart) && auth.status === 'authenticated') setStartedFor(identity); }, [full, autoStart, identity, auth.status]);
+  const signedIn = auth.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role);
+  const autoStart = enabled && signedIn && !welcome;
+  React.useEffect(() => { if ((full || autoStart) && signedIn) setStartedFor(identity); }, [full, autoStart, identity, signedIn]);
   const started = startedFor === identity || autoStart;
   // The Welcome screen keeps the page to itself; the live chat waits, unchanged.
   const away = welcome && !full;
@@ -64,7 +65,7 @@ export default function MetabloomSessionProvider({ navigation, onReady, children
   }, [enabled, dockedWorkspace, invoice]);
   return <MetabloomSessionContext.Provider value={value}>
     {children}
-    {enabled && (started || full) && auth.status === 'authenticated' &&
+    {enabled && (started || full) && signedIn &&
       <React.Suspense fallback={null}>
         <MetabloomAssistantHost key={`${auth.user?.id}:${auth.logoutRevision}`} onReady={full ? onReady : undefined} />
       </React.Suspense>}

@@ -38,7 +38,8 @@ describe('destination catalogue', () => {
   test('the browser offers only pages the session can open', () => {
     expect(getMetabloomNavigationDestinations({ auth: anonymous }))
       .toEqual(['canvas', 'dither-canvas', 'work', 'engineering', 'site', 'game']);
-    expect(getMetabloomNavigationDestinations({ auth: member })).toEqual(expect.arrayContaining(['home', 'orb']));
+    expect(getMetabloomNavigationDestinations({ auth: member })).not.toContain('home');
+    expect(getMetabloomNavigationDestinations({ auth: { ...member, user: { ...member.user, role: 'customer' } } })).toEqual(METABLOOM_DESTINATION_IDS);
     expect(getMetabloomNavigationDestinations({ auth: member })).not.toEqual(expect.arrayContaining(['invoice']));
     expect(getMetabloomNavigationDestinations({ auth: admin })).toEqual(METABLOOM_DESTINATION_IDS);
     expect(getMetabloomNavigationDestinations({ auth: admin, calendarEnabled: false })).not.toContain('calendar');

@@ -43,7 +43,7 @@ function signedProposal(overrides = {}) {
 }
 
 describe('metabloomCalendarBridge', () => {
-  test('returns null from capture when unauthenticated or non-admin', () => {
+  test('returns null from capture when unauthenticated or an unsupported role', () => {
     const bridge = createMetabloomCalendarBridge({ digest: async value => fakeHash(value) });
     bridge.configure({ auth: { status: 'anonymous', user: null, logoutRevision: 0 }, pathname: '/calendar' });
     expect(bridge.capture({ conversationId: 'conv-100' })).toBeNull();
@@ -230,4 +230,15 @@ describe('metabloomCalendarBridge', () => {
     unsubscribe();
     expect(statusListener).toHaveBeenCalled();
   });
+});
+
+
+test('a customer can use calendar assistance and switching customers drops the previous controller', () => {
+  const bridge = createMetabloomCalendarBridge({ digest: async value => fakeHash(value) });
+  const auth = { status: 'authenticated', user: { id: 'customer-a', role: 'customer' }, logoutRevision: 0 };
+  bridge.configure({ auth, pathname: '/calendar', getConversationId: () => 'conv-100' });
+  bridge.register({ getContext: () => ({ view: 'week', visibleStart: '2026-11-01', dataRevision: 7 }), disconnect: jest.fn() });
+  expect(bridge.capture({ conversationId: 'conv-100' })).toMatchObject({ status: 'connected', dataRevision: 7 });
+  bridge.configure({ auth: { ...auth, user: { ...auth.user, id: 'customer-b' } } });
+  expect(bridge.capture({ conversationId: 'conv-100' })).toMatchObject({ status: 'available', dataRevision: 0 });
 });

@@ -2,7 +2,7 @@
 // A browser flag, bearer token, localhost, or missing session store cannot grant access.
 async function requireMetabloomSession(request, { onIdentity, onAccountIdentity } = {}) {
   try {
-    const { readAuthConfig, createAuthStore, readAdminSession, sameOriginPost } = await import('./auth-session.mjs');
+    const { readAuthConfig, createAuthStore, readAccountSession, sameOriginPost } = await import('./auth-session.mjs');
     const config = readAuthConfig();
     if (request.headers?.host !== new URL(config.origin).host) {
       return { status: 403, code: 'origin_not_allowed' };
@@ -16,7 +16,7 @@ async function requireMetabloomSession(request, { onIdentity, onAccountIdentity 
     if (request.method === 'POST' && !sameOriginPost(authRequest, config)) {
       return { status: 403, code: 'origin_not_allowed' };
     }
-    const session = await readAdminSession(authRequest, config, createAuthStore(config));
+    const session = await readAccountSession(authRequest, config, createAuthStore(config));
     if (session && typeof onIdentity === 'function') {
       const { createHmac } = require('node:crypto');
       const hash = value => createHmac('sha256', config.redisToken).update(value).digest('hex');

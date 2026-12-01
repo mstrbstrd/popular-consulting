@@ -1,10 +1,10 @@
 # Site authentication: administrator passkey release
 
-Status: implementation for review in PR #137. Auth0 Free passkey sign-in replaces
-this branch's earlier paid-MFA requirement. The owner has chosen direct production
-configuration, not a second preview identity setup. Runtime secrets are still unset.
-Do not merge until the owner finishes configuration and is ready to verify the live
-login and access boundary. No payments, memberships, registration or invoice database.
+Status: customer-account foundation implemented. Invited customers and the existing
+administrator use the same passkey authentication, with separate authorization.
+See [customer workspaces](architecture/customer-workspaces.md) for enrollment,
+account isolation, rollout and rollback. Public self-registration and subscription
+billing are not enabled by this release.
 
 ## Architecture and security contract
 
@@ -12,7 +12,9 @@ One website and one Vercel project. `/login` and `/logout` use the existing navi
 and Aetheris styling. Auth0 Universal Login authenticates the user with a passkey.
 The Node backend uses `openid-client` for Authorization Code with PKCE S256, state,
 nonce, RS256 signature, issuer, audience, expiry and authentication-age validation.
-It still requires the exact, server-allowlisted stable Auth0 subject.
+It requires an exact, server-allowlisted stable Auth0 subject. The sole owner is
+listed in `AUTH_ADMIN_SUBJECTS`; invited customers are separately listed in
+`AUTH_CUSTOMER_SUBJECTS`. Authentication does not confer administrator authority.
 
 Passkey authentication is NOT the paid WebAuthn MFA factor. We no longer request an
 MFA `acr_values` or accept `amr: mfa` as the application's assurance policy. Instead,
@@ -40,7 +42,7 @@ After verifying the entire ID token, the backend independently requires this exa
 claim shape, a recent timestamp (five-minute maximum age), and correspondence to
 this login transaction and `auth_time`, allowing 30 seconds of clock skew. A missing
 Action, missing/malformed claim, password-only login, unapproved identity, stale
-proof or invalid token NEVER creates an administrator session. The claim namespace
+proof or invalid token NEVER creates an application session. The claim namespace
 is a fixed identifier, not a URL fetched during login. Do not rename it in just one
 place. This trusts Auth0's authenticated signal; it does not perform a second WebAuthn
 challenge in React or infer biometrics/device hardware from an ID-token string.
@@ -154,8 +156,8 @@ all possible provider-side recovery paths are disabled; verify the actual tenant
 
 ## Vercel configuration: production
 
-Keep the same ten SERVER variable names. The passkey update adds no new Vercel
-secret. Do not prefix them with `REACT_APP_` or put values in Git/client files.
+Keep the existing ten SERVER variable names. Customer access adds one optional
+server setting, `AUTH_CUSTOMER_SUBJECTS`, which defaults to no customers. Do not prefix them with `REACT_APP_` or put values in Git/client files.
 GitHub Actions secrets do not automatically become Vercel runtime variables.
 See `authentication.env.example` for blank values.
 
@@ -165,7 +167,8 @@ See `authentication.env.example` for blank values.
 | `AUTH0_ISSUER` | The application's exact HTTPS issuer, including final `/` |
 | `AUTH0_CLIENT_ID` | Regular Web Application's Client ID |
 | `AUTH0_CLIENT_SECRET` | That application's Client Secret, server-only |
-| `AUTH_ADMIN_SUBJECTS` | JSON array with exactly your approved stable `user_id`, not email |
+| `AUTH_ADMIN_SUBJECTS` | JSON array with exactly the owner’s approved stable `user_id`, not email |
+| `AUTH_CUSTOMER_SUBJECTS` | Optional JSON array of invited customer `user_id` values, default `[]`; never include the owner |
 | `AUTH_REDIS_REST_URL` | Dedicated Upstash-compatible session database HTTPS REST URL |
 | `AUTH_REDIS_REST_TOKEN` | Session database standard read/write REST token |
 | `AUTH_SESSION_NAMESPACE` | `popcon-prod` |
@@ -229,7 +232,9 @@ during bfcache revalidation. Session failures provide an explicit retry or sign-
 path, without adding an authentication bypass or a new identity provider setting.
 
 Invoice values/exports still stay in the browser; no automatic upload/save is added.
-The local key remains `popcon-invoice-draft-v1`. On expiry or session-check failure,
+The owner’s local key remains `popcon-invoice-draft-v1`; customer drafts use
+that prefix plus their server-issued account ID. Customers start with blank
+business details and cannot load the legacy owner draft through the application. On expiry or session-check failure,
 the workspace is hidden/inert and excluded from print. Unfinished work remains only
 in that tab's memory. Reauthenticate with the same identity in a new tab, then return.
 Refreshing or closing a locked tab still loses unsaved memory. A different identity

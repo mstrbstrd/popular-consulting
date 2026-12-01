@@ -18,7 +18,7 @@ export const createInvoiceItem = (date = invoiceDateToday()) => ({
   date, description: "", qty: "1", cost: "", discount: "0", gst: false, pst: false,
 });
 
-export const createInvoice = () => {
+export const createInvoice = ({ ownerDefaults = false } = {}) => {
   const date = invoiceDateToday();
   return {
     version: 1, invoiceNumber: generateInvoiceNumber(date), invoiceDate: date,
@@ -29,6 +29,8 @@ export const createInvoice = () => {
     clientName: "DY Concrete Pumps Inc.",
     clientAddress: "10720-48St. SE, Calgary, Alberta, Canada T2C 3E1",
     description: "", notes: "", gstRate: "5", pstRate: "7", logoDataUrl: "",
+    ...(ownerDefaults ? {} : { businessNumber: "", taxNumber: "", companyName: "", companyEmail: "",
+      companyAddress: "", companyWebsite: "", companyPhone: "", clientName: "", clientAddress: "" }),
     items: [createInvoiceItem(date)],
   };
 };

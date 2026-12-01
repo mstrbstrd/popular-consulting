@@ -22,7 +22,7 @@ function createThreadFixture(server, getSession, onThreadRequest) {
   const accounts = new Map();
   const sessionUser = () => {
     const session = getSession();
-    return session?.authenticated === true && session.user?.role === 'admin'
+    return session?.authenticated === true && ['admin', 'customer'].includes(session.user?.role)
       && /^[a-f0-9]{64}$/.test(session.user.id) && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now()
       ? session.user.id : null;
   };
@@ -119,7 +119,7 @@ export function createBuildServer(options) {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
     if (pathname === '/api/metabloom-models') {
       const session = getSession();
-      if (!session?.authenticated || session.user?.role !== 'admin') return send(response, 401, { code: 'authentication_required' });
+      if (!session?.authenticated || !['admin', 'customer'].includes(session.user?.role)) return send(response, 401, { code: 'authentication_required' });
       const preferences = modelDefaults.get(session.user.id) || modelProtocol.defaultModelPreferences();
       if (request.method === 'GET') return send(response, 200, { version: 1, preferences, preferencesAvailable: true,
         providers: [

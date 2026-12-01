@@ -694,7 +694,7 @@ function CalendarContent({ onReady }) {
   const navigation = useAppNavigation();
   const clientEnabled = process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED !== '0';
   const userId = typeof user?.id === 'string' ? user.id : null;
-  const signedIn = status === 'authenticated' && user?.role === 'admin' && Boolean(userId);
+  const signedIn = status === 'authenticated' && ['admin', 'customer'].includes(user?.role) && Boolean(userId);
   const accountKey = `${userId || ''}:${logoutRevision || 0}`;
 
   const [timeZone] = useState(resolveDefaultTimeZone);

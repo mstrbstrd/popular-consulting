@@ -14,7 +14,7 @@ const CALENDAR_PATH = '/calendar';
 const MAX_RECEIPT_CACHE = 20;
 
 const isCalendarPath = pathname => /^\/calendar(?:\/index\.html)?\/?$/.test(pathname || '');
-const authority = auth => auth?.status === 'authenticated' && auth.user?.role === 'admin' && typeof auth.user.id === 'string';
+const authority = auth => auth?.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role) && typeof auth.user.id === 'string';
 const authKey = auth => JSON.stringify([auth?.status, auth?.user?.id, auth?.user?.role, auth?.logoutRevision]);
 const safeEventId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(value);
 const failure = (status, message) => Object.assign(new Error(message), { status });
@@ -235,6 +235,9 @@ export function createMetabloomCalendarBridge({
       if (authChanged || threadChanged) {
         invalidate();
         controller?.disconnect?.();
+        if (authChanged) {
+          unsubscribeController?.(); unsubscribeController = null; controller = null;
+        }
         lastRefreshAt = null;
         setStatus('idle');
         return;

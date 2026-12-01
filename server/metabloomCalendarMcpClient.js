@@ -170,6 +170,7 @@ function normalizeRemoteEvent(raw, nowMs) {
 
 function createMetabloomCalendarMcpClient({
   endpointUrl,
+  ownerAccountKey = null,
   authToken = null,
   toolMap = {},
   fetchImpl = globalThis.fetch,
@@ -224,10 +225,17 @@ function createMetabloomCalendarMcpClient({
     return extractToolPayload(envelope.result);
   }
 
+  const requireOwner = identity => {
+    if (!/^[a-f0-9]{64}$/.test(ownerAccountKey || '') || identity?.accountKey !== ownerAccountKey) {
+      throw mcpError('calendar_mcp_account_not_allowed');
+    }
+  };
+
   return {
     kind: 'mcp',
 
-    async listEvents(_identity, range, options) {
+    async listEvents(identity, range, options) {
+      requireOwner(identity);
       const parsedRange = range ? parseCalendarRangeQuery(range) : null;
       if (range && !parsedRange) throw mcpError('calendar_invalid');
       const payload = await callTool('listEvents', parsedRange || {}, options);
@@ -246,7 +254,8 @@ function createMetabloomCalendarMcpClient({
       };
     },
 
-    async createEvent(_identity, { event: rawEvent, operationId = null } = {}, options) {
+    async createEvent(identity, { event: rawEvent, operationId = null } = {}, options) {
+      requireOwner(identity);
       const event = parseCalendarEventInput(rawEvent);
       if (!event) throw mcpError('calendar_invalid');
       const payload = await callTool('createEvent', { event, ...(operationId ? { operationId } : {}) }, options);
@@ -261,7 +270,8 @@ function createMetabloomCalendarMcpClient({
       };
     },
 
-    async updateEvent(_identity, { eventId, patch: rawPatch, expectedEventRevision, operationId = null } = {}, options) {
+    async updateEvent(identity, { eventId, patch: rawPatch, expectedEventRevision, operationId = null } = {}, options) {
+      requireOwner(identity);
       const patch = parseCalendarEventPatch(rawPatch);
       if (!patch || typeof eventId !== 'string' || !/^[a-zA-Z0-9_-]{8,80}$/.test(eventId)
         || !Number.isSafeInteger(expectedEventRevision) || expectedEventRevision < 1) {
@@ -285,7 +295,8 @@ function createMetabloomCalendarMcpClient({
       };
     },
 
-    async deleteEvent(_identity, { eventId, expectedEventRevision, operationId = null } = {}, options) {
+    async deleteEvent(identity, { eventId, expectedEventRevision, operationId = null } = {}, options) {
+      requireOwner(identity);
       if (typeof eventId !== 'string' || !/^[a-zA-Z0-9_-]{8,80}$/.test(eventId)
         || !Number.isSafeInteger(expectedEventRevision) || expectedEventRevision < 1) {
         throw mcpError('calendar_invalid');
@@ -305,7 +316,8 @@ function createMetabloomCalendarMcpClient({
       };
     },
 
-    async undoOperation() {
+    async undoOperation(identity) {
+      requireOwner(identity);
       throw mcpError('calendar_undo_unavailable');
     },
   };

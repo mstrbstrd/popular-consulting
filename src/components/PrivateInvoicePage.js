@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { navigateInApp, useAppNavigation } from '../contexts/AppNavigationContext';
@@ -12,6 +12,12 @@ export default function PrivateInvoicePage({ onReady }) {
   const navigation = useAppNavigation();
   const { status, refresh, user, logoutRevision } = auth;
   const owner = user?.id;
+  // A new identity gets a new host DOM node in the same render. The previous
+  // customer's nested React root cannot remain visible while effects run.
+  // A temporary lock retains the same host so unfinished work can be recovered.
+  const lastOwner = useRef(owner);
+  if (owner) lastOwner.current = owner;
+  const workspaceLifetime = `${lastOwner.current || ''}:${logoutRevision}`;
   const [entry, setEntry] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -64,9 +70,9 @@ export default function PrivateInvoicePage({ onReady }) {
       disposed = true; window.clearTimeout(timer); style.onload = null; style.onerror = null;
       controller.current?.dispose(); controller.current = null; style.remove();
     };
-  }, [entry]);
+  }, [entry, workspaceLifetime]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     syncPrivateInvoiceSession(auth);
     controller.current?.update(current.current);
   }, [auth, theme, navigation, entry, onReady]);
@@ -77,6 +83,6 @@ export default function PrivateInvoicePage({ onReady }) {
       <h1>{error ? 'Workspace unavailable.' : 'Opening your workspace…'}</h1>
       {error && <><p role="alert">{error}</p><button onClick={() => { setEntry(null); setAttempt(value => value + 1); }}>Try again</button><a href="/home">Return home</a></>}
     </main>}
-    <div ref={host} className="private-invoice-host" />
+    <div key={workspaceLifetime} ref={host} className="private-invoice-host" />
   </>;
 }

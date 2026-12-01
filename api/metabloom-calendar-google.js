@@ -1,3 +1,4 @@
+const { getAccountCalendarId } = require('../server/metabloomAccountAccess');
 const { randomBytes } = require('node:crypto');
 const auth = require('../server/metabloomAuth');
 const {
@@ -205,7 +206,7 @@ function createGoogleCalendarAuthHandler({
             gmailConnected: Boolean(record && hasGmailReadScope(record)),
             gmailSendConnected: Boolean(record && hasGmailSendScope(record)),
             email: record?.email || null,
-            calendarId: record?.calendarId || config.calendarId,
+            calendarId: getAccountCalendarId(identity, config, env, record),
           });
         }
 
@@ -291,7 +292,7 @@ function createGoogleCalendarAuthHandler({
               expiresAt: timestamp + tokens.expiresIn * 1000,
               scope: tokens.scope,
               email,
-              calendarId: config.calendarId,
+              calendarId: getAccountCalendarId(identity, config, env),
               connectedAt: existing?.connectedAt || timestamp,
               updatedAt: timestamp,
               undoHistory: existing?.undoHistory || [],

@@ -955,3 +955,21 @@ test('provider selection, unconnected /api/metabloom-calendar status/409 behavio
   assert.equal(confirmRes.status, 409);
   assert.deepEqual(confirmRes.json, { code: 'calendar_google_not_connected' });
 });
+
+test('customers use their own primary calendar and never inherit the administrator calendar default', async () => {
+  const { createMetabloomAccountIdentity } = require('../server/metabloomAccountIdentity');
+  const issuer = 'https://login.example.com/';
+  const owner = createMetabloomAccountIdentity({ issuer, subject: 'auth0|owner' });
+  const customer = createMetabloomAccountIdentity({ issuer, subject: 'auth0|customer' });
+  const env = { ...GOOGLE_ENV, AUTH0_ISSUER: issuer, AUTH_ADMIN_SUBJECTS: JSON.stringify(['auth0|owner']),
+    GOOGLE_CALENDAR_ID: 'private-owner@example.com' };
+  const client = createMetabloomCalendarGoogleClient({ env, tokenStore: { read: async () => null } });
+  assert.equal((await client.getConnectionStatus(customer)).calendarId, 'primary');
+  assert.equal((await client.getConnectionStatus(owner)).calendarId, 'private-owner@example.com');
+  assert.equal((await client.getConnectionStatus(null)).calendarId, 'primary');
+  const { getAccountCalendarId } = require('../server/metabloomAccountAccess');
+  assert.equal(getAccountCalendarId(customer, { calendarId: 'private-owner@example.com' }, env,
+    { calendarId: 'private-owner@example.com' }), 'primary');
+  assert.equal(getAccountCalendarId(owner, { calendarId: 'default@example.com' }, env,
+    { calendarId: 'chosen@example.com' }), 'chosen@example.com');
+});

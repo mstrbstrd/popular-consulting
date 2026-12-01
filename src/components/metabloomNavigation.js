@@ -10,8 +10,8 @@
 const METABLOOM_NAVIGATION_VERSION = 1;
 const METABLOOM_NAVIGATION_MIN_CONFIDENCE = 0.8;
 
-// access: public (anyone), account (any signed-in session), admin (signed-in
-// administrator), calendar (administrator with the calendar route enabled).
+// access: public (anyone), account (verified customer or administrator),
+// calendar (verified account with the calendar route enabled).
 // Names are lowercase phrases a person might use for the page. Bare verbs and
 // everyday nouns ("schedule", "resume", "work") are deliberately left out so a
 // task that only mentions them does not become a navigation candidate.
@@ -30,7 +30,7 @@ const METABLOOM_DESTINATIONS = Object.freeze([
   destination('dither-canvas', '/dither-canvas', 'Dither Canvas', 'public',
     ['dither canvas', 'dither lab', 'dither field lab', 'field lab', 'generative playground'],
     'The Dither Canvas generative field lab.'),
-  destination('invoice', '/invoice-generator', 'Invoice Generator', 'admin',
+  destination('invoice', '/invoice-generator', 'Invoice Generator', 'account',
     ['invoice generator', 'invoice page', 'invoice tool', 'invoice editor', 'invoices', 'invoice', 'invoicing'],
     'The private Invoice Generator page. Opening it does not start or change an invoice.'),
   destination('calendar', '/calendar', 'Calendar', 'calendar',
@@ -59,25 +59,22 @@ const getMetabloomDestinationForPath = pathname =>
   METABLOOM_DESTINATIONS.find(item => item.path === normalizePath(pathname)) || null;
 
 // The browser offers only pages this session can open. The host repeats the
-// account check (it has no role, so administrator pages rely on their own
-// protection exactly as an ordinary link does).
-const isDestinationAllowed = (item, { signedIn = false, admin = false, calendarEnabled = true } = {}) => {
+// account check; private pages also enforce access as ordinary links do.
+const isDestinationAllowed = (item, { signedIn = false, calendarEnabled = true } = {}) => {
   if (!item) return false;
   if (item.access === 'public') return true;
   if (!signedIn) return false;
   if (item.access === 'account') return true;
-  if (!admin) return false;
   return item.access !== 'calendar' || calendarEnabled;
 };
 const getMetabloomNavigationDestinations = ({ auth, calendarEnabled = true } = {}) => {
-  const signedIn = auth?.status === 'authenticated';
-  const admin = signedIn && auth.user?.role === 'admin';
-  return METABLOOM_DESTINATIONS.filter(item => isDestinationAllowed(item, { signedIn, admin, calendarEnabled }))
+  const signedIn = auth?.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role);
+  return METABLOOM_DESTINATIONS.filter(item => isDestinationAllowed(item, { signedIn, calendarEnabled }))
     .map(item => item.id);
 };
 const filterServerDestinations = (ids, { signedIn = false } = {}) => ids.filter(id => {
   const item = getMetabloomDestination(id);
-  // The host cannot see the role: treat administrator pages as account pages.
+  // The host repeats the authenticated account boundary.
   return item && (item.access === 'public' || signedIn);
 });
 

@@ -9,7 +9,7 @@ const { createMetabloomAccountIdentity } = require('../metabloomAccountIdentity'
 const fixture = {
   AUTH_APP_ORIGIN: 'https://site.example.test', AUTH0_ISSUER: 'https://identity.example.test/',
   AUTH0_CLIENT_ID: 'fixture-client', AUTH0_CLIENT_SECRET: 'fixture-secret-not-a-credential',
-  AUTH_ADMIN_SUBJECTS: '["auth0|owner"]', AUTH_REDIS_REST_URL: 'https://redis.example.test',
+  AUTH_ADMIN_SUBJECTS: '["auth0|owner"]', AUTH_CUSTOMER_SUBJECTS: '[]', AUTH_REDIS_REST_URL: 'https://redis.example.test',
   AUTH_REDIS_REST_TOKEN: 'fixture-redis-not-a-credential', AUTH_SESSION_NAMESPACE: 'saved-work-test',
   AUTH_SESSION_EPOCH: 'fixture-epoch-123456789', AUTH_ENVIRONMENT: 'production', VERCEL_ENV: 'production',
 };
@@ -126,4 +126,25 @@ test('malformed identity components are not silently canonicalized into ownershi
     { issuer: 'https://identity.example.test/?x=1', subject: 'owner' },
     { issuer: 'https://user:pass@identity.example.test/', subject: 'owner' }])
     assert.throws(() => createMetabloomAccountIdentity(value), /Invalid account identity/);
+});
+
+
+test('approved customers receive distinct server-owned identities and cannot select another account', async () => {
+  process.env.AUTH_CUSTOMER_SUBJECTS = '["auth0|alice", "auth0|bob"]';
+  const identities = [];
+  for (const subject of ['auth0|owner', 'auth0|alice', 'auth0|bob']) {
+    record = session({ subject, role: 'admin' });
+    const identity = {};
+    assert.equal(await requireMetabloomSession(request(undefined, {
+      'x-account-key': createMetabloomAccountIdentity({ issuer: fixture.AUTH0_ISSUER, subject: 'auth0|owner' }).accountKey,
+    }), { onAccountIdentity: value => { identity.account = value; }, onIdentity: value => { identity.temporary = value; } }), null);
+    assert.deepEqual(identity.account, createMetabloomAccountIdentity({ issuer: fixture.AUTH0_ISSUER, subject }));
+    identities.push(identity);
+  }
+  assert.equal(new Set(identities.map(value => value.account.accountKey)).size, 3);
+  assert.equal(new Set(identities.map(value => value.temporary.subject)).size, 3);
+  assert.equal(new Set(identities.map(value => value.temporary.owner)).size, 3);
+  process.env.AUTH_CUSTOMER_SUBJECTS = '["auth0|alice"]';
+  assert.deepEqual(await requireMetabloomSession(request(), { onAccountIdentity: () => assert.fail('Removed member obtained ownership') }),
+    { status: 401, code: 'authentication_required' });
 });

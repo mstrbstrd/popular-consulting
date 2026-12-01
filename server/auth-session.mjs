@@ -38,7 +38,16 @@ export function readAuthConfig(env = process.env) {
   const clientSecret = required('AUTH0_CLIENT_SECRET');
   const adminSubjects = JSON.parse(required('AUTH_ADMIN_SUBJECTS'));
   if (!Array.isArray(adminSubjects) || adminSubjects.length !== 1 ||
-    adminSubjects.some(value => typeof value !== 'string' || !value || value.length > 200 || /[\s\x00-\x1f]/.test(value))) throw new Error('Authentication unavailable');
+    adminSubjects.some(value => typeof value !== 'string' || !value || value.length > 200 || /[\s\x00-\x1f\x7f]/.test(value))) throw new Error('Authentication unavailable');
+  // Closed beta membership is independent of administrator authority. Omitting
+  // this setting preserves the existing owner-only deployment.
+  const customerSubjects = env.AUTH_CUSTOMER_SUBJECTS === undefined ? [] : JSON.parse(required('AUTH_CUSTOMER_SUBJECTS'));
+  if (!Array.isArray(customerSubjects) || customerSubjects.length > 100 ||
+    new Set(customerSubjects).size !== customerSubjects.length ||
+    customerSubjects.some(value => typeof value !== 'string' || !value || value.length > 200 ||
+      /[\s\x00-\x1f\x7f]/.test(value) || adminSubjects.includes(value))) throw new Error('Authentication unavailable');
+  Object.freeze(adminSubjects);
+  Object.freeze(customerSubjects);
   const redisUrl = httpsOrigin(required('AUTH_REDIS_REST_URL'));
   const redisToken = required('AUTH_REDIS_REST_TOKEN');
   const namespace = required('AUTH_SESSION_NAMESPACE');
@@ -48,7 +57,7 @@ export function readAuthConfig(env = process.env) {
   const environment = required('AUTH_ENVIRONMENT');
   if (!['production', 'preview', 'development'].includes(environment) ||
     (env.VERCEL_ENV && env.VERCEL_ENV !== environment)) throw new Error('Authentication unavailable');
-  return Object.freeze({ origin, issuer, clientId, clientSecret, adminSubjects, redisUrl, redisToken, namespace, epoch, environment });
+  return Object.freeze({ origin, issuer, clientId, clientSecret, adminSubjects, customerSubjects, redisUrl, redisToken, namespace, epoch, environment });
 }
 
 export function randomToken() {
@@ -163,12 +172,20 @@ export function readPasskeyProof(claims, startedAt, now = Date.now()) {
   return { authenticationMethod: 'passkey', authenticatedAt: claims[PASSKEY_CLAIM].authenticatedAt };
 }
 
-export async function readAdminSession(request, config, store, now = Date.now()) {
+// Roles are resolved from current server configuration on every request, never
+// from ID-token roles, browser state or a role saved inside an old session.
+export function getAccountRole(config, subject) {
+  if (typeof subject !== 'string') return null;
+  if (config.adminSubjects.includes(subject)) return 'admin';
+  return config.customerSubjects?.includes(subject) ? 'customer' : null;
+}
+
+export async function readAccountSession(request, config, store, now = Date.now()) {
   const token = readCookie(request.headers, SESSION_COOKIE);
   if (!token) return null;
   const session = await store.get('session', token);
   if (!session || session.version !== SESSION_VERSION || session.issuer !== config.issuer ||
-    !config.adminSubjects.includes(session.subject) || session.authenticationMethod !== 'passkey' ||
+    !getAccountRole(config, session.subject) || session.authenticationMethod !== 'passkey' ||
     !Number.isSafeInteger(session.authenticatedAt) || session.authenticatedAt <= 0 ||
     session.authenticatedAt > Math.floor(session.issuedAt / 1000) + AUTH_CLOCK_SKEW_SECONDS ||
     Math.floor(session.issuedAt / 1000) - session.authenticatedAt > PASSKEY_MAX_AGE_SECONDS ||
@@ -176,7 +193,12 @@ export async function readAdminSession(request, config, store, now = Date.now())
     !Number.isSafeInteger(session.issuedAt) || !Number.isSafeInteger(session.expiresAt) ||
     session.issuedAt > now || session.expiresAt <= now ||
     session.expiresAt - session.issuedAt !== SESSION_SECONDS * 1000) return null;
-  return { ...session, token };
+  return { ...session, token, role: getAccountRole(config, session.subject) };
+}
+
+export async function readAdminSession(request, config, store, now = Date.now()) {
+  const session = await readAccountSession(request, config, store, now);
+  return session?.role === 'admin' ? session : null;
 }
 
 export function isPrivatePath(pathname) {
@@ -207,7 +229,7 @@ export async function protectInvoiceRequest(request, { env = process.env, storeF
     }
     if (url.origin !== config.origin) return authResponse({ error: 'origin_not_allowed' }, 403);
     if (!['GET', 'HEAD'].includes(request.method)) return authResponse({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
-    const session = await readAdminSession(request, config, storeFactory(config), now);
+    const session = await readAccountSession(request, config, storeFactory(config), now);
     if (!session) {
       const page = /^\/(?:home|orb|calendar|invoice-generator)(?:\/|$)/.test(url.pathname);
       return page ? new Response(null, { status: 303, headers: { ...PRIVATE_HEADERS, Location: `${config.origin}/login` } })
