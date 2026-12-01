@@ -31,20 +31,31 @@ describe('Home layout and feature art', () => {
     expect(orb).not.toMatch(/eye|mouth|face/i);
   });
 
-  test('the Canvas card has no icon: hovering or focusing it draws a stroke of the studio brush', () => {
-    const preview = page.slice(page.indexOf('function CanvasStrokePreview'), page.indexOf('function ToolArtwork'));
+  test('the Canvas card has no icon: a mouse or pen paints on it with the studio brush', () => {
+    const sketch = page.slice(page.indexOf('function CanvasCardSketch'), page.indexOf('function ToolArtwork'));
+    expect(page).toContain("{tool.id === 'popcan' && <CanvasCardSketch />}");
     expect(page).toContain("if (kind === 'popcan') return <CanvasStrokePreview />;");
-    // The stroke is a self-drawing mask over the engine's own sand pigment.
-    expect(preview).toContain('pathLength="1"');
-    expect(preview).toContain("import('./popcan/popcanEngine')");
-    expect(preview).toMatch(/paintPigment\(520, 400, DEFAULT_INK/);
     expect(read('popcan/popcanEngine.js')).toContain('export function pigment(');
-    // Hidden at rest, drawn on hover and keyboard focus, already drawn on touch,
-    // and shown without the motion under reduced motion.
-    expect(css).toMatch(/\.home-art--popcan \.home-art-stroke \{\s*stroke-dasharray: 1 2; stroke-dashoffset: 1\.05;/);
-    expect(css).toMatch(/\.home-tool--popcan:is\(:hover, :focus-visible\) \.home-art--popcan \.home-art-stroke \{\s*stroke-dashoffset: 0;/);
-    expect(css).toMatch(/@media \(hover: none\) \{\s*\.home-art--popcan \.home-art-stroke \{ stroke-dashoffset: 0; transition: none; \}/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.home-art--popcan \.home-art-stroke,[^}]*\{ transition: none; \}/);
+    // The studio's sand brush: soft round stamps every 8% of the brush into a mask,
+    // filled with the engine's own pigment, following coalesced pointer moves.
+    expect(sketch).toContain("import('./popcan/popcanEngine')");
+    expect(sketch).toContain('engine.pigment(canvas.width, canvas.height, engine.DEFAULT_INK');
+    expect(sketch).toContain('createRadialGradient(x, y, radius * 0.65, x, y, radius)');
+    expect(sketch).toContain('brush * 0.08');
+    expect(sketch).toContain("ctx.globalCompositeOperation = 'source-in';");
+    expect(sketch).toContain('getCoalescedEvents');
+    // Mouse and pen only, never input of its own, and only with a fine hover pointer.
+    expect(page).toContain("window.matchMedia?.('(hover: hover) and (pointer: fine)').matches");
+    expect(sketch).toContain('return enabled ? <canvas');
+    expect(sketch).toMatch(/if \(event\.pointerType === 'touch'\) return;/);
+    ['pointerenter', 'pointermove', 'pointerleave'].forEach(type => expect(sketch).toContain(`card.removeEventListener('${type}'`));
+    expect(css).toMatch(/\.home-tool-sketch \{[^}]*pointer-events: none;/);
+    expect(css).toMatch(/\.home-tool-sketch\.is-fading \{ opacity: 0; \}/);
+    // Keyboard focus draws the stroke by itself; touch shows it; hover no longer auto-draws.
+    expect(css).toMatch(/\.home-tool--popcan:focus-visible \.home-art--popcan \.home-art-stroke \{\s*stroke-dashoffset: 0;/);
+    expect(css).not.toMatch(/\.home-tool--popcan:is\(:hover/);
+    expect(css).toMatch(/@media \(hover: none\) \{[^}]*stroke-dashoffset: 0; transition: none; \}\s*\.home-tool-sketch \{ display: none; \}/);
+    expect(css).toMatch(/@media \(forced-colors: active\) \{[^@]*\.home-tool-art, \.home-tool-sketch \{ display: none; \}/);
   });
 
   test('Popcan is labelled Canvas everywhere outside its own page', () => {

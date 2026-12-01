@@ -62,9 +62,10 @@ const DITHER_DOTS = (() => {
 // soft rounded lobes) plus a budding droplet. Faceless, like the live creature.
 const ORB_BODY = 'M64 128C40 86 82 44 124 60C150 26 216 36 214 90C246 112 236 176 186 180C164 212 102 210 92 180C52 186 34 152 64 128Z';
 
-// Canvas has no icon: hovering or focusing its card draws one stroke of the
-// studio's own default brush (sand, cyan to magenta along the flow gradient),
-// a preview of what opening it lets you do. The pigment comes from the Canvas
+// Canvas has no icon. With a mouse or pen, hovering the card paints on it the
+// way dragging does in the studio (CanvasCardSketch, below). Keyboard focus,
+// which has no pointer to follow, draws one stroke of the same brush by itself,
+// and touch screens simply show that stroke. The pigment comes from the Canvas
 // engine itself, painted once when the card is first on screen and the browser
 // is idle (its chunk is shared with /popcan); until then, and wherever a 2D
 // canvas is unavailable, a plain gradient between the same two inks stands in.
@@ -116,6 +117,167 @@ function CanvasStrokePreview() {
       {pigment && <image className="home-art-pigment" href={pigment} x="0" y="0" width="260" height="200" preserveAspectRatio="none" />}
     </g>
   </svg>;
+}
+
+// Hovering the Canvas card paints on it as dragging does in the studio: the
+// engine's own sand brush (soft round stamps every 8% of the brush size into a
+// mask, filled with the engine's pigment through source-in, pigment cells kept
+// crisp). The pigment spans the card on a stretch of the flow field that runs
+// cyan at the left to magenta at the right, so a scribble shifts colour as it
+// travels. Leaving the card lets the marks rest a moment, then fade away.
+// Mouse and pen only (touch drags scroll the page); the card stays one link,
+// the layer never takes input, and it does nothing without a fine hover pointer.
+const SKETCH_FIELD = Object.freeze({ span: 0.9, u: 2, v: 1 });
+const SKETCH_REST_MS = 900;
+const SKETCH_FADE_MS = 650;
+
+const canHoverPaint = () => typeof window !== 'undefined'
+  && Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
+
+function CanvasCardSketch() {
+  const canvasRef = useRef(null);
+  // No canvas at all without a mouse or pen: touch screens keep the drawn stroke.
+  const [enabled] = useState(canHoverPaint);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const card = canvas?.parentElement;
+    if (!canvas || !card || typeof ResizeObserver !== 'function') return undefined;
+    const ctx = canvas.getContext('2d');
+    const mask = document.createElement('canvas');
+    const maskCtx = mask.getContext('2d');
+    if (!ctx || !maskCtx) return undefined;
+    let engine = null, texture = null, painted = '', last = null, frame = 0, idle = 0, rest = 0, fade = 0;
+    let scale = 1, brush = 24;
+
+    const render = () => {
+      frame = 0;
+      if (!texture) {
+        // Until the engine's pigment is ready: the same two inks, unpainted.
+        texture = document.createElement('canvas');
+        texture.width = canvas.width; texture.height = canvas.height;
+        const fill = texture.getContext('2d');
+        const ink = fill.createLinearGradient(0, 0, texture.width, texture.height * 0.6);
+        ink.addColorStop(0, CANVAS_INK[0]); ink.addColorStop(1, CANVAS_INK[1]);
+        fill.fillStyle = ink; fill.fillRect(0, 0, texture.width, texture.height);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(mask, 0, 0);
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(texture, 0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(render); };
+    const paintPigment = () => {
+      idle = 0;
+      const size = `${canvas.width}x${canvas.height}`;
+      if (!engine || painted === size || !canvas.width || !canvas.height) return;
+      try {
+        const unit = canvas.width / SKETCH_FIELD.span;
+        texture = engine.pigment(canvas.width, canvas.height, engine.DEFAULT_INK,
+          SKETCH_FIELD.u * unit, SKETCH_FIELD.v * unit, unit, unit);
+        painted = size;
+        schedule();
+      } catch { /* the plain inks stand in */ }
+    };
+    const whenIdle = () => {
+      if (idle) return;
+      idle = typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback(paintPigment, { timeout: 2000 })
+        : window.setTimeout(paintPigment, 300);
+    };
+    const cancelIdle = () => {
+      if (!idle) return;
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle); else window.clearTimeout(idle);
+      idle = 0;
+    };
+
+    const resize = () => {
+      scale = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(card.clientWidth * scale));
+      const height = Math.max(1, Math.round(card.clientHeight * scale));
+      if (canvas.width === width && canvas.height === height) return;
+      canvas.width = mask.width = width; canvas.height = mask.height = height;
+      brush = Math.min(32, Math.max(18, card.clientWidth * 0.05)) * scale;
+      if (texture) texture.width = texture.height = 0;
+      texture = null; painted = ''; last = null;
+      if (engine) whenIdle();
+    };
+    const stamp = (x, y) => {
+      const radius = brush / 2;
+      const soft = maskCtx.createRadialGradient(x, y, radius * 0.65, x, y, radius);
+      soft.addColorStop(0, '#fff'); soft.addColorStop(1, 'rgba(255,255,255,0)');
+      maskCtx.fillStyle = soft;
+      maskCtx.beginPath(); maskCtx.arc(x, y, radius, 0, Math.PI * 2); maskCtx.fill();
+    };
+    const pointOf = (event, rect) => ({
+      x: (event.clientX - rect.left) * canvas.width / Math.max(1, rect.width),
+      y: (event.clientY - rect.top) * canvas.height / Math.max(1, rect.height),
+    });
+    const drawTo = point => {
+      if (!last) { stamp(point.x, point.y); last = point; return; }
+      const steps = Math.min(512, Math.max(1, Math.ceil(Math.hypot(point.x - last.x, point.y - last.y) / Math.max(1, brush * 0.08))));
+      for (let i = 1; i <= steps; i++) stamp(last.x + (point.x - last.x) * i / steps, last.y + (point.y - last.y) * i / steps);
+      last = point;
+    };
+    const keep = () => {
+      window.clearTimeout(rest); window.clearTimeout(fade); rest = fade = 0;
+      canvas.classList.remove('is-fading');
+    };
+    const clear = () => {
+      fade = 0;
+      maskCtx.clearRect(0, 0, mask.width, mask.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.classList.remove('is-fading');
+    };
+    const draw = event => {
+      if (event.pointerType === 'touch') return;
+      keep();
+      const rect = card.getBoundingClientRect();
+      const events = event.getCoalescedEvents?.() || [];
+      (events.length ? events : [event]).forEach(item => drawTo(pointOf(item, rect)));
+      schedule();
+    };
+    const lift = event => {
+      if (event.pointerType === 'touch') return;
+      last = null;
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => {
+        rest = 0;
+        canvas.classList.add('is-fading');
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        fade = window.setTimeout(clear, reduced ? 0 : SKETCH_FADE_MS);
+      }, SKETCH_REST_MS);
+    };
+
+    const sizes = new ResizeObserver(resize);
+    sizes.observe(card);
+    resize();
+    let loading = false;
+    const load = () => {
+      if (loading) return;
+      loading = true;
+      import('./popcan/popcanEngine').then(module => { engine = module; whenIdle(); }).catch(() => {});
+    };
+    const visible = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { visible.disconnect(); load(); } })
+      : null;
+    if (visible) visible.observe(card); else load();
+    card.addEventListener('pointerenter', draw);
+    card.addEventListener('pointermove', draw);
+    card.addEventListener('pointerleave', lift);
+    return () => {
+      card.removeEventListener('pointerenter', draw);
+      card.removeEventListener('pointermove', draw);
+      card.removeEventListener('pointerleave', lift);
+      sizes.disconnect(); visible?.disconnect(); cancelIdle();
+      window.cancelAnimationFrame(frame); window.clearTimeout(rest); window.clearTimeout(fade);
+      if (texture) texture.width = texture.height = 0;
+      mask.width = mask.height = 0;
+    };
+  }, []);
+  return enabled ? <canvas ref={canvasRef} className="home-tool-sketch" aria-hidden="true" /> : null;
 }
 
 function ToolArtwork({ kind }) {
@@ -269,6 +431,7 @@ function HomeContent() {
         <section className="home-bento" aria-label="Your tools">
           {tools.map(tool => tool === CALENDAR_WIDGET ? <HomeCalendarWidget key={tool.id} /> : <a key={tool.id} className={`aetheris-card home-tool home-tool--${tool.id}`} href={tool.href}
             aria-labelledby={`home-${tool.id}-title`} aria-describedby={`home-${tool.id}-description`}>
+            {tool.id === 'popcan' && <CanvasCardSketch />}
             <div className="home-tool-top"><span>{tool.category}</span></div>
             <div className="home-tool-art" aria-hidden="true">{tool.id === 'orb'
               ? <HomeOrbField active={entry === 'open'} isDark={isDark} fallback={<ToolArtwork kind="orb" />} />
