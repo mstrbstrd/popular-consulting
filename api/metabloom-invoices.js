@@ -8,7 +8,7 @@ const { normalizeInvoiceDraft } = require('../src/utils/invoiceCore');
 
 // Invoice documents for the signed-in account: the editor's view of the same
 // invoice chat edits. POST only, same origin, account-scoped by the server.
-// Actions: get, patch, undo, push (Use in chat), list.
+// Actions: get, patch, undo, push (Use in chat), list, delete (permanent).
 const DEADLINE_MS = 15000;
 const MAX_REQUEST_BYTES = 256 * 1024;
 const send = (response, status, value) => {
@@ -26,7 +26,7 @@ const publicDocument = doc => ({ ...doc, undo: [], canUndo: doc.undo.length > 0 
 function parseRequest(value) {
   if (!plain(value) || typeof value.action !== 'string') return null;
   const keys = Object.keys(value).sort().join(',');
-  if (value.action === 'get') return keys === 'action,id' && isInvoiceDocumentId(value.id) ? value : null;
+  if (value.action === 'get' || value.action === 'delete') return keys === 'action,id' && isInvoiceDocumentId(value.id) ? value : null;
   if (value.action === 'list') return keys === 'action,conversationId' && (value.conversationId === null || isThreadId(value.conversationId)) ? value : null;
   if (value.action === 'undo') return keys === 'action,id,operationId' && isInvoiceDocumentId(value.id) && operationIdOk(value.operationId) ? value : null;
   if (value.action === 'patch') {
@@ -79,6 +79,10 @@ function createInvoiceDocumentsHandler({ getStore = () => createMetabloomInvoice
       if (body.action === 'list') {
         const invoices = await store.list(accountIdentity, { conversationId: body.conversationId, limit: 50 }, options);
         return send(response, 200, { invoices });
+      }
+      if (body.action === 'delete') {
+        await store.delete(accountIdentity, body.id, options);
+        return send(response, 200, { deleted: true, id: body.id });
       }
       if (body.action === 'get') {
         const doc = await store.read(accountIdentity, body.id, options);

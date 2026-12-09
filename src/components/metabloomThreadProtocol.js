@@ -21,7 +21,7 @@ const MAX_METABLOOM_THREADS = 50;
 const MAX_VERSION = 2147483647;
 const METABLOOM_THREAD_SNAPSHOT_OPTIONS = Object.freeze({ strict: true,
   maxRecords: MAX_METABLOOM_THREAD_VISUALS, maxBytes: MAX_METABLOOM_THREAD_SNAPSHOT_BYTES });
-const TOOL_CARD_FIELDS = ['calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards'];
+const TOOL_CARD_FIELDS = ['calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards', 'invoiceDeleted'];
 const sources = ['interface', 'model', 'preview', 'external', 'saved-work', 'error', 'tool'];
 // These historical presentation IDs are part of snapshot version one. Restoring
 // them never invokes actions or resumes a request.
@@ -148,6 +148,11 @@ const parseMessage = value => {
     const cards = value.invoiceCards.map(parseInvoiceCard);
     if (cards.some(card => !card)) return null;
     result.invoiceCards = cards;
+  }
+  if (has(value, 'invoiceDeleted')) {
+    if (!Array.isArray(value.invoiceDeleted) || !value.invoiceDeleted.length || value.invoiceDeleted.length > 3
+      || !value.invoiceDeleted.every(id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id))) return null;
+    result.invoiceDeleted = [...value.invoiceDeleted];
   }
   if (has(value, 'calendarMoreItems')) {
     const items = value.calendarMoreItems;

@@ -410,7 +410,7 @@ const parseCalendarMoreItems = (items, requestId) => {
   return parsed.every(Boolean) ? parsed : null;
 };
 
-const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, calendarMoreItems, gmailProposal, gmailReceipt, invoiceCards }) => {
+const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, calendarMoreItems, gmailProposal, gmailReceipt, invoiceCards, invoiceDeleted }) => {
   const researchReport = role === "assistant" ? parseMetabloomResearchReport(researchDetails) : null;
   const researchSources = researchReport ? parseMetabloomResearchAnswerSources(sources, { report: researchReport })
     : parseMetabloomResearchSources(sources);
@@ -424,6 +424,8 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
   const mailProposal = role === 'assistant' && gmailProposal ? parseGmailProposal(gmailProposal) : null;
   const mailReceipt = role === 'assistant' && gmailReceipt ? parseGmailReceipt(gmailReceipt) : null;
   const cards = role === 'assistant' && Array.isArray(invoiceCards) ? invoiceCards.map(parseInvoiceCard).filter(Boolean).slice(0, 3) : [];
+  const removedInvoices = role === 'assistant' && Array.isArray(invoiceDeleted)
+    ? invoiceDeleted.filter(id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)).slice(0, 3) : [];
   return {
     id,
     emote,
@@ -441,6 +443,7 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
     ...(mailProposal ? { gmailProposal: mailProposal } : {}),
     ...(mailReceipt ? { gmailReceipt: mailReceipt } : {}),
     ...(cards.length ? { invoiceCards: cards } : {}),
+    ...(removedInvoices.length ? { invoiceDeleted: removedInvoices } : {}),
     ...(researchSources ? { sources: researchSources } : {}),
     ...(researchReport ? { researchDetails: researchReport } : {}),
     ...(brief ? { researchBrief: brief } : {}),
@@ -849,7 +852,10 @@ const OrbSection = ({
   // Only the newest card for each invoice is live (Undo, Open in editor).
   const latestInvoiceCards = React.useMemo(() => {
     const latest = new Map();
-    for (const message of messages) for (const card of message.invoiceCards || []) latest.set(card.invoiceId, `${message.id}:${card.revision}`);
+    for (const message of messages) {
+      for (const card of message.invoiceCards || []) latest.set(card.invoiceId, `${message.id}:${card.revision}`);
+      for (const id of message.invoiceDeleted || []) latest.set(id, 'deleted');
+    }
     return latest;
   }, [messages]);
   // Undo from a card: the server checks every value still holds what that
@@ -2299,6 +2305,7 @@ const OrbSection = ({
         if (valid.length) activeRequest.invoiceCards = valid;
       };
       const onInvoiceOpen = (invoiceId) => { if (current()) activeRequest.invoiceOpen = invoiceId; };
+      const onInvoiceDeleted = (invoiceIds) => { if (current() && Array.isArray(invoiceIds)) activeRequest.invoiceDeleted = invoiceIds.slice(0, 3); };
       const reachableDestinations = () => getMetabloomNavigationDestinations({ auth: authRef.current,
         calendarEnabled: process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED !== '0' });
       const navigationContext = activeRequest.toolset && typeof navigationRef.current?.navigate === 'function' ? {
@@ -2323,7 +2330,7 @@ const OrbSection = ({
         ...(activeRequest.toolset ? { orbContext: getOrbContext() } : {}),
         ...(capturedCalendarContext ? { calendarContext: capturedCalendarContext } : {}),
         onCalendarProposal, onCalendarReceipt, onCalendarMoreItems,
-        onGmailProposal, onGmailReceipt, onInvoiceCards, onInvoiceOpen,
+        onGmailProposal, onGmailReceipt, onInvoiceCards, onInvoiceOpen, onInvoiceDeleted,
         // The invoice open in the editor, so "this invoice" means it.
         invoiceFocus: metabloomWorkspaceBridge.getBoundDocument?.() || undefined,
         onToolProgress: onAgentEvent, onAgentStatus: onAgentEvent,
@@ -2428,8 +2435,9 @@ const OrbSection = ({
             || activeRequest.gmailReceipt || null;
           const invoiceCards = (payload?.invoiceCards ? payload.invoiceCards.map(parseInvoiceCard).filter(Boolean) : null) || activeRequest.invoiceCards || null;
           const invoiceOpen = payload?.invoiceOpen || activeRequest.invoiceOpen || null;
-          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.calendarMoreItems || payload?.gmailProposal || payload?.gmailReceipt || payload?.invoiceCards || payload?.invoiceOpen)
-            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards', 'invoiceOpen'].includes(key)))
+          const invoiceDeleted = payload?.invoiceDeleted || activeRequest.invoiceDeleted || null;
+          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.calendarMoreItems || payload?.gmailProposal || payload?.gmailReceipt || payload?.invoiceCards || payload?.invoiceOpen || payload?.invoiceDeleted)
+            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards', 'invoiceOpen', 'invoiceDeleted'].includes(key)))
             : payload;
           const parsed = parseMetabloomChatEnvelope(answer, { allowMultiple });
           if (proposal) {
@@ -2447,6 +2455,11 @@ const OrbSection = ({
             finishReply(session, { version: '2.0.0', segments: [{ response: receipt.message }] });
           } else if (parsed.ok) {
             finishReply(session, answer);
+            if (invoiceDeleted?.length) {
+              publishMessages(messagesRef.current.map(item => item.id === session.messageId ? { ...item, invoiceDeleted: invoiceDeleted.slice(0, 3) } : item));
+              // An editor showing a deleted invoice finds out on its next refresh.
+              for (const id of invoiceDeleted) metabloomWorkspaceBridge.notifyDocument?.(id, Number.MAX_SAFE_INTEGER);
+            }
             if (invoiceCards?.length) {
               publishMessages(messagesRef.current.map(item => item.id === session.messageId ? { ...item, invoiceCards: invoiceCards.slice(0, 3) } : item));
               // An open editor showing one of these invoices picks up the change.
@@ -3234,6 +3247,7 @@ const OrbSection = ({
                         key={`${card.invoiceId}-${card.revision}`}
                         card={card}
                         live={latestInvoiceCards.get(card.invoiceId) === `${message.id}:${card.revision}`}
+                        deleted={latestInvoiceCards.get(card.invoiceId) === 'deleted'}
                         disabled={pending || !isActive}
                         onUndo={undoInvoiceCard}
                         onOpen={async (item) => {

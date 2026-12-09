@@ -22,7 +22,7 @@ const METABLOOM_AGENT_TOOL_LABELS = Object.freeze({
   list_invoices: 'Finding invoices', get_invoice: 'Reading the invoice', create_invoice: 'Starting the invoice',
   update_invoice: 'Updating the invoice', undo_invoice_change: 'Undoing the invoice change',
   open_invoice_in_editor: 'Opening the invoice editor', list_invoice_profiles: 'Checking saved profiles',
-  save_invoice_profile: 'Saving the profile',
+  save_invoice_profile: 'Saving the profile', delete_invoice: 'Deleting the invoice',
   get_invoice_draft: 'Loading invoice draft', create_invoice_draft: 'Validating and calculating invoice draft',
   get_boom_quote_request: 'Loading boom quote request', update_boom_quote_request: 'Checking and saving boom request details',
   list_calendar_events: 'Checking your calendar', find_free_slots: 'Finding open times',
@@ -229,23 +229,27 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
 // Native invoice cards (v2): up to three invoice_card events and at most one
 // invoice_open, after text_complete and before done. Each card is re-validated.
 const MAX_METABLOOM_INVOICE_CARDS = 3;
-const createMetabloomInvoiceStreamBridge = (baseDecoder, { allowInvoices = false, onInvoiceCards, onInvoiceOpen } = {}) => {
-  let buffer = '', failed = false, sawTextComplete = false, sawDone = false, open = null;
+const createMetabloomInvoiceStreamBridge = (baseDecoder, { allowInvoices = false, onInvoiceCards, onInvoiceOpen, onInvoiceDeleted } = {}) => {
+  let buffer = '', failed = false, sawTextComplete = false, sawDone = false, open = null, deleted = null;
   const cards = [];
   const processLine = (line, terminated) => {
     if (failed) return false;
     const trimmed = line.trim();
     let parsed = null;
-    if (trimmed.startsWith('{') && (trimmed.includes('"invoice_card"') || trimmed.includes('"invoice_open"')
+    if (trimmed.startsWith('{') && (trimmed.includes('"invoice_card"') || trimmed.includes('"invoice_open"') || trimmed.includes('"invoice_deleted"')
       || trimmed.includes('"text_complete"') || trimmed.includes('"done"'))) {
       try { parsed = JSON.parse(trimmed); } catch { parsed = null; }
     }
-    if (parsed && ['invoice_card', 'invoice_open'].includes(parsed.type)) {
+    if (parsed && ['invoice_card', 'invoice_open', 'invoice_deleted'].includes(parsed.type)) {
       if (!allowInvoices || !sawTextComplete || sawDone || line.length > 260000) { failed = true; return false; }
       if (parsed.type === 'invoice_card') {
         const card = exactKeys(parsed, ['type', 'card']) ? parseInvoiceCard(parsed.card) : null;
         if (!card || cards.length >= MAX_METABLOOM_INVOICE_CARDS) { failed = true; return false; }
         cards.push(card);
+      } else if (parsed.type === 'invoice_deleted') {
+        if (deleted || !exactKeys(parsed, ['type', 'invoiceIds']) || !Array.isArray(parsed.invoiceIds) || !parsed.invoiceIds.length
+          || parsed.invoiceIds.length > 3 || !parsed.invoiceIds.every(isInvoiceDocumentId)) { failed = true; return false; }
+        deleted = [...parsed.invoiceIds];
       } else {
         if (!exactKeys(parsed, ['type', 'invoiceId']) || !isInvoiceDocumentId(parsed.invoiceId) || open
           || !cards.some(card => card.invoiceId === parsed.invoiceId)) { failed = true; return false; }
@@ -286,8 +290,10 @@ const createMetabloomInvoiceStreamBridge = (baseDecoder, { allowInvoices = false
       if (!result?.ok) return result;
       if (cards.length) { try { onInvoiceCards?.(cards.map(card => ({ ...card }))); } catch { /* Callback cannot break validated reply. */ } }
       if (open) { try { onInvoiceOpen?.(open); } catch { /* Callback cannot break validated reply. */ } }
-      if (!cards.length) return result;
-      return { ...result, value: { ...result.value, invoiceCards: cards.map(card => ({ ...card })), ...(open ? { invoiceOpen: open } : {}) } };
+      if (deleted) { try { onInvoiceDeleted?.([...deleted]); } catch { /* Callback cannot break validated reply. */ } }
+      if (!cards.length && !deleted) return result;
+      return { ...result, value: { ...result.value, ...(cards.length ? { invoiceCards: cards.map(card => ({ ...card })) } : {}),
+        ...(open ? { invoiceOpen: open } : {}), ...(deleted ? { invoiceDeleted: [...deleted] } : {}) } };
     },
   };
 };

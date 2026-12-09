@@ -513,6 +513,7 @@ async function runMetabloomAgent({ message, submittedMessage = message, history,
         ...(gmailReceipt ? { gmailReceipt } : {}),
         ...(invoiceTools?.cards.length ? { invoiceCards: invoiceTools.cards.slice(0, 3) } : {}),
         ...(invoiceOpen ? { invoiceOpen } : {}),
+        ...(invoiceTools?.deleted.length ? { invoiceDeleted: invoiceTools.deleted.slice(0, 3) } : {}),
       };
     }
     const callIds = new Set();
@@ -522,7 +523,7 @@ async function runMetabloomAgent({ message, submittedMessage = message, history,
       if (!available.has(call.name)
       || (call.status !== undefined && call.status !== 'completed')
       || typeof call.call_id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(call.call_id) || seen.has(call.call_id) || callIds.has(call.call_id)
-      || typeof call.arguments !== 'string' || call.arguments.length > (['propose_price_book_changes', 'update_boom_quote_request', 'create_invoice_draft', 'update_invoice_workspace', 'create_invoice', 'update_invoice', 'save_invoice_profile', 'create_calendar_event', 'update_calendar_event', 'create_email_draft', 'propose_send_email'].includes(call.name) ? 32000 : 4000)
+      || typeof call.arguments !== 'string' || call.arguments.length > (['propose_price_book_changes', 'update_boom_quote_request', 'create_invoice_draft', 'update_invoice_workspace', 'create_invoice', 'update_invoice', 'save_invoice_profile', 'delete_invoice', 'create_calendar_event', 'update_calendar_event', 'create_email_draft', 'propose_send_email'].includes(call.name) ? 32000 : 4000)
       || result.output.some(item => !['reasoning', 'function_call', 'message'].includes(item.type))) throw invalid('agent_tool_call');
       try { JSON.parse(call.arguments); } catch { throw invalid('agent_tool_arguments'); }
       callIds.add(call.call_id);

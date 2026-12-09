@@ -44,3 +44,9 @@ test('undo reports the server outcome on the card', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Undo last change' }));
   expect(await screen.findByRole('status')).toHaveTextContent('Nothing to undo.');
 });
+
+test('a deleted invoice card says so and offers no actions', () => {
+  render(<MetabloomInvoiceCard card={card()} deleted onUndo={jest.fn()} onOpen={jest.fn()} />);
+  expect(screen.getByText(/Invoice INV-FIXTURE · deleted/)).toBeInTheDocument();
+  expect(screen.queryByRole('button')).toBeNull();
+});

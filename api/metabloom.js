@@ -765,6 +765,9 @@ const handleMetabloomChat = async (request, response) => {
       if (result.invoiceCards && (request.headers?.['x-metabloom-invoice'] !== '2' || !Array.isArray(result.invoiceCards)
         || !result.invoiceCards.length || result.invoiceCards.length > 3 || result.invoiceCards.some(card => !parseInvoiceCard(card))))
         throw createMetabloomProviderError('answer_invalid', 'invoice_card_invalid');
+      if (result.invoiceDeleted && (request.headers?.['x-metabloom-invoice'] !== '2' || !Array.isArray(result.invoiceDeleted)
+        || !result.invoiceDeleted.length || result.invoiceDeleted.length > 3 || result.invoiceDeleted.some(id => !/^[a-f0-9]{32}$/.test(id))))
+        throw createMetabloomProviderError('answer_invalid', 'invoice_deleted_invalid');
       if (result.invoiceOpen && (!result.invoiceCards?.some(card => card.invoiceId === result.invoiceOpen)))
         throw createMetabloomProviderError('answer_invalid', 'invoice_open_invalid');
       if (result.gmailProposal && (!gmailEnabled || !parseGmailProposal(result.gmailProposal, body.requestId)))
@@ -804,6 +807,7 @@ const handleMetabloomChat = async (request, response) => {
       }
       for (const card of result.invoiceCards || []) await sendStreamEvent({ type: 'invoice_card', card });
       if (result.invoiceOpen) await sendStreamEvent({ type: 'invoice_open', invoiceId: result.invoiceOpen });
+      if (result.invoiceDeleted) await sendStreamEvent({ type: 'invoice_deleted', invoiceIds: result.invoiceDeleted });
       if (result.gmailProposal) await sendStreamEvent({ type: 'gmail_proposal', proposal: result.gmailProposal });
       if (result.gmailReceipt) await sendStreamEvent({ type: 'gmail_receipt', receipt: result.gmailReceipt });
       await sendTrace();

@@ -60,6 +60,7 @@ export const requestMetabloomResponse = async ({
   onGmailReceipt,
   onInvoiceCards,
   onInvoiceOpen,
+  onInvoiceDeleted,
   message,
   onSegment,
   onTextDelta,
@@ -282,6 +283,7 @@ export const requestMetabloomResponse = async ({
       allowInvoices: useInvoices,
       onInvoiceCards: cards => { if (!controller.signal.aborted) onInvoiceCards?.(cards); },
       onInvoiceOpen: invoiceId => { if (!controller.signal.aborted) onInvoiceOpen?.(invoiceId); },
+      onInvoiceDeleted: invoiceIds => { if (!controller.signal.aborted) onInvoiceDeleted?.(invoiceIds); },
     }), {
       allowNavigation: Boolean(navigation),
       destinations: navigation?.destinations || [],

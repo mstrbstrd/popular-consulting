@@ -18,6 +18,16 @@ const isMetabloomInvoicesV2Enabled = (env = process.env) => !['0', 'false'].incl
 const MAX_INVOICE_MUTATIONS_PER_TURN = 3;
 const HEADER_FIELDS = Object.keys(INVOICE_FIELDS);
 const fail = (code, hint) => Object.assign(new Error(code), { code, ...(hint ? { hint } : {}) });
+// Quantities, rates and dates have their own fields; a description that
+// repeats them ("Travel — 1 hour", "Diagnostics (6 hrs @ $95/hr)") goes stale
+// when they change. Only a trailing restatement is removed.
+const UNIT = '(?:hours?|hrs?|h|days?|weeks?|months?|units?|items?|pcs?|x)';
+const DESCRIPTION_SUFFIX = new RegExp(`\\s*(?:[—–\\-:,]\\s*|\\(\\s*)(?:x\\s*)?\\d+(?:\\.\\d+)?\\s*${UNIT}\\b(?:\\s*(?:@|at|×|x)\\s*\\$?\\d+(?:\\.\\d+)?(?:\\s*\\/\\s*\\w+)?)?\\s*\\)?\\s*$`, 'i');
+const cleanDescription = value => {
+  if (typeof value !== 'string') return value;
+  const cleaned = value.replace(DESCRIPTION_SUFFIX, '').trim();
+  return cleaned.length >= 2 ? cleaned : value.trim();
+};
 
 const nullable = schema => ({ anyOf: [schema, { type: 'null' }] });
 const text = max => ({ type: 'string', maxLength: max });
@@ -44,6 +54,7 @@ const METABLOOM_INVOICE_V2_TOOLS = Object.freeze([
   define('update_invoice', 'Change an invoice: header fields (set), lines (add/update/remove by id), or switch client/sender profile by name. baseRevision is the revision you last saw. Lines: null fields in an update mean unchanged; list fields to blank in clear.', {
     invoiceId, baseRevision: { type: 'integer', minimum: 0 }, client: nullable(text(120)), sender: nullable(text(120)), set: setSchema, lines: lineSchema }),
   define('undo_invoice_change', 'Undo the most recent change to an invoice (from chat or the editor). Newer edits to the same values are kept.', { invoiceId }),
+  define('delete_invoice', 'Permanently delete one saved invoice. Only when the user explicitly asks to delete that invoice and it is unambiguous which one; it cannot be undone. Never delete to "start over" on a change.', { invoiceId }),
   define('open_invoice_in_editor', 'Open an invoice in the invoice editor page so the user can review, print or save a PDF. Only when the user asks to open, view or print it.', { invoiceId }),
   define('list_invoice_profiles', 'List saved client or sender profiles, optionally filtered by name.', {
     kind: { type: 'string', enum: ['client', 'sender'] }, query: nullable(text(120)) }),
@@ -62,6 +73,7 @@ const METABLOOM_INVOICE_V2_PROMPT = 'Invoices are documents saved to the user\'s
   + 'Target lines by their id from the current invoice. If a request could mean several lines or invoices, ask. Never invent a quantity, price or tax choice: leave it null and the host applies a saved rate or asks. '
   + 'Prefer one update_invoice call per request; you may make up to three invoice changes in a turn. The tool result is the committed invoice: when status is applied you may say it was updated. Read problems and conflicts: fix your own mistakes and retry once, explain conflicts (the user or the editor changed the same value) and ask. '
   + 'Afterwards answer briefly in your own words: what changed and anything still missing. State money only as returned by the tools (lineTotal, totals); never compute or invent amounts. The card shows the full invoice, so do not list every line. '
+  + 'delete_invoice permanently deletes; use it only when the user explicitly asks to delete a specific invoice, and say which one you deleted. '
   + 'You cannot send, issue, email, mark paid, save to the device or print an invoice; the user prints or saves a PDF from the editor. Do not use calculate, create_visual, price books or boom requests for invoices.';
 
 // ---------------------------------------------------------------------------
@@ -113,6 +125,7 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
   const senders = sendersStore || createInvoiceSendersStore({ ...database(), seedProfiles: invoiceSenderSeedsFor });
   let clientList = null, senderList = null, mutations = 0, sequence = 0;
   const cards = [];
+  const deleted = [];
   const amounts = new Set();
   const options = { signal };
   const loadClients = async () => { if (!clientList) clientList = (await clients.list(accountIdentity, options)).profiles; return clientList; };
@@ -152,6 +165,7 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
         const id = randomBytes(8).toString('hex');
         const value = { id };
         for (const field of LINE_FIELDS) if (line[field] !== null && line[field] !== undefined) value[field] = typeof line[field] === 'string' ? line[field].trim() : line[field];
+        if (value.description) value.description = cleanDescription(value.description);
         if (line.position) value.index = Math.min(line.position - 1, known.length);
         ops.push({ path: 'lines.+', value, source: 'chat' });
         const defaults = [];
@@ -171,7 +185,8 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
           continue;
         }
         if (line.op === 'remove') { ops.push({ path: `lines.${line.id}`, value: null }); continue; }
-        for (const field of LINE_FIELDS) if (line[field] !== null && line[field] !== undefined) ops.push({ path: `lines.${line.id}.${field}`, value: line[field] });
+        for (const field of LINE_FIELDS) if (line[field] !== null && line[field] !== undefined) ops.push({ path: `lines.${line.id}.${field}`,
+          value: field === 'description' ? cleanDescription(line[field]) : line[field] });
         for (const field of line.clear || []) ops.push({ path: `lines.${line.id}.${field}`, value: field === 'discount' ? '0' : null });
       }
     }
@@ -223,6 +238,17 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
       if (!doc) throw fail('invoice_not_found', 'That invoice does not exist or has expired.');
       record(doc, 'viewed');
       return { status: 'requested', invoiceId: doc.id, note: 'The browser opens the editor and reports whether it opened. Do not claim it is open yet.', open: doc.id };
+    }
+    if (name === 'delete_invoice') {
+      if (!isInvoiceDocumentId(args.invoiceId)) throw fail('invoice_invalid', 'Use an invoiceId from the invoices in context or list_invoices.');
+      checkMutation();
+      const doc = await store.read(accountIdentity, args.invoiceId, options);
+      if (!doc) throw fail('invoice_not_found', 'That invoice does not exist or was already deleted.');
+      await store.delete(accountIdentity, args.invoiceId, options);
+      deleted.push(args.invoiceId);
+      const index = cards.findIndex(card => card.invoiceId === args.invoiceId);
+      if (index >= 0) cards.splice(index, 1);
+      return { status: 'deleted', invoiceNumber: doc.fields.invoiceNumber, client: doc.fields.clientName };
     }
     if (name === 'undo_invoice_change') {
       if (!isInvoiceDocumentId(args.invoiceId)) throw fail('invoice_invalid', 'Use an invoiceId from the invoices in context.');
@@ -347,7 +373,7 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
     }
     throw fail('invoice_invalid');
   }
-  return { execute, cards, amounts, get openRequest() { return null; } };
+  return { execute, cards, deleted, amounts };
 }
 
 // The invoices this chat already has, for the instructions (no extra round).
@@ -401,8 +427,8 @@ function invoiceAnswerAmountsValid(answerText, allowed, userMessage = '') {
 }
 
 const METABLOOM_INVOICE_V2_TOOL_NAMES = new Set(METABLOOM_INVOICE_V2_TOOLS.map(tool => tool.name));
-const METABLOOM_INVOICE_V2_MUTATIONS = new Set(['create_invoice', 'update_invoice', 'undo_invoice_change', 'save_invoice_profile']);
+const METABLOOM_INVOICE_V2_MUTATIONS = new Set(['create_invoice', 'update_invoice', 'undo_invoice_change', 'save_invoice_profile', 'delete_invoice']);
 
 module.exports = { METABLOOM_INVOICE_V2_TOOLS, METABLOOM_INVOICE_V2_PROMPT, METABLOOM_INVOICE_V2_TOOL_NAMES, METABLOOM_INVOICE_V2_MUTATIONS,
   MAX_INVOICE_MUTATIONS_PER_TURN, isMetabloomInvoicesV2Enabled, createInvoiceToolContext, readInvoiceContext, resolveProfile,
-  profileOperations, invoiceAnswerAmountsValid };
+  profileOperations, invoiceAnswerAmountsValid, cleanDescription };

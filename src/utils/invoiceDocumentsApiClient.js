@@ -46,6 +46,10 @@ export async function requestInvoiceDocuments(body, { signal, fetchImpl = global
     if (text.length > MAX_RESPONSE_BYTES) throw failure('invoice_invalid');
     const value = JSON.parse(text);
     if (!response.ok) throw failure(value?.code);
+    if (body.action === 'delete') {
+      if (value?.deleted !== true || value.id !== body.id) throw failure('invoice_corrupt');
+      return { deleted: true, id: body.id };
+    }
     if (body.action === 'list') {
       if (!Array.isArray(value?.invoices)) throw failure('invoice_corrupt');
       return { invoices: value.invoices };

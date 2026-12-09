@@ -9,6 +9,7 @@ import InvoiceGeneratorBackground from "./InvoiceGeneratorBackground";
 import InvoiceClientProfiles from "./InvoiceClientProfiles";
 import InvoiceSenderProfiles from "./InvoiceSenderProfiles";
 import useInvoiceDocumentBinding from "./useInvoiceDocumentBinding";
+import InvoiceDocumentsList from "./InvoiceDocumentsList";
 import { newInvoiceOperationId, requestInvoiceDocuments } from "../utils/invoiceDocumentsApiClient";
 import { clientProfileLineDefaults } from "../utils/invoiceClientProfiles";
 import { calculateInvoice, createInvoice, createInvoiceItem, formatInvoiceMoney,
@@ -227,6 +228,12 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     onWorkspaceChange?.({ invoice, dirty: boundDocument ? false : dirty, savedOnDevice, view, assistance: controller.getAssistance(),
       ...(chatDraftKey ? { chatDraftKey } : {}), ...(boundDocument ? { documentId: boundDocument.id, documentRevision: documentRevision.current } : {}) });
   }, [invoice, dirty, savedOnDevice, view, chatDraftKey, onWorkspaceChange, controller, assistant.bindingEpoch, boundDocument]);
+  // Deleted elsewhere (chat or another tab): keep what is on screen, locally.
+  useEffect(() => {
+    if (documentStatus?.status !== "deleted") return;
+    setBoundDocument(null); setDirty(true);
+    setStatus(documentStatus.message);
+  }, [documentStatus]);
   const documentBinding = useInvoiceDocumentBinding({ controller, document: invoicesV2 ? boundDocument : null, workspaceBridge,
     enabled: invoicesV2 && !locked, onStatus: setDocumentStatus, onRevision: revision => { documentRevision.current = revision; } });
 
@@ -483,6 +490,10 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
               setStatus("This invoice now stays in this browser. The saved copy is unchanged."); }}>Stop syncing</button>
           </> : <button type="button" onClick={useInChat} disabled={locked}>Use in chat</button>}
         </div>
+        <InvoiceDocumentsList currentId={boundDocument?.id || null} disabled={locked}
+          onOpen={async id => { const result = await workspaceBridge?.openDocument?.(id); return result?.status === "opened" ? "" : result?.message || ""; }}
+          onDeleted={id => { if (id === boundDocument?.id) { setBoundDocument(null); setDocumentStatus(null); setDirty(true);
+            setStatus("Deleted from your account. What you see stays in this browser."); } }} />
         <details><summary>What is saved</summary>
           <p>Invoice details, sender, client, lines and notes are saved to your account for 180 days after last use and sent to your chosen model when you ask Metabloom about this invoice. Logos and device drafts stay in this browser.</p>
         </details>

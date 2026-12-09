@@ -35,7 +35,7 @@ function describeDefaults(card) {
   return [...groups.entries()].map(([source, labels]) => `${labels.slice(0, 6).join(', ')}${labels.length > 6 ? '…' : ''} from ${source}`);
 }
 
-export default function MetabloomInvoiceCard({ card, live = true, disabled = false, onUndo, onOpen }) {
+export default function MetabloomInvoiceCard({ card, live = true, deleted = false, disabled = false, onUndo, onOpen }) {
   const [busy, setBusy] = React.useState(null);
   const [status, setStatus] = React.useState('');
   const mounted = React.useRef(true);
@@ -50,9 +50,9 @@ export default function MetabloomInvoiceCard({ card, live = true, disabled = fal
     finally { if (mounted.current) setBusy(null); }
   };
 
-  if (!live) {
-    return <details className="metabloom-invoice-card" data-live="false">
-      <summary>{title} · earlier version, superseded below</summary>
+  if (!live || deleted) {
+    return <details className="metabloom-invoice-card" data-live="false" data-deleted={deleted || undefined}>
+      <summary>{title} · {deleted ? 'deleted' : 'earlier version, superseded below'}</summary>
       <p className="metabloom-invoice-card__meta">{fields.clientName || 'No client yet'}{card.totals ? ` · ${money(card.totals.total, currency)}` : ''}</p>
     </details>;
   }

@@ -22,10 +22,27 @@ let workspaceGeneration = 0;
 const mountedWorkspaces = new Set();
 const authorized = auth => auth.status === 'authenticated' && ['admin', 'customer'].includes(auth.user?.role)
   && owner && auth.user.id === owner && auth.logoutRevision === logoutRevision;
+// The account invoice this tab's editor shows: only its id, in this tab's
+// session storage, so a reload reopens it. Never invoice content.
+const BOUND_KEY = 'popcon:invoice-editor:bound';
+function rememberBound(invoiceId) {
+  try {
+    if (invoiceId && owner) globalThis.sessionStorage?.setItem(BOUND_KEY, JSON.stringify({ owner, invoiceId }));
+    else globalThis.sessionStorage?.removeItem(BOUND_KEY);
+  } catch { /* Storage may be unavailable; reopening is a convenience. */ }
+}
+function boundForOwner() {
+  try {
+    const value = JSON.parse(globalThis.sessionStorage?.getItem(BOUND_KEY) || 'null');
+    return value && value.owner === owner && isInvoiceDocumentId(value.invoiceId) ? value.invoiceId : null;
+  } catch { return null; }
+}
+
 export function syncSession(auth) {
   if ((logoutRevision !== null && logoutRevision !== auth.logoutRevision) ||
     (auth.user?.id && owner && owner !== auth.user.id)) {
     workspace = null; workspaceVersion++; workspaceGeneration++;
+    rememberBound(null);
   }
   logoutRevision = auth.logoutRevision;
   if (auth.status === 'authenticated') owner = auth.user.id;
@@ -62,10 +79,14 @@ export async function stageInvoiceDocument(auth, { invoiceId, expectedWorkspaceV
   }
   const version = workspaceVersion;
   const { document } = await requestInvoiceDocuments({ action: 'get', id: invoiceId });
-  if (!authorized(auth) || workspaceVersion !== version) throw new Error('The open invoice changed. Try again.');
+  // A clean editor reporting its first state is not a change; new work or
+  // another invoice arriving while this loaded is.
+  if (!authorized(auth) || (workspaceVersion !== version && (workspace?.dirty
+    || (workspace?.documentId && workspace.documentId !== invoiceId)))) throw new Error('The open invoice changed. Try again.');
   const invoice = documentToEditorInvoice(document, workspace?.invoice?.logoDataUrl || '');
   workspace = { invoice, dirty: false, savedOnDevice: false, view: 'editor', documentId: document.id, documentRevision: document.revision,
     assistance: { guided: true, lineIds: document.lines.map(line => line.id) } };
+  rememberBound(document.id);
   workspaceVersion++; workspaceGeneration++;
   mountedWorkspaces.forEach(refresh => refresh());
   return { status: 'ready' };
@@ -120,6 +141,7 @@ export function mountInvoice(host, state) {
               && writerGeneration === workspaceGeneration) {
               workspace = value;
               workspaceVersion++;
+              rememberBound(value?.documentId || null);
             }
           }} /></RequireAdmin>
       </AppNavigationContext.Provider></ThemeCtx.Provider>
@@ -128,5 +150,9 @@ export function mountInvoice(host, state) {
   const refresh = () => { if (authorized(currentState.auth)) render(currentState); };
   mountedWorkspaces.add(refresh);
   render(state);
+  // After a reload, reopen the account invoice this tab was showing, unless
+  // the editor already has work of its own by the time it loads.
+  const reopen = !workspace && authorized(state.auth) ? boundForOwner() : null;
+  if (reopen) stageInvoiceDocument(state.auth, { invoiceId: reopen }).catch(() => rememberBound(null));
   return { update: render, dispose: () => { mountedWorkspaces.delete(refresh); root.unmount(); } };
 }

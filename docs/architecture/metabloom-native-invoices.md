@@ -20,6 +20,14 @@
 > `scripts/metabloom-invoices-v2.test.cjs` (runs with `npm run test:invoice-clients`) and the
 > card, sender and binding Jest suites.
 >
+> **Since launch (from testing):** the editor reopens the account invoice it was showing after a
+> reload (only its id, in this tab's session storage, cleared on account change); chat context
+> lists the invoice open in the editor first (`invoiceFocus`), then this chat's, then the newest;
+> line descriptions lose restated quantities or rates on the server ("Travel — 1 hour" →
+> "Travel"); invoices can be deleted permanently (`delete_invoice`, the editor's "Your saved
+> invoices" list with inline confirmation, API `delete`), which streams `invoice_deleted`, marks
+> cards deleted and releases a bound editor (its content stays in the browser).
+>
 > **Not yet done:** phase 4 (inline card editing; removing the v1 tools and workspace protocol).
 
 ## 1. Why

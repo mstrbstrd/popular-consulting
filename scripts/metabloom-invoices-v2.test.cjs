@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { createMetabloomInvoiceStore, READ_INVOICE_SCRIPT, COMMIT_INVOICE_SCRIPT, LIST_INDEX_SCRIPT } = require('../server/metabloomInvoiceStore');
+const { createMetabloomInvoiceStore, READ_INVOICE_SCRIPT, COMMIT_INVOICE_SCRIPT, LIST_INDEX_SCRIPT, DELETE_INVOICE_SCRIPT } = require('../server/metabloomInvoiceStore');
 const { createInvoiceClientsStore, createInvoiceSendersStore, READ_CLIENTS_SCRIPT, COMMIT_CLIENTS_SCRIPT,
   READ_SENDERS_SCRIPT, COMMIT_SENDERS_SCRIPT } = require('../server/invoiceClientsStore');
 const { createInvoiceToolContext, resolveProfile, invoiceAnswerAmountsValid } = require('../server/metabloomInvoiceTools');
@@ -49,6 +49,11 @@ function memoryCommand() {
     if ([COMMIT_CLIENTS_SCRIPT, COMMIT_SENDERS_SCRIPT].includes(script)) {
       if ((values.get(keys[0]) || '') !== argv[0]) return ['error', script === COMMIT_CLIENTS_SCRIPT ? 'clients_conflict' : 'senders_conflict'];
       values.set(keys[0], argv[1]); return ['ok'];
+    }
+    if (script === DELETE_INVOICE_SCRIPT) {
+      const existed = values.delete(keys[0]) ? 1 : 0;
+      hashes.get(keys[1])?.delete(argv[0]);
+      return existed;
     }
     if (script.includes("HDEL")) return 0;
     throw new Error('Unexpected fixture script');
@@ -199,6 +204,24 @@ test('chat tools: natural create with profile defaults, refinement, undo, ambigu
   assert.equal(resolveProfile([{ id: 'x', name: 'DY Concrete Pumps Inc.' }], 'DY', profile => profile.name).profile.id, 'x');
 });
 
+test('descriptions drop restated quantities; deleting removes the invoice and its index entry', async () => {
+  const { tools, invoiceStore } = await setup();
+  const turn = tools();
+  const created = await turn.execute('create_invoice', { client: 'fictional pumps', sender: null, copyFrom: null, set: [],
+    lines: [add({ description: 'Travel — 1 hour', qty: '1' }), add({ description: 'Diagnostics (6 hrs @ $95/hr)', qty: '6' }),
+      add({ description: '2x4 lumber', qty: '3', cost: '4' })] });
+  assert.deepEqual(created.invoice.lines.map(line => line.description), ['Travel', 'Diagnostics', '2x4 lumber']);
+  const renamed = await tools().execute('update_invoice', { invoiceId: created.invoice.invoiceId, baseRevision: created.invoice.revision,
+    client: null, sender: null, set: [], lines: [update(created.invoice.lines[0].id, { description: 'Travel - 2 hours' })] });
+  assert.equal(renamed.invoice.lines[0].description, 'Travel');
+  const removing = tools();
+  const removed = await removing.execute('delete_invoice', { invoiceId: created.invoice.invoiceId });
+  assert.equal(removed.status, 'deleted'); assert.deepEqual(removing.deleted, [created.invoice.invoiceId]);
+  assert.equal(await invoiceStore.read(identity, created.invoice.invoiceId), null);
+  assert(!(await invoiceStore.list(identity)).some(entry => entry.id === created.invoice.invoiceId));
+  await assert.rejects(tools().execute('delete_invoice', { invoiceId: created.invoice.invoiceId }), { code: 'invoice_not_found' });
+});
+
 test('money in replies must come from the tools or the user', () => {
   const allowed = new Set([59850, 9500]);
   assert(invoiceAnswerAmountsValid('Total is CAD $598.50 at $95/hour.', allowed));
@@ -301,6 +324,10 @@ test('documents API: account-scoped get, editor patch with merge, undo and push'
     items: [{ date: '2026-12-09', description: 'Work', qty: '1', cost: '50', discount: '0', gst: false, pst: false }] } });
   assert.equal(pushed.status, 200); assert.equal(pushed.value.document.lines[0].id, '1'.repeat(16));
   assert.equal(pushed.value.document.fields.invoiceNumber, 'INV-MANUAL');
+  const deleted = await send({ action: 'delete', id: pushed.value.document.id });
+  assert.equal(deleted.status, 200); assert.equal(deleted.value.deleted, true);
+  assert.equal((await send({ action: 'get', id: pushed.value.document.id })).status, 404);
+  assert.equal((await send({ action: 'delete', id: pushed.value.document.id })).status, 404);
   const foreign = createInvoiceDocumentsHandler({ getStore: () => invoiceStore,
     authenticate: async (_request, { onAccountIdentity }) => { onAccountIdentity(other); return null; } });
   const response = fakeResponse(); await foreign(post({ action: 'get', id: created.invoice.invoiceId }), response);
@@ -348,6 +375,10 @@ test('invoice documents against native Redis', {
     { path: 'fields.notes', value: 'merged' }], operationId: 'op-native-2' });
   assert.equal(stale.doc.lines[0].qty, '7'); assert.equal(stale.doc.fields.notes, 'merged'); assert.equal(stale.conflicts.length, 1);
   assert((await invoiceStore.list(identity, { conversationId })).some(entry => entry.id === id));
+  assert.deepEqual(await invoiceStore.delete(identity, id), { deleted: true });
+  assert.equal(await invoiceStore.read(identity, id), null);
+  assert(!(await invoiceStore.list(identity)).some(entry => entry.id === id));
+  await assert.rejects(invoiceStore.delete(identity, id), { code: 'invoice_not_found' });
 });
 
 test('stream bridge and thread snapshots accept only validated invoice cards in order', async () => {
@@ -366,6 +397,10 @@ test('stream bridge and thread snapshots accept only validated invoice cards in 
   const finished = bridge.finish();
   assert.equal(finished.value.invoiceCards[0].invoiceId, card.invoiceId); assert.equal(finished.value.invoiceOpen, card.invoiceId);
   assert.equal(accepted.length, 1);
+  const removedIds = [];
+  const deleting = createMetabloomInvoiceStreamBridge(base(), { allowInvoices: true, onInvoiceDeleted: ids => removedIds.push(...ids) });
+  assert(deleting.push(`${JSON.stringify({ type: 'text_complete' })}\n${JSON.stringify({ type: 'invoice_deleted', invoiceIds: [card.invoiceId] })}\n`));
+  assert.deepEqual(deleting.finish().value.invoiceDeleted, [card.invoiceId]); assert.deepEqual(removedIds, [card.invoiceId]);
   // Before text_complete, when not negotiated, or with a tampered total: the stream fails.
   for (const [options, lines] of [[{ allowInvoices: true }, [{ type: 'invoice_card', card }]],
     [{ allowInvoices: false }, [{ type: 'text_complete' }, { type: 'invoice_card', card }]],

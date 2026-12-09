@@ -79,7 +79,8 @@ export default function useInvoiceDocumentBinding({ controller, document, worksp
           else if (kept.size) report('pending', 'Some values are not complete yet; they will save when valid.');
           else report('saved');
         } catch (error) {
-          if (!disposed) report('error', error.message);
+          if (!disposed) report(error.code === 'invoice_not_found' ? 'deleted' : 'error', error.code === 'invoice_not_found'
+            ? 'This invoice was deleted from your account. What you see stays in this browser.' : error.message);
         }
       });
       return chain;
@@ -94,7 +95,10 @@ export default function useInvoiceDocumentBinding({ controller, document, worksp
             const count = adopt(result.document);
             if (count) report('updated', 'Updated from chat.');
           }
-        } catch (error) { if (!disposed) report('error', error.message); }
+        } catch (error) {
+          if (!disposed) report(error.code === 'invoice_not_found' ? 'deleted' : 'error', error.code === 'invoice_not_found'
+            ? 'This invoice was deleted from your account. What you see stays in this browser.' : error.message);
+        }
       });
       return chain;
     };

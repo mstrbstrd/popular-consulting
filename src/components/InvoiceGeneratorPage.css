@@ -551,6 +551,19 @@ html[data-theme="dark"] .invoice-page {
   .invoice-assistant-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .8rem; }
   .invoice-page .invoice-assistant-scope .invoice-assistant-toggle { display: none; }
   .invoice-assistant-missing ul { margin-bottom: 0; max-height: 14rem; overflow: auto; }
+  /* Saved invoices: compact rows inside the strip; delete confirms inline. */
+  .invoice-documents-list { list-style: none; margin: .8rem 0 0; padding: 0; max-height: 30rem; overflow: auto; display: grid; gap: .2rem; }
+  .invoice-documents-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.2rem;
+    padding: .8rem 0; border-top: 1px solid var(--aetheris-line); font-size: 1.3rem; }
+  .invoice-documents-list li[data-current] { box-shadow: inset 3px 0 0 var(--aetheris-focus-line); padding-inline-start: 1rem; }
+  .invoice-documents-meta { display: grid; gap: .2rem; min-width: 0; }
+  .invoice-documents-meta strong { font-size: 1.35rem; overflow-wrap: anywhere; }
+  .invoice-documents-meta span, .invoice-documents-meta small { color: var(--invoice-muted); font-size: 1.25rem; overflow-wrap: anywhere; }
+  .invoice-documents-actions, .invoice-documents-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .invoice-documents-confirm span { font-size: 1.3rem; }
+  .invoice-documents-open { font-size: 1.2rem; color: var(--invoice-muted); }
+  .invoice-assistant-scope .invoice-documents-status { min-height: 0; margin: .4rem 0 0; }
+  .invoice-assistant-scope .invoice-documents-status:empty { display: none; }
   .invoice-item[data-assistant-changed], .invoice-field [data-assistant-changed] { outline: 2px solid var(--aetheris-focus-line); outline-offset: 3px; }
   .invoice-page[data-assistant-section='details'] [data-invoice-section='details'],
   .invoice-page[data-assistant-section='company'] [data-invoice-section='company'],

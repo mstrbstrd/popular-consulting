@@ -41,6 +41,8 @@ redis.call('EXPIRE',KEYS[2],tonumber(ARGV[5]))
 redis.call('SET',KEYS[3],ARGV[6],'EX',tonumber(ARGV[7]))
 return {'ok'}`;
 const LIST_INDEX_SCRIPT = "return redis.call('HGETALL',KEYS[1])";
+// KEYS: doc, index. ARGV: id. Deletes the invoice and its index entry.
+const DELETE_INVOICE_SCRIPT = "local existed=redis.call('DEL',KEYS[1]) redis.call('HDEL',KEYS[2],ARGV[1]) return existed";
 const PRUNE_INDEX_SCRIPT = "for i=1,#ARGV do redis.call('HDEL',KEYS[1],ARGV[i]) end return #ARGV";
 
 const indexEntry = doc => {
@@ -156,6 +158,14 @@ function createMetabloomInvoiceStore(database = getMetabloomSavedWorkDatabase(),
       }
       throw invoiceError('invoice_conflict');
     },
+    // Permanent: the invoice and its index entry go. Receipts expire on their own.
+    async delete(identity, id, options = {}) {
+      if (!isInvoiceDocumentId(id)) throw invoiceError('invoice_invalid');
+      const account = owner(identity);
+      const removed = await run(['EVAL', DELETE_INVOICE_SCRIPT, '2', docKey(account, id), indexKey(account), id], options);
+      if (Number(removed) !== 1) throw invoiceError('invoice_not_found');
+      return { deleted: true };
+    },
     async list(identity, { conversationId = null, clientName = null, limit = 20 } = {}, options = {}) {
       const account = owner(identity);
       const raw = await run(['EVAL', LIST_INDEX_SCRIPT, '1', indexKey(account)], options);
@@ -181,4 +191,4 @@ function createMetabloomInvoiceStore(database = getMetabloomSavedWorkDatabase(),
 }
 
 module.exports = { createMetabloomInvoiceStore, invoiceError, isInvoiceError, INVOICE_ERROR_STATUSES, INVOICE_TTL_SECONDS,
-  READ_INVOICE_SCRIPT, COMMIT_INVOICE_SCRIPT, LIST_INDEX_SCRIPT };
+  READ_INVOICE_SCRIPT, COMMIT_INVOICE_SCRIPT, LIST_INDEX_SCRIPT, DELETE_INVOICE_SCRIPT };
