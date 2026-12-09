@@ -269,3 +269,30 @@ test('customer workspace assistance cannot reuse another customer controller', (
   expect(f.bridge.getStatus().connected).toBe(false);
   expect(f.capture()?.workspaceInstanceId).not.toBe('invoice-one');
 });
+
+describe('native invoice documents', () => {
+  test('openDocument loads the editor with a signal, stages the document and navigates', async () => {
+    const module = { syncSession: jest.fn(), stageInvoiceDocument: jest.fn(async () => ({ status: 'ready' })) };
+    // Like the real loader, reading signal.aborted fails without a signal.
+    const loadInvoice = jest.fn(async signal => { if (signal.aborted) throw new Error('aborted'); return { module }; });
+    const bridge = createMetabloomWorkspaceBridge({ fetchImpl: jest.fn(), loadInvoice });
+    const navigate = jest.fn();
+    bridge.configure({ auth, pathname: '/home', navigate, getConversationId: () => conversationId });
+    const result = await bridge.openDocument('a'.repeat(32));
+    expect(result.status).toBe('opened');
+    expect(module.stageInvoiceDocument).toHaveBeenCalledWith(auth, { invoiceId: 'a'.repeat(32) });
+    expect(navigate).toHaveBeenCalledWith('/invoice-generator');
+  });
+
+  test('a bound editor is flushed before a message and told about newer revisions', async () => {
+    const bridge = createMetabloomWorkspaceBridge({ fetchImpl: jest.fn(), loadInvoice: jest.fn() });
+    const flushDocument = jest.fn(async () => {}), refresh = jest.fn();
+    const unbind = bridge.bindDocument({ invoiceId: 'b'.repeat(32), flush: flushDocument, refresh });
+    await bridge.flushDocuments();
+    bridge.notifyDocument('b'.repeat(32), 7); bridge.notifyDocument('c'.repeat(32), 8);
+    expect(flushDocument).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith(7); expect(refresh).toHaveBeenCalledTimes(1);
+    unbind();
+    expect(bridge.getBoundDocument()).toBeNull();
+  });
+});

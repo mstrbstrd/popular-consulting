@@ -347,8 +347,13 @@ export function createMetabloomWorkspaceBridge({ loadInvoice = loadPrivateInvoic
       if (!authority(configuration.auth) || typeof configuration.navigate !== 'function') {
         return { status: 'unavailable', message: 'Sign in again to open this invoice.' };
       }
+      // The private loader requires a signal; callers may omit theirs.
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      signal?.addEventListener?.('abort', abort, { once: true });
+      if (signal?.aborted) controller.abort();
       try {
-        const entry = await loadInvoice(signal);
+        const entry = await loadInvoice(controller.signal);
         if (typeof entry?.module?.stageInvoiceDocument !== 'function') throw noAccess();
         entry.module.syncSession?.(configuration.auth);
         let result = await entry.module.stageInvoiceDocument(configuration.auth, { invoiceId });
@@ -357,11 +362,13 @@ export function createMetabloomWorkspaceBridge({ loadInvoice = loadPrivateInvoic
           result = await entry.module.stageInvoiceDocument(configuration.auth, { invoiceId, expectedWorkspaceVersion: result.version });
         }
         if (result?.status !== 'ready') throw noAccess();
-        if (signal?.aborted) return { status: 'cancelled', message: 'Opening the invoice was stopped.' };
+        if (controller.signal.aborted) return { status: 'cancelled', message: 'Opening the invoice was stopped.' };
         configuration.navigate(INVOICE_PATH);
         return { status: 'opened', message: 'Opened in the invoice editor.' };
       } catch {
         return { status: 'unavailable', message: 'The invoice editor could not open. The invoice is still saved; try again.' };
+      } finally {
+        signal?.removeEventListener?.('abort', abort);
       }
     },
     disconnect() { invalidate(); controller?.disconnect?.(); status('disconnected', 'This invoice is disconnected from chat.'); },
