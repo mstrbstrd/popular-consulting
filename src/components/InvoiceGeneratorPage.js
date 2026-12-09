@@ -296,12 +296,15 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     };
   }, []);
 
+  // An account invoice is saved as you type; warn only while a save is
+  // pending or failed. A browser-only invoice warns while it has changes.
+  const unsaved = boundDocument ? ["saving", "pending", "error"].includes(documentStatus?.status) : dirty;
   useEffect(() => {
-    if (!dirty) return undefined;
+    if (!unsaved) return undefined;
     const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [unsaved]);
 
   useEffect(() => {
     if (!focusRequest) return;
