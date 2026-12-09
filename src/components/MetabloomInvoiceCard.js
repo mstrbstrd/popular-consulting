@@ -52,17 +52,19 @@ export default function MetabloomInvoiceCard({ card, live = true, disabled = fal
 
   if (!live) {
     return <details className="metabloom-invoice-card" data-live="false">
-      <summary>{title} · revision {card.revision} · superseded by a newer version below</summary>
+      <summary>{title} · earlier version, superseded below</summary>
       <p className="metabloom-invoice-card__meta">{fields.clientName || 'No client yet'}{card.totals ? ` · ${money(card.totals.total, currency)}` : ''}</p>
     </details>;
   }
   const defaults = describeDefaults(card);
-  const changes = card.diff.filter(entry => entry.kind !== 'add' || card.action !== 'created');
+  // A new invoice lists what was filled in, not every field as a change.
+  const changes = card.action === 'created' ? [] : card.diff;
+  const priced = card.lines.length > 0 && card.lines.every(line => line.lineTotal !== null);
   return <section className="metabloom-invoice-card" data-live="true" data-action={card.action} aria-label={title}>
     <header className="metabloom-invoice-card__header">
       <div><strong>{title}</strong>
-        <span>{card.action === 'created' ? 'New invoice' : card.action === 'undone' ? 'Change undone' : card.action === 'viewed' ? 'Current invoice' : 'Updated'} · revision {card.revision}</span></div>
-      {card.totals && <div className="metabloom-invoice-card__total"><span>{card.totals.complete ? 'Total' : 'Total so far'}</span>
+        <span>{card.action === 'created' ? 'New invoice' : card.action === 'undone' ? 'Change undone' : card.action === 'viewed' ? 'Current invoice' : 'Updated'}</span></div>
+      {card.totals && <div className="metabloom-invoice-card__total"><span>{card.totals.complete || priced ? 'Total' : 'Total so far'}</span>
         <strong>{money(card.totals.total, currency)}</strong></div>}
     </header>
     <dl className="metabloom-invoice-card__parties">

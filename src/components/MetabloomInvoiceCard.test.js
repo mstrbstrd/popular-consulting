@@ -34,7 +34,7 @@ test('the live card shows engine totals, defaults and actions, and is accessible
 
 test('a superseded card folds to one line with no actions', () => {
   render(<MetabloomInvoiceCard card={card()} live={false} onUndo={jest.fn()} onOpen={jest.fn()} />);
-  expect(screen.getByText(/superseded by a newer version below/)).toBeInTheDocument();
+  expect(screen.getByText(/superseded below/)).toBeInTheDocument();
   expect(screen.queryByRole('button')).toBeNull();
 });
 

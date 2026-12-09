@@ -187,6 +187,11 @@ test('chat tools: natural create with profile defaults, refinement, undo, ambigu
   await assert.rejects(busy.execute('undo_invoice_change', { invoiceId: invoice.invoiceId }), { code: 'invoice_limit' });
   assert.equal(await invoiceStore.read(other, invoice.invoiceId), null);
   assert.equal((await tools().execute('list_invoices', { scope: 'chat', client: null })).invoices.length, 2);
+  // "my default sender" (or an unknown sender name) uses the default sender.
+  const mine = await tools().execute('create_invoice', { client: 'fictional pumps', sender: 'my default sender', copyFrom: null, set: [], lines: [] });
+  assert.equal(mine.invoice.from, 'Example Studio');
+  const typo = await tools().execute('create_invoice', { client: 'fictional pumps', sender: 'Exampel Stoodio', copyFrom: null, set: [], lines: [] });
+  assert.equal(typo.invoice.from, 'Example Studio'); assert(typo.problems.some(entry => entry.code === 'profile_unknown'));
   // Saving a profile from chat.
   const saved = await tools().execute('save_invoice_profile', { kind: 'client', profile: null, fromInvoiceId: null,
     values: [{ field: 'name', value: 'Fresh Client Ltd.' }, { field: 'rate', value: '125' }, { field: 'paymentTermsDays', value: '15' }] });

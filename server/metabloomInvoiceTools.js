@@ -57,6 +57,7 @@ const METABLOOM_INVOICE_V2_PROMPT = 'Invoices are documents saved to the user\'s
   + 'Use create_invoice to start one, update_invoice for any change, undo_invoice_change to revert, get_invoice to read one, list_invoices to find others, open_invoice_in_editor only when asked to open/view/print it, and list_invoice_profiles/save_invoice_profile for saved clients and senders. '
   + 'Understand natural requests ("invoice DY for 6 hours on the 4th", "make it 7", "no tax on the parts", "bill Kelowna Pump Works instead"). Resolve relative dates with the trusted clock and send YYYY-MM-DD. Decimal quantities, prices and percentages are strings like "6", "95", "1.5". '
   + 'Pass client and sender as the name the user used; the host matches saved profiles and applies their address, rate, payment terms, taxes and currency. Do not restate profile values yourself. '
+  + 'Do not ask needless questions: a day without a month ("the 4th") is the most recent such date not after today, since work is billed after it happens; a name that matches one saved profile is that profile; leave sender null to use the default sender. '
   + 'Target lines by their id from the current invoice. If a request could mean several lines or invoices, ask. Never invent a quantity, price or tax choice: leave it null and the host applies a saved rate or asks. '
   + 'Prefer one update_invoice call per request; you may make up to three invoice changes in a turn. The tool result is the committed invoice: when status is applied you may say it was updated. Read problems and conflicts: fix your own mistakes and retry once, explain conflicts (the user or the editor changed the same value) and ask. '
   + 'Afterwards answer briefly in your own words: what changed and anything still missing. State money only as returned by the tools (lineTotal, totals); never compute or invent amounts. The card shows the full invoice, so do not list every line. '
@@ -128,6 +129,11 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
   };
   const profileOutcome = async (kind, query) => {
     if (!query) return { profile: null };
+    // "my default sender", "me", "my studio": the default sender profile.
+    if (kind === 'sender' && /^(?:(?:my|the|our)\s+)?(?:default|usual|own|me|myself|mine|studio|business|company)(?:\s+(?:sender|profile|studio|business|company|details))*$/i.test(query.trim())) {
+      const profile = defaultSenderProfile(await loadSenders());
+      return profile ? { profile } : { profile: null, unknown: true };
+    }
     const list = kind === 'client' ? await loadClients() : await loadSenders();
     return resolveProfile(list, query, kind === 'client' ? profile => profile.name : profile => profile.label);
   };
@@ -228,7 +234,8 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
       const [senderMatch, clientMatch] = await Promise.all([profileOutcome('sender', args.sender), profileOutcome('client', args.client)]);
       if (senderMatch.ambiguous) problems.push({ path: 'sender', code: 'profile_ambiguous', hint: `Several senders match: ${senderMatch.ambiguous.join(', ')}. Ask which one.` });
       if (clientMatch.ambiguous) problems.push({ path: 'client', code: 'profile_ambiguous', hint: `Several clients match: ${clientMatch.ambiguous.join(', ')}. Ask which one.` });
-      const sender = senderMatch.profile || (!args.sender ? defaultSenderProfile(await loadSenders()) : null);
+      if (senderMatch.unknown) problems.push({ path: 'sender', code: 'profile_unknown', hint: 'No saved sender matched that name, so the default sender was used. Mention it.' });
+      const sender = senderMatch.profile || (!senderMatch.ambiguous ? defaultSenderProfile(await loadSenders()) : null);
       const clientProfile = clientMatch.profile || null;
       let source = null;
       if (args.copyFrom) {

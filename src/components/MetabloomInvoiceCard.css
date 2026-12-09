@@ -8,6 +8,10 @@
   font-size: 1.4rem; line-height: 1.45;
 }
 .metabloom-invoice-card p { margin: 0; overflow-wrap: anywhere; }
+/* Transcript prose styles enlarge list items; the card keeps its own scale. */
+.metabloom-invoice-card :is(li, dt, dd, summary, small) { font-size: inherit; line-height: inherit; }
+.metabloom-invoice-card :where(p) { font-size: inherit; line-height: inherit; }
+.metabloom-invoice-card :is(ul, ol) { margin-block: 0; }
 .metabloom-invoice-card__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.2rem; }
 .metabloom-invoice-card__header > div { display: grid; gap: .2rem; min-width: 0; }
 .metabloom-invoice-card__header strong { font-size: 1.6rem; overflow-wrap: anywhere; }
