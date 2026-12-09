@@ -47,6 +47,7 @@ export const requestMetabloomResponse = async ({
   orbContext,
   workspaceContext,
   calendarContext,
+  invoiceFocus,
   gmailEnabled,
   navigationContext,
   onNavigation,
@@ -143,6 +144,7 @@ export const requestMetabloomResponse = async ({
       ...(modelSelection ? { modelSelection } : {}), ...(useExpressions ? { orbContext } : {}),
       ...(useWorkspace ? { workspaceContext } : {}),
       ...(useCalendar && hasCalendarContext ? { calendarContext } : {}),
+      ...(useInvoices && typeof invoiceFocus === 'string' && /^[a-f0-9]{32}$/.test(invoiceFocus) ? { invoiceFocus } : {}),
       ...(navigation ? { navigation } : {}),
       ...(artifactContext ? { artifactContext } : {}), ...(researchContext ? { researchContext } : {}) });
     if (useWorkspace && new TextEncoder().encode(requestBody).byteLength > MAX_METABLOOM_WORKSPACE_BODY_BYTES)

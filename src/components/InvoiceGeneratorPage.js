@@ -466,7 +466,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
           <p className="invoice-lede">Make it clear. Make it yours.</p></div>
         <div className="invoice-environment">
           <InvoiceGeneratorBackground />
-          <p className="invoice-local-note">Private invoice workspace<span>Editor changes stay in this browser unless you connect selected details to chat. Client profiles you save go to your account.</span></p>
+          <p className="invoice-local-note">Private invoice workspace<span>{boundDocument ? "This invoice is saved to your account and stays in step with chat. Logos stay in this browser." : "Editor changes stay in this browser until you use them in chat. Client and sender profiles you save go to your account."}</span></p>
         </div>
       </section>
       {invoicesV2 && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"

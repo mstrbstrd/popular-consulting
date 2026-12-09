@@ -250,6 +250,14 @@ test('agent: invoice tools from any page, a card per invoice, model prose checke
     const started = await runMetabloomAgent({ ...base, requestId: 'invoice-v2-c', message: 'Start an invoice.',
       fetchImpl: async () => Response.json(answer('Who is it for?')) });
     assert.equal(started.invoiceCards[0].action, 'created');
+    // The invoice open in the editor is in context even from another chat.
+    await runMetabloomAgent({ ...base, conversationId: '22222222-2222-4222-8222-222222222222', invoiceFocus: card.invoiceId,
+      requestId: 'invoice-v2-e', message: 'add an hour of travel to this invoice', fetchImpl: async (_url, options) => {
+        const payload = JSON.parse(options.body);
+        assert.match(payload.instructions, new RegExp(`"invoiceId":"${card.invoiceId}"[^]*"openInEditor":true`));
+        assert.match(payload.instructions, new RegExp(card.lines[0].id));
+        return Response.json(answer('Which rate should travel use?'));
+      } });
     // Without negotiation the v2 tools are absent.
     await runMetabloomAgent({ ...base, invoicesV2Enabled: false, requestId: 'invoice-v2-d', message: 'hello', fetchImpl: async (_url, options) => {
       assert(!JSON.parse(options.body).tools.some(tool => tool.name === 'create_invoice'));

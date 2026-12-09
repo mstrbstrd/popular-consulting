@@ -98,7 +98,10 @@ const parseBody = (request) => {
     const text = typeof request.body === "string" ? request.body : JSON.stringify(request.body);
     if (typeof text !== "string" || Buffer.byteLength(text, "utf8") > maximumBytes) return null;
     const value = JSON.parse(text);
-    if (!exactKeys(value, ["message"], ["requestId", "history", "allowMultiple", "streamText", "streamResearchProgress", "streamResearchDetails", "streamResearchBrief", "streamResearchMedia", "streamResearchReuse", "streamToolMedia", "timeZone", "actionMode", "artifactContext", "researchContext", "modelSelection", "orbContext", "conversationId", "workspaceContext", "calendarContext", "navigation"])) return null;
+    if (!exactKeys(value, ["message"], ["requestId", "history", "allowMultiple", "streamText", "streamResearchProgress", "streamResearchDetails", "streamResearchBrief", "streamResearchMedia", "streamResearchReuse", "streamToolMedia", "timeZone", "actionMode", "artifactContext", "researchContext", "modelSelection", "orbContext", "conversationId", "workspaceContext", "calendarContext", "navigation", "invoiceFocus"])) return null;
+    // The account invoice open in the editor (native invoices only); just an id.
+    if (value.invoiceFocus !== undefined && (request.headers?.['x-metabloom-invoice'] !== '2'
+      || typeof value.invoiceFocus !== 'string' || !/^[a-f0-9]{32}$/.test(value.invoiceFocus))) return null;
     if (value.navigation !== undefined) {
       value.navigation = parseMetabloomNavigationContext(value.navigation);
       if (!navigationNegotiated || request.headers?.['x-metabloom-toolset'] !== '2' || !value.navigation) return null;
@@ -700,6 +703,7 @@ const handleMetabloomChat = async (request, response) => {
       const result = await traceTime('agent', () => runMetabloomAgent({ message: body.message, history: body.history,
         ...(expressions ? { orbContext: body.orbContext, expressionMode } : {}),
         ...(body.workspaceContext ? { workspaceContext: body.workspaceContext, workspaceEnabled: isMetabloomWorkspaceEnabled() } : {}),
+        ...(body.invoiceFocus ? { invoiceFocus: body.invoiceFocus } : {}),
         ...(calendarEnabled ? { calendarEnabled: true, ...(body.calendarContext ? { calendarContext: body.calendarContext } : {}) } : {}),
         ...(gmailEnabled ? { gmailEnabled: true } : {}),
         modelSelection, ...(navigationDecision ? { navigation: navigationDecision } : {}),

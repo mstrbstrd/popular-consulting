@@ -198,7 +198,8 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
     if (name === 'list_invoices') {
       const entries = await store.list(accountIdentity, { conversationId: args.scope === 'chat' ? conversationId : null, clientName: args.client, limit: 20 }, options);
       return { status: 'complete', invoices: entries.map(entry => ({ invoiceId: entry.id, invoiceNumber: entry.invoiceNumber, client: entry.clientName,
-        invoiceDate: entry.invoiceDate, total: entry.total, currency: entry.currency, inThisChat: entry.conversationId === conversationId })) };
+        invoiceDate: entry.invoiceDate, total: entry.total, currency: entry.currency, items: entry.items || [],
+        inThisChat: entry.conversationId === conversationId })) };
     }
     if (name === 'list_invoice_profiles') {
       const list = args.kind === 'client' ? await loadClients() : await loadSenders();
@@ -350,24 +351,31 @@ function createInvoiceToolContext({ accountIdentity, conversationId, requestId, 
 }
 
 // The invoices this chat already has, for the instructions (no extra round).
-async function readInvoiceContext({ accountIdentity, conversationId, invoiceStore, clientsStore, sendersStore, signal }) {
+async function readInvoiceContext({ accountIdentity, conversationId, focusId = null, invoiceStore, clientsStore, sendersStore, signal }) {
   const store = invoiceStore || createMetabloomInvoiceStore();
   const options = { signal };
   const database = () => getMetabloomSavedWorkDatabase();
   const clients = clientsStore || createInvoiceClientsStore({ ...database(), seedProfiles: invoiceClientSeedsFor });
   const senders = sendersStore || createInvoiceSendersStore({ ...database(), seedProfiles: invoiceSenderSeedsFor });
   const [entries, clientProfiles, senderProfiles] = await Promise.all([
-    store.list(accountIdentity, { conversationId, limit: 3 }, options).catch(() => []),
+    store.list(accountIdentity, { limit: 20 }, options).catch(() => []),
     clients.list(accountIdentity, options).then(value => value.profiles).catch(() => null),
     senders.list(accountIdentity, options).then(value => value.profiles).catch(() => null),
   ]);
+  // The invoice open in the editor first, then this chat's, then the newest.
+  const ids = [];
+  if (isInvoiceDocumentId(focusId)) ids.push(focusId);
+  for (const entry of entries.filter(item => item.conversationId === conversationId)) if (!ids.includes(entry.id)) ids.push(entry.id);
+  for (const entry of entries) if (!ids.includes(entry.id)) ids.push(entry.id);
   const invoices = [];
-  for (const [index, entry] of entries.entries()) {
-    const doc = await store.read(accountIdentity, entry.id, options).catch(() => null);
+  for (const id of ids.slice(0, 4)) {
+    const doc = await store.read(accountIdentity, id, options).catch(() => null);
     if (!doc) continue;
     const summary = summarizeInvoiceDocument(doc);
-    invoices.push(index === 0 ? summary : { invoiceId: summary.invoiceId, revision: summary.revision, invoiceNumber: summary.invoiceNumber,
-      billTo: summary.billTo, totals: summary.totals, lineCount: summary.lines.length });
+    const marks = { inThisChat: doc.conversationId === conversationId, ...(doc.id === focusId ? { openInEditor: true } : {}) };
+    invoices.push(!invoices.length ? { ...summary, ...marks } : { invoiceId: summary.invoiceId, revision: summary.revision,
+      invoiceNumber: summary.invoiceNumber, billTo: summary.billTo, invoiceDate: summary.invoiceDate, totals: summary.totals,
+      items: summary.lines.slice(0, 4).map(line => line.description).filter(Boolean), lineCount: summary.lines.length, ...marks });
   }
   return {
     invoices,

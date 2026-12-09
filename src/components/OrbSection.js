@@ -2324,6 +2324,8 @@ const OrbSection = ({
         ...(capturedCalendarContext ? { calendarContext: capturedCalendarContext } : {}),
         onCalendarProposal, onCalendarReceipt, onCalendarMoreItems,
         onGmailProposal, onGmailReceipt, onInvoiceCards, onInvoiceOpen,
+        // The invoice open in the editor, so "this invoice" means it.
+        invoiceFocus: metabloomWorkspaceBridge.getBoundDocument?.() || undefined,
         onToolProgress: onAgentEvent, onAgentStatus: onAgentEvent,
         requestId, ...(threadSession?.id ? { conversationId: threadSession.id } : {}), message, history, ...(artifactContext ? { artifactContext } : {}), ...(researchContext ? { researchContext } : {}), allowMultiple, actionMode: activeRequest.actionMode, onToolActivity,
         signal: controller.signal, onTextDelta, onSegment, onReaction, onAction, onResearch, onResearchProgress, onResearchDetails, onResearchBrief, onResearchReference, onSources, onSourceMedia, onToolImages,

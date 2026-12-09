@@ -47,7 +47,8 @@ const indexEntry = doc => {
   const summary = summarizeInvoiceDocument(doc);
   return { id: doc.id, invoiceNumber: doc.fields.invoiceNumber, clientName: doc.fields.clientName,
     clientProfileId: doc.clientProfileId, invoiceDate: doc.fields.invoiceDate, currency: doc.fields.currency,
-    total: summary.totals?.complete ? summary.totals.total : null, conversationId: doc.conversationId, updatedAt: doc.updatedAt,
+    total: summary.totals ? summary.totals.total : null, items: doc.lines.slice(0, 4).map(line => (line.description || '').slice(0, 80)).filter(Boolean),
+    conversationId: doc.conversationId, updatedAt: doc.updatedAt,
     lastTaxes: doc.lines.length ? { gst: doc.lines.every(line => line.gst === true) ? true : doc.lines.every(line => line.gst === false) ? false : null,
       pst: doc.lines.every(line => line.pst === true) ? true : doc.lines.every(line => line.pst === false) ? false : null } : null };
 };
