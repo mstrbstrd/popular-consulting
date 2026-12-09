@@ -7,6 +7,9 @@ import { useWorkspaceLocked } from "./RequireAdmin";
 import NavMenu from "./NavMenu";
 import InvoiceGeneratorBackground from "./InvoiceGeneratorBackground";
 import InvoiceClientProfiles from "./InvoiceClientProfiles";
+import InvoiceSenderProfiles from "./InvoiceSenderProfiles";
+import useInvoiceDocumentBinding from "./useInvoiceDocumentBinding";
+import { newInvoiceOperationId, requestInvoiceDocuments } from "../utils/invoiceDocumentsApiClient";
 import { clientProfileLineDefaults } from "../utils/invoiceClientProfiles";
 import { calculateInvoice, createInvoice, createInvoiceItem, formatInvoiceMoney,
   MAX_DRAFT_BYTES, MAX_INVOICE_ITEMS, normalizeInvoiceDraft,
@@ -149,6 +152,15 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   // The client profile chosen for this invoice (account-saved). It fills Bill
   // to and governs the rate of lines it priced; new lines start from it.
   const [activeClientProfile, setActiveClientProfile] = useState(null);
+  // The sender profile chosen for this invoice (account-saved "From your studio").
+  const [activeSenderProfile, setActiveSenderProfile] = useState(null);
+  // Native invoices: an account document this editor shows and keeps in step
+  // with chat. Unbound invoices stay in this browser as before.
+  const invoicesV2 = Boolean(workspaceBridge) && process.env.REACT_APP_METABLOOM_INVOICES_V2 !== "0";
+  const [boundDocument, setBoundDocument] = useState(() => initialWorkspace?.documentId
+    ? { id: initialWorkspace.documentId, revision: initialWorkspace.documentRevision || 0 } : null);
+  const documentRevision = useRef(boundDocument?.revision || 0);
+  const [documentStatus, setDocumentStatus] = useState(null);
   const errorRef = useRef(null);
   const previewRef = useRef(null);
   const editorRef = useRef(null);
@@ -164,11 +176,14 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   try { calculation = assistant.guided ? completion.calculation : calculateInvoice(invoice); } catch (error) { calculationError = error.message; }
   const errors = assistant.guided ? completion.missing : validateInvoice(invoice);
   const ready = errors.length === 0 && !logoPending;
-  const saveState = dirty ? "Unsaved changes" : savedOnDevice ? "Saved on this device" : "Not saved yet";
+  const saveState = boundDocument ? (documentStatus?.status === "saving" ? "Saving to your account…"
+    : documentStatus?.status === "error" ? "Not saved to your account" : "Saved to your account")
+    : dirty ? "Unsaved changes" : savedOnDevice ? "Saved on this device" : "Not saved yet";
+  const documentSnapshot = () => (boundDocument ? { documentId: boundDocument.id, documentRevision: documentRevision.current } : {});
   const workspaceWriter = useRef(onWorkspaceChange);
   const currentWorkspace = useRef(null);
   workspaceWriter.current = onWorkspaceChange;
-  currentWorkspace.current = { invoice, dirty, savedOnDevice, view, ...(chatDraftKey ? { chatDraftKey } : {}) };
+  currentWorkspace.current = { invoice, dirty: boundDocument ? false : dirty, savedOnDevice, view, ...(chatDraftKey ? { chatDraftKey } : {}), ...documentSnapshot() };
   useEffect(() => { onReady?.(); }, [onReady]);
   useEffect(() => {
     let previousRevision = controller.getStatus().dataRevision;
@@ -186,7 +201,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
       // Persist data before returning the application receipt. A subsequent
       // navigation cannot outrun React's passive workspace-snapshot effect.
       const snapshot = { ...currentWorkspace.current, invoice: controller.getInvoice(),
-        assistance: controller.getAssistance(), dirty: changed ? true : currentWorkspace.current.dirty };
+        assistance: controller.getAssistance(), dirty: changed && !currentWorkspace.current.documentId ? true : currentWorkspace.current.dirty };
       if (replaced) delete snapshot.chatDraftKey;
       currentWorkspace.current = snapshot;
       workspaceWriter.current?.(snapshot);
@@ -209,8 +224,11 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   }, [workspaceBridge]);
 
   useEffect(() => {
-    onWorkspaceChange?.({ invoice, dirty, savedOnDevice, view, assistance: controller.getAssistance(), ...(chatDraftKey ? { chatDraftKey } : {}) });
-  }, [invoice, dirty, savedOnDevice, view, chatDraftKey, onWorkspaceChange, controller, assistant.bindingEpoch]);
+    onWorkspaceChange?.({ invoice, dirty: boundDocument ? false : dirty, savedOnDevice, view, assistance: controller.getAssistance(),
+      ...(chatDraftKey ? { chatDraftKey } : {}), ...(boundDocument ? { documentId: boundDocument.id, documentRevision: documentRevision.current } : {}) });
+  }, [invoice, dirty, savedOnDevice, view, chatDraftKey, onWorkspaceChange, controller, assistant.bindingEpoch, boundDocument]);
+  const documentBinding = useInvoiceDocumentBinding({ controller, document: invoicesV2 ? boundDocument : null, workspaceBridge,
+    enabled: invoicesV2 && !locked, onStatus: setDocumentStatus, onRevision: revision => { documentRevision.current = revision; } });
 
   useEffect(() => {
     const html = document.documentElement;
@@ -303,8 +321,9 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   const replaceInvoice = (value) => {
     fileRequest.current += 1; revisionRef.current += 1;
     setLogoPending(false); setChatDraftKey(null); controller.replace(value); setDirty(false); setSavedOnDevice(false);
-    // A new, loaded or imported invoice has no client profile chosen.
-    setActiveClientProfile(null);
+    // A new, loaded or imported invoice has no client profile chosen, and is
+    // no longer the account document the editor was showing.
+    setActiveClientProfile(null); setBoundDocument(null); setDocumentStatus(null);
     setShowErrors(false); setActionError(""); setView("editor");
   };
   const confirmReplace = () => !dirty || window.confirm("Replace the current invoice? Unsaved changes will be lost.");
@@ -395,6 +414,12 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     });
     setDirty(true);
   };
+  const applySenderInvoice = (next) => {
+    for (const key of ["companyName", "companyEmail", "companyPhone", "companyAddress", "companyWebsite", "businessNumber", "taxNumber", "gstRate", "pstRate", "notes"]) {
+      if (next[key] !== invoice[key]) controller.setField(key, next[key]);
+    }
+    setDirty(true);
+  };
   const addItem = (item) => {
     if (invoice.items.length >= MAX_INVOICE_ITEMS) return;
     const index = invoice.items.length;
@@ -409,6 +434,17 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     const conversationId = workspaceBridge?.getConversationId?.();
     if (!controller.connect({ conversationId, includePrivateFields })) { setActionError("Open a chat before connecting this invoice."); return; }
     setActionError(""); setStatus("Invoice connected. Approved details are shared only when you send a message.");
+  };
+  // "Use in chat": save this invoice to the account so Metabloom can work on
+  // it from any page. The logo stays on this device.
+  const useInChat = async () => {
+    try {
+      const result = await requestInvoiceDocuments({ action: "push", invoice: { ...normalizeInvoiceDraft(invoice), logoDataUrl: "" },
+        lineIds: controller.getLineIds(), conversationId: workspaceBridge?.getConversationId?.() || null, operationId: newInvoiceOperationId() });
+      documentRevision.current = result.document.revision;
+      setBoundDocument({ id: result.document.id, revision: result.document.revision });
+      setActionError(""); setStatus("Saved to your account. Ask Metabloom about this invoice from any page.");
+    } catch (error) { setActionError(`Not saved to your account. ${error.message}`); }
   };
   const startGuided = () => {
     const conversationId = workspaceBridge?.getConversationId?.();
@@ -433,7 +469,26 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
           <p className="invoice-local-note">Private invoice workspace<span>Editor changes stay in this browser unless you connect selected details to chat. Client profiles you save go to your account.</span></p>
         </div>
       </section>
-      {workspaceBridge && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"
+      {invoicesV2 && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"
+        data-expanded={scopeOpen || boundDocument ? "true" : "false"}>
+        <button type="button" className="invoice-assistant-toggle" onClick={() => setScopeOpen(value => !value)} aria-expanded={scopeOpen || Boolean(boundDocument)}>
+          {boundDocument ? "Saved to your account" : "Work on this invoice with Metabloom"}</button>
+        <div className="invoice-assistant-copy"><strong>{boundDocument ? "Saved to your account" : "Work on this invoice with Metabloom"}</strong>
+          <p>{boundDocument ? (documentStatus?.message || "Metabloom can change it from any page; your edits here save automatically.")
+            : "Save it to your account and ask Metabloom to change it from any page."}</p></div>
+        <div className="invoice-assistant-buttons">
+          {boundDocument ? <>
+            <button type="button" onClick={() => documentBinding.current?.undo()} disabled={locked}>Undo last change</button>
+            <button type="button" onClick={() => { setBoundDocument(null); setDocumentStatus(null); setDirty(true);
+              setStatus("This invoice now stays in this browser. The saved copy is unchanged."); }}>Stop syncing</button>
+          </> : <button type="button" onClick={useInChat} disabled={locked}>Use in chat</button>}
+        </div>
+        <details><summary>What is saved</summary>
+          <p>Invoice details, sender, client, lines and notes are saved to your account for 180 days after last use and sent to your chosen model when you ask Metabloom about this invoice. Logos and device drafts stay in this browser.</p>
+        </details>
+        {boundDocument && !completion.ready && assistant.guided && <details className="invoice-assistant-missing"><summary>Needs details</summary><ul>{completion.missing.map((missing, index) => <li key={index}>{missing}</li>)}</ul></details>}
+      </section>}
+      {workspaceBridge && !invoicesV2 && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"
         data-expanded={scopeOpen || assistant.connected || assistant.guided || bridgeStatus?.replacementVersion != null ? "true" : "false"}>
         {/* Shown only on narrow screens (CSS), where it replaces the title. */}
         <button type="button" className="invoice-assistant-toggle" onClick={() => setScopeOpen(value => !value)}
@@ -502,6 +557,8 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
             <details className="invoice-settings" data-invoice-section="company">
               <summary><span><strong>From your studio</strong><small>{invoice.companyName || "Company name required"} · Sender details &amp; logo</small></span><span className="invoice-disclosure-label" aria-hidden="true">Edit</span></summary>
               <fieldset><legend className="invoice-sr-only">Sender details</legend>
+                <InvoiceSenderProfiles invoice={invoice} locked={locked} activeProfileId={activeSenderProfile?.id || null}
+                  onActiveProfileChange={setActiveSenderProfile} onApply={applySenderInvoice} />
                 <div className="invoice-logo-row">{(invoice.logoDataUrl || ownerDefaults) && <img id="logo-preview" src={invoice.logoDataUrl || logo} alt="Selected invoice logo"/>}
                   <div><label htmlFor="logo-upload">Company logo</label><input id="logo-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadLogo}/>
                     <small>{logoPending ? "Processing logo…" : "PNG, JPEG or WebP. Up to 2 MB."}</small></div>

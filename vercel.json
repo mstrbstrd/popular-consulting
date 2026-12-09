@@ -193,6 +193,8 @@
     "api/metabloom-calendar-google.js": { "maxDuration": 30 },
     "api/metabloom-gmail.js": { "maxDuration": 30 },
     "api/invoice-clients.js": { "maxDuration": 30 },
+    "api/invoice-senders.js": { "maxDuration": 30 },
+    "api/metabloom-invoices.js": { "maxDuration": 30 },
     "api/auth/[action].js": { "maxDuration": 30 }
   }
 }

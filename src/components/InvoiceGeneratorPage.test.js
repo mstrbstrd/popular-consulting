@@ -114,8 +114,9 @@ test("a saved client profile fills Bill to and prices new and unpriced lines thr
     phone: "", address: "1 Fixture Way", currency: "CAD", rate: "120", rateUnit: "hour", gst: true, pst: false,
     paymentTermsDays: null, defaultDescription: "Development", invoiceNotes: "" };
   const originalFetch = global.fetch;
-  global.fetch = jest.fn(async () => ({ ok: true, status: 200, headers: { get: () => "application/json" },
-    text: async () => JSON.stringify({ profiles: [profile] }) }));
+  // Sender profiles load too; this fixture has none saved.
+  global.fetch = jest.fn(async (url) => ({ ok: true, status: 200, headers: { get: () => "application/json" },
+    text: async () => JSON.stringify({ profiles: url === "/api/invoice-clients" ? [profile] : [] }) }));
   try {
     render(<InvoiceGeneratorPage />);
     const select = await screen.findByRole("option", { name: /Fictional Pumps Ltd\./ });
@@ -129,7 +130,7 @@ test("a saved client profile fills Bill to and prices new and unpriced lines thr
     fireEvent.click(screen.getByRole("button", { name: /Add line item/ }));
     expect(screen.getByLabelText("Item 2 description")).toHaveValue("Development");
     expect(screen.getByLabelText("Apply GST to item 2")).toBeChecked();
-    expect(global.fetch.mock.calls[0][0]).toBe("/api/invoice-clients");
+    expect(global.fetch.mock.calls.map(([url]) => url).sort()).toEqual(["/api/invoice-clients", "/api/invoice-senders"]);
   } finally {
     global.fetch = originalFetch;
   }
@@ -141,8 +142,8 @@ test("Bill to starts empty, the blank profile clears it, and New invoice resets 
     address: "1 Fixture Way", currency: "CAD", rate: "", rateUnit: "hour", gst: false, pst: false,
     paymentTermsDays: null, defaultDescription: "", invoiceNotes: "" };
   const originalFetch = global.fetch, originalConfirm = window.confirm;
-  global.fetch = jest.fn(async () => ({ ok: true, status: 200, headers: { get: () => "application/json" },
-    text: async () => JSON.stringify({ profiles: [dy] }) }));
+  global.fetch = jest.fn(async (url) => ({ ok: true, status: 200, headers: { get: () => "application/json" },
+    text: async () => JSON.stringify({ profiles: url === "/api/invoice-clients" ? [dy] : [] }) }));
   window.confirm = jest.fn(() => true);
   try {
     render(<InvoiceGeneratorPage />);

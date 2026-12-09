@@ -1,0 +1,55 @@
+/* Native invoice card in chat. It sits inside a glass reply, so it is a lens:
+   a translucent tint and hairlines from currentColor, never a nested backdrop
+   filter. Works in both themes and solidifies under reduced transparency. */
+.metabloom-invoice-card {
+  margin-top: 1.2rem; padding: 1.4rem 1.6rem; border-radius: 1.4rem; display: grid; gap: 1.2rem; min-width: 0;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 1.4rem; line-height: 1.45;
+}
+.metabloom-invoice-card p { margin: 0; overflow-wrap: anywhere; }
+.metabloom-invoice-card__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.2rem; }
+.metabloom-invoice-card__header > div { display: grid; gap: .2rem; min-width: 0; }
+.metabloom-invoice-card__header strong { font-size: 1.6rem; overflow-wrap: anywhere; }
+.metabloom-invoice-card__header span { font-size: 1.2rem; opacity: .72; }
+.metabloom-invoice-card__total { text-align: right; flex-shrink: 0; }
+.metabloom-invoice-card__total strong { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.metabloom-invoice-card__parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .8rem 1.2rem; margin: 0; }
+.metabloom-invoice-card__parties dt { font-size: 1.1rem; text-transform: uppercase; letter-spacing: .06em; opacity: .66; }
+.metabloom-invoice-card__parties dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.metabloom-invoice-card__lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.metabloom-invoice-card__lines li { display: flex; justify-content: space-between; gap: 1.2rem; padding: .9rem 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.metabloom-invoice-card__lines li > div { display: grid; gap: .2rem; min-width: 0; }
+.metabloom-invoice-card__lines li strong { font-weight: 600; overflow-wrap: anywhere; }
+.metabloom-invoice-card__lines li small { font-size: 1.2rem; opacity: .72; }
+.metabloom-invoice-card__lines li > span, .metabloom-invoice-card__totals dd {
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.metabloom-invoice-card__lines li[data-changed] { box-shadow: inset 3px 0 0 #7aa7ff; padding-left: 1rem; }
+.metabloom-invoice-card__empty { opacity: .72; }
+.metabloom-invoice-card__totals { margin: 0; display: grid; gap: .3rem; justify-items: end; }
+.metabloom-invoice-card__totals div { display: flex; gap: 1.6rem; }
+.metabloom-invoice-card__totals dd { margin: 0; min-width: 9rem; text-align: right; }
+.metabloom-invoice-card__totals div:last-child { font-weight: 700; }
+.metabloom-invoice-card__changes { display: grid; gap: .4rem; font-size: 1.3rem; }
+.metabloom-invoice-card__changes > span { font-size: 1.1rem; text-transform: uppercase; letter-spacing: .06em; opacity: .66; }
+.metabloom-invoice-card__changes ul, .metabloom-invoice-card__missing ul { margin: 0; padding-left: 1.8rem; }
+.metabloom-invoice-card__changes s { opacity: .6; }
+.metabloom-invoice-card__changes ins { text-decoration: none; border-bottom: 2px solid #7aa7ff; }
+.metabloom-invoice-card__defaults, .metabloom-invoice-card__note { font-size: 1.2rem; opacity: .72; }
+.metabloom-invoice-card__conflicts { font-size: 1.3rem; color: #f5b13d; }
+.metabloom-invoice-card__missing summary { cursor: pointer; font-size: 1.3rem; }
+.metabloom-invoice-card__actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+.metabloom-invoice-card__actions button { min-height: 40px; padding: .7rem 1.3rem; border-radius: 999px; font: inherit; font-size: 1.3rem;
+  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 28%, transparent); cursor: pointer; }
+.metabloom-invoice-card__actions button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
+.metabloom-invoice-card__actions button:disabled { opacity: .55; cursor: not-allowed; }
+.metabloom-invoice-card__actions button:focus-visible, .metabloom-invoice-card summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.metabloom-invoice-card__status { font-size: 1.3rem; }
+.metabloom-invoice-card[data-live="false"] { padding: 1rem 1.4rem; gap: .4rem; }
+.metabloom-invoice-card[data-live="false"] summary { cursor: pointer; font-size: 1.3rem; opacity: .8; }
+.metabloom-invoice-card__meta { font-size: 1.2rem; opacity: .7; }
+@media (prefers-reduced-transparency: reduce) { .metabloom-invoice-card { background: Canvas; color: CanvasText; } }
+@media (forced-colors: active) { .metabloom-invoice-card { border-color: CanvasText; background: Canvas; }
+  .metabloom-invoice-card__lines li[data-changed] { box-shadow: inset 3px 0 0 Highlight; } }
+@media (max-width: 600px) { .metabloom-invoice-card { padding: 1.2rem; } .metabloom-invoice-card__lines li { flex-direction: column; gap: .4rem; } }

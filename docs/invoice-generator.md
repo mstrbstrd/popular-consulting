@@ -6,6 +6,11 @@ configuration and release checks. It is not an accounting system.
 
 ## Boundaries
 
+> Native chat invoices (on by default) change the first rule below for invoices made in
+> chat or saved with **Use in chat**: those are account documents that chat and this editor
+> both edit, kept for 180 days after last use. Manual invoices you never link still stay in
+> this browser. See [Native chat invoices](architecture/metabloom-native-invoices.md).
+
 - Manually entered editor data, logos and local drafts stay in the browser.
   Chat cannot read them. The optional chat invoice tool separately processes
   user-supplied details through the selected model and saves them with chat,
@@ -80,6 +85,18 @@ or WebP up to 2 MB and are normalized to no more than 1024 by 512 pixels.
 No credentials, tax registration numbers, account numbers or bank instructions
 are prefilled. Business/client defaults come from the supplied starter and remain
 editable. Keep sensitive banking or personal data out of shared-device drafts.
+
+## Sender profiles
+
+"From your studio" starts with a **Sender profile** picker and **Manage**, the same layout
+and dialog as client profiles. A sender profile holds a profile name, company name, email,
+phone, address, website, business and tax registration numbers, default GST/PST rates,
+currency and payment notes. Exactly one is the default: new invoices made in chat start
+from it. Choosing a sender replaces the sender fields, sets the rates it carries and moves
+notes only when they are empty or still the previous sender's. Logos stay on the device.
+Storage: `invoice:senders:v1:{scope:accountKey}`, permanent, at most 20 profiles and 128 KB,
+through `POST /api/invoice-senders` with the client-profile contract (`senders_*` codes).
+The owner's studio details are seeded once as the default sender.
 
 ## Client profiles
 

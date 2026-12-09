@@ -15,7 +15,8 @@ const result = await build({
   // Shared components read these build flags; give the private editor the same
   // values the public bundle inlines (an undefined process would throw on load).
   define: { 'process.env.NODE_ENV': '"production"',
-    'process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED': JSON.stringify(process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED || '') },
+    'process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED': JSON.stringify(process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED || ''),
+    'process.env.REACT_APP_METABLOOM_INVOICES_V2': JSON.stringify(process.env.REACT_APP_METABLOOM_INVOICES_V2 || '') },
   loader: { '.js': 'jsx', '.png': 'file', '.webp': 'file', '.jpg': 'file', '.jpeg': 'file', '.svg': 'file' },
 });
 const [entryPath, entry] = Object.entries(result.metafile.outputs).find(([, value]) => value.entryPoint === 'src/invoice-entry.js') || [];

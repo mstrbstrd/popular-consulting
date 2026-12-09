@@ -4,6 +4,12 @@ import OrbSection from './OrbSection';
 import { requestMetabloomResponse } from './metabloomApiClient';
 import { metabloomWorkspaceBridge as bridge } from './metabloomWorkspaceBridge';
 
+// This suite covers the page-bound invoice workspace (v1), still the path when
+// native chat invoices are switched off.
+const previousInvoicesV2 = process.env.REACT_APP_METABLOOM_INVOICES_V2;
+beforeAll(() => { process.env.REACT_APP_METABLOOM_INVOICES_V2 = '0'; });
+afterAll(() => { if (previousInvoicesV2 === undefined) delete process.env.REACT_APP_METABLOOM_INVOICES_V2; else process.env.REACT_APP_METABLOOM_INVOICES_V2 = previousInvoicesV2; });
+
 jest.mock('../contexts/ThemeContext', () => ({ useThemeMode: () => ({ isDark: false }) }));
 jest.mock('./MetabloomAvatar', () => () => <canvas data-testid="orb" />);
 jest.mock('./metabloomApiClient', () => ({ ...jest.requireActual('./metabloomApiClient'), requestMetabloomResponse: jest.fn() }));

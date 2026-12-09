@@ -3,7 +3,7 @@ import { METABLOOM_ACTION_MODES } from "./metabloomDecisionMapping";
 import { METABLOOM_REQUEST_ERROR_MESSAGES, parseMetabloomRequestError, parseMetabloomRequestRef, getMetabloomApiErrorMessage } from "./metabloomRequestErrors";
 import { METABLOOM_VISUAL_OFFER_EVENT, createMetabloomVisualStreamBridge } from "./metabloomVisualApiClient";
 import { parseMetabloomResearchContext, isMetabloomFreshResearchRequest } from "./metabloomResearchReference";
-import { METABLOOM_AGENT_TIMEOUT_MS, MAX_METABLOOM_GMAIL_AGENT_CALLS, createMetabloomCalendarStreamBridge, createMetabloomGmailStreamBridge } from './metabloomAgentTools';
+import { METABLOOM_AGENT_TIMEOUT_MS, MAX_METABLOOM_GMAIL_AGENT_CALLS, createMetabloomCalendarStreamBridge, createMetabloomGmailStreamBridge, createMetabloomInvoiceStreamBridge } from './metabloomAgentTools';
 import { MAX_CALENDAR_PROPOSAL_BYTES } from './metabloomCalendarProtocol';
 import { parseMetabloomModelSelection } from './metabloomModelProtocol';
 import { parseMetabloomOrbContext } from './metabloomExpressionProtocol';
@@ -57,6 +57,8 @@ export const requestMetabloomResponse = async ({
   onCalendarMoreItems,
   onGmailProposal,
   onGmailReceipt,
+  onInvoiceCards,
+  onInvoiceOpen,
   message,
   onSegment,
   onTextDelta,
@@ -104,6 +106,8 @@ export const requestMetabloomResponse = async ({
       throw new MetabloomApiError('Invalid Orb context.', { code: 'invalid_request' });
   }
   const useExpressions = Boolean(useTools && orbContext);
+  // Native invoices (v2) need a conversation; the server negotiates them by header.
+  const useInvoices = Boolean(useTools && conversationId && process.env.REACT_APP_METABLOOM_INVOICES_V2 !== '0');
   const useWorkspace = workspaceContext !== undefined;
   if (useWorkspace) {
     workspaceContext = parseMetabloomWorkspaceContext(workspaceContext);
@@ -148,7 +152,7 @@ export const requestMetabloomResponse = async ({
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", "X-Metabloom-Visuals": "1", "X-Metabloom-Ui-Tools": "1", "X-Metabloom-Pricebook": "2",
-        ...(useTools ? { 'X-Metabloom-Toolset': '2', 'X-Metabloom-Boom-Request': '1', 'X-Metabloom-Invoice': '1' } : {}),
+        ...(useTools ? { 'X-Metabloom-Toolset': '2', 'X-Metabloom-Boom-Request': '1', 'X-Metabloom-Invoice': useInvoices ? '2' : '1' } : {}),
         ...(useExpressions ? { 'X-Metabloom-Expressions': '2' } : {}),
         ...(useWorkspace ? { 'X-Metabloom-Workspace': '1' } : {}),
         ...(useCalendar ? { 'X-Metabloom-Calendar': '1' } : {}),
@@ -166,7 +170,7 @@ export const requestMetabloomResponse = async ({
       model: response.headers?.get?.('X-Metabloom-Model') || undefined });
     const isStream = contentType.includes("application/x-ndjson");
     let streamError = null;
-    const decoder = createMetabloomTraceStreamBridge(createMetabloomNavigationStreamBridge(createMetabloomGmailStreamBridge(
+    const decoder = createMetabloomTraceStreamBridge(createMetabloomNavigationStreamBridge(createMetabloomInvoiceStreamBridge(createMetabloomGmailStreamBridge(
       createMetabloomCalendarStreamBridge(
         createMetabloomVisualStreamBridge(createMetabloomSegmentStreamDecoder({
           allowMultiple,
@@ -177,7 +181,7 @@ export const requestMetabloomResponse = async ({
           allowToolMedia: useTools,
           allowToolProgress: useTools,
           // Calendar turns share Gmail's extended budget (see metabloomAgent.js).
-          ...(useGmail || useCalendar ? { maxToolCalls: MAX_METABLOOM_GMAIL_AGENT_CALLS } : {}),
+          ...(useGmail || useCalendar || useInvoices ? { maxToolCalls: MAX_METABLOOM_GMAIL_AGENT_CALLS } : {}),
           allowExpressions: useExpressions, answerExpressions: useExpressions,
           allowWorkspace: useWorkspace,
           requestId,
@@ -273,6 +277,10 @@ export const requestMetabloomResponse = async ({
         requestId,
       },
     ), {
+      allowInvoices: useInvoices,
+      onInvoiceCards: cards => { if (!controller.signal.aborted) onInvoiceCards?.(cards); },
+      onInvoiceOpen: invoiceId => { if (!controller.signal.aborted) onInvoiceOpen?.(invoiceId); },
+    }), {
       allowNavigation: Boolean(navigation),
       destinations: navigation?.destinations || [],
       onNavigation: (destination) => {

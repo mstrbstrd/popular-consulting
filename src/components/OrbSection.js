@@ -74,9 +74,14 @@ import MetabloomCalendarCard from './MetabloomCalendarCard';
 import { metabloomCalendarBridge } from './metabloomCalendarBridge';
 import { parseCalendarProposal, parseCalendarReceipt } from './metabloomCalendarProtocol';
 import MetabloomGmailCard from './MetabloomGmailCard';
+import MetabloomInvoiceCard from './MetabloomInvoiceCard';
+import { parseInvoiceCard } from '../utils/invoiceDocument';
+import { newInvoiceOperationId, requestInvoiceDocuments } from '../utils/invoiceDocumentsApiClient';
 import { parseGmailProposal, parseGmailReceipt } from './metabloomGmailProtocol';
 import "./OrbEmoteDemos.css";
 
+// Native chat invoices (v2) are on unless the build switches them off.
+const invoicesV2Client = () => process.env.REACT_APP_METABLOOM_INVOICES_V2 !== '0';
 const DEFAULT_ACTION_RECORD = getDefaultMetabloomAction();
 const DEFAULT_ACTION = DEFAULT_ACTION_RECORD.id;
 const LEGACY_FORMS = Object.freeze(["companion", "bloom", "focus", "drift"]);
@@ -405,7 +410,7 @@ const parseCalendarMoreItems = (items, requestId) => {
   return parsed.every(Boolean) ? parsed : null;
 };
 
-const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, calendarMoreItems, gmailProposal, gmailReceipt }) => {
+const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segments = [], status, sources, researchDetails, researchBrief, researchReference, researchReused, savedArtifact, savedWorkBaseline, calendarProposal, calendarReceipt, calendarMoreItems, gmailProposal, gmailReceipt, invoiceCards }) => {
   const researchReport = role === "assistant" ? parseMetabloomResearchReport(researchDetails) : null;
   const researchSources = researchReport ? parseMetabloomResearchAnswerSources(sources, { report: researchReport })
     : parseMetabloomResearchSources(sources);
@@ -418,6 +423,7 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
   const calMore = role === 'assistant' && calendarMoreItems ? parseCalendarMoreItems(calendarMoreItems) : null;
   const mailProposal = role === 'assistant' && gmailProposal ? parseGmailProposal(gmailProposal) : null;
   const mailReceipt = role === 'assistant' && gmailReceipt ? parseGmailReceipt(gmailReceipt) : null;
+  const cards = role === 'assistant' && Array.isArray(invoiceCards) ? invoiceCards.map(parseInvoiceCard).filter(Boolean).slice(0, 3) : [];
   return {
     id,
     emote,
@@ -434,6 +440,7 @@ const cloneMessage = ({ id, role, content, actionChain = [], source, emote, segm
     ...(calMore ? { calendarMoreItems: calMore } : {}),
     ...(mailProposal ? { gmailProposal: mailProposal } : {}),
     ...(mailReceipt ? { gmailReceipt: mailReceipt } : {}),
+    ...(cards.length ? { invoiceCards: cards } : {}),
     ...(researchSources ? { sources: researchSources } : {}),
     ...(researchReport ? { researchDetails: researchReport } : {}),
     ...(brief ? { researchBrief: brief } : {}),
@@ -838,6 +845,23 @@ const OrbSection = ({
     updateStateSnapshot({ conversationStarted: nextMessages.length > 0, messageCount: nextMessages.length });
     if (mountedRef.current) setMessages(nextMessages);
   }, [updateStateSnapshot]);
+
+  // Only the newest card for each invoice is live (Undo, Open in editor).
+  const latestInvoiceCards = React.useMemo(() => {
+    const latest = new Map();
+    for (const message of messages) for (const card of message.invoiceCards || []) latest.set(card.invoiceId, `${message.id}:${card.revision}`);
+    return latest;
+  }, [messages]);
+  // Undo from a card: the server checks every value still holds what that
+  // change set, so newer edits are never lost. The card shows the result.
+  const undoInvoiceCard = React.useCallback(async (card) => {
+    const result = await requestInvoiceDocuments({ action: 'undo', id: card.invoiceId, operationId: newInvoiceOperationId() });
+    if (!result.changed || !result.card) return result.problems?.[0]?.hint || 'Nothing to undo.';
+    publishMessages(messagesRef.current.map(item => (item.invoiceCards || []).some(entry => entry.invoiceId === card.invoiceId && entry.revision === card.revision)
+      ? { ...item, invoiceCards: item.invoiceCards.map(entry => entry.invoiceId === card.invoiceId ? result.card : entry) } : item));
+    metabloomWorkspaceBridge.notifyDocument?.(card.invoiceId, result.card.revision);
+    return 'Undone.';
+  }, [publishMessages]);
 
   const closeSavedWork = React.useCallback(() => {
     const session = savedWorkRef.current;
@@ -2049,7 +2073,7 @@ const OrbSection = ({
       // Calendar turns get the extended budget too (two flights, or read + fix);
       // gmailActive already implies the calendar flag, so this only widens it.
       const extendedToolBudget = gmailActive || (activeRequest.toolset
-        && process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED === '1');
+        && (process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED === '1' || (invoicesV2Client() && Boolean(threadSession?.id))));
       const agentLifecycle = createMetabloomAgentLifecycle({
         maxCalls: extendedToolBudget ? MAX_METABLOOM_GMAIL_AGENT_CALLS : MAX_METABLOOM_AGENT_CALLS,
       });
@@ -2269,6 +2293,12 @@ const OrbSection = ({
         const valid = parseGmailReceipt(receipt);
         if (valid && valid.requestId === requestId) activeRequest.gmailReceipt = valid;
       };
+      const onInvoiceCards = (cards) => {
+        if (!current()) return;
+        const valid = Array.isArray(cards) ? cards.map(parseInvoiceCard).filter(Boolean).slice(0, 3) : [];
+        if (valid.length) activeRequest.invoiceCards = valid;
+      };
+      const onInvoiceOpen = (invoiceId) => { if (current()) activeRequest.invoiceOpen = invoiceId; };
       const reachableDestinations = () => getMetabloomNavigationDestinations({ auth: authRef.current,
         calendarEnabled: process.env.REACT_APP_METABLOOM_CALENDAR_ENABLED !== '0' });
       const navigationContext = activeRequest.toolset && typeof navigationRef.current?.navigate === 'function' ? {
@@ -2293,7 +2323,7 @@ const OrbSection = ({
         ...(activeRequest.toolset ? { orbContext: getOrbContext() } : {}),
         ...(capturedCalendarContext ? { calendarContext: capturedCalendarContext } : {}),
         onCalendarProposal, onCalendarReceipt, onCalendarMoreItems,
-        onGmailProposal, onGmailReceipt,
+        onGmailProposal, onGmailReceipt, onInvoiceCards, onInvoiceOpen,
         onToolProgress: onAgentEvent, onAgentStatus: onAgentEvent,
         requestId, ...(threadSession?.id ? { conversationId: threadSession.id } : {}), message, history, ...(artifactContext ? { artifactContext } : {}), ...(researchContext ? { researchContext } : {}), allowMultiple, actionMode: activeRequest.actionMode, onToolActivity,
         signal: controller.signal, onTextDelta, onSegment, onReaction, onAction, onResearch, onResearchProgress, onResearchDetails, onResearchBrief, onResearchReference, onSources, onSourceMedia, onToolImages,
@@ -2394,8 +2424,10 @@ const OrbSection = ({
             || activeRequest.gmailProposal || null;
           const mailReceipt = (payload?.gmailReceipt ? parseGmailReceipt(payload.gmailReceipt) : null)
             || activeRequest.gmailReceipt || null;
-          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.calendarMoreItems || payload?.gmailProposal || payload?.gmailReceipt)
-            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt'].includes(key)))
+          const invoiceCards = (payload?.invoiceCards ? payload.invoiceCards.map(parseInvoiceCard).filter(Boolean) : null) || activeRequest.invoiceCards || null;
+          const invoiceOpen = payload?.invoiceOpen || activeRequest.invoiceOpen || null;
+          const answer = (proposal || payload?.calendarProposal || payload?.calendarReceipt || payload?.calendarMoreItems || payload?.gmailProposal || payload?.gmailReceipt || payload?.invoiceCards || payload?.invoiceOpen)
+            ? Object.fromEntries(Object.entries(payload).filter(([key]) => !['workspaceProposal', 'calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards', 'invoiceOpen'].includes(key)))
             : payload;
           const parsed = parseMetabloomChatEnvelope(answer, { allowMultiple });
           if (proposal) {
@@ -2413,6 +2445,16 @@ const OrbSection = ({
             finishReply(session, { version: '2.0.0', segments: [{ response: receipt.message }] });
           } else if (parsed.ok) {
             finishReply(session, answer);
+            if (invoiceCards?.length) {
+              publishMessages(messagesRef.current.map(item => item.id === session.messageId ? { ...item, invoiceCards: invoiceCards.slice(0, 3) } : item));
+              // An open editor showing one of these invoices picks up the change.
+              for (const card of invoiceCards) metabloomWorkspaceBridge.notifyDocument?.(card.invoiceId, card.revision);
+              if (invoiceOpen && invoiceCards.some(card => card.invoiceId === invoiceOpen)) {
+                metabloomWorkspaceBridge.openDocument?.(invoiceOpen).then(result => {
+                  if (mountedRef.current && result?.status !== 'opened' && result?.message) setWorkNotice(result.message);
+                }).catch(() => {});
+              }
+            }
             if (calProposal || calReceipt || calMore || mailProposal || mailReceipt) {
               publishMessages(messagesRef.current.map(item => item.id === session.messageId ? {
                 ...item,
@@ -2457,6 +2499,17 @@ const OrbSection = ({
         }).catch((error) => { if (current()) failReply(session, error); });
         return true;
       };
+      // Native invoices: chat edits account documents directly, from any page.
+      // An open editor first sends its pending edits so the model reads them.
+      if (invoicesV2Client() && activeRequest.toolset && threadSession?.id) {
+        Promise.resolve().then(async () => {
+          if (!current()) return;
+          await metabloomWorkspaceBridge.flushDocuments?.();
+          if (!current()) return;
+          dispatchRequest();
+        }).catch(error => { if (current()) failReply(session, error); });
+        return true;
+      }
       if (companionRef.current && activeRequest.toolset && threadSession?.id) {
         Promise.resolve().then(async () => {
           if (!current()) return;
@@ -3171,6 +3224,19 @@ const OrbSection = ({
                         onOpenCalendar={(focus) => {
                           if (focus) metabloomCalendarBridge.notifyRefresh?.(focus);
                           navigation?.navigate('/calendar');
+                        }}
+                      />
+                    ))}
+                    {message.role === "assistant" && (message.invoiceCards || []).map((card) => (
+                      <MetabloomInvoiceCard
+                        key={`${card.invoiceId}-${card.revision}`}
+                        card={card}
+                        live={latestInvoiceCards.get(card.invoiceId) === `${message.id}:${card.revision}`}
+                        disabled={pending || !isActive}
+                        onUndo={undoInvoiceCard}
+                        onOpen={async (item) => {
+                          const result = await metabloomWorkspaceBridge.openDocument?.(item.invoiceId);
+                          return result?.status === 'opened' ? '' : result?.message || 'The invoice editor could not open.';
                         }}
                       />
                     ))}

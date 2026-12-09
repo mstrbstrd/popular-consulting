@@ -29,6 +29,10 @@ export function createMetabloomWorkspaceBridge({ loadInvoice = loadPrivateInvoic
   let state = 'idle', message = '', replacementVersion = null;
   const listeners = new Set(), operations = new Set(), registrations = new Set(), requests = new Map(), receipts = new Map();
   let availabilityCache = null, availabilityCheck = null;
+  // Native invoices (v2): the editor binds the account document it shows, so
+  // chat can flush its pending edits before a message and tell it about new
+  // revisions. Only one editor is mounted at a time.
+  let documentBinding = null;
   const conversation = () => {
     try { return configuration.getConversationId?.() || null; } catch { return null; }
   };
@@ -318,6 +322,48 @@ export function createMetabloomWorkspaceBridge({ loadInvoice = loadPrivateInvoic
       } finally { operation?.close(); requests.delete(requestId); }
     },
     release(requestId) { requests.delete(requestId); },
+    bindDocument(binding) {
+      if (!binding || typeof binding.invoiceId !== 'string') throw new Error('Invalid invoice document binding.');
+      documentBinding = binding; notify();
+      return () => { if (documentBinding === binding) { documentBinding = null; notify(); } };
+    },
+    getBoundDocument() { return documentBinding?.invoiceId || null; },
+    // Sends the editor's pending edits so chat reads current values. Bounded:
+    // a slow network never holds a message for more than timeoutMs.
+    async flushDocuments({ timeoutMs: limit = 2000 } = {}) {
+      const binding = documentBinding;
+      if (!binding?.flush) return;
+      let timer;
+      try {
+        await Promise.race([Promise.resolve().then(() => binding.flush()).catch(() => {}),
+          new Promise(resolve => { timer = setTimeout(resolve, limit); })]);
+      } finally { clearTimeout(timer); }
+    },
+    notifyDocument(invoiceId, revision) {
+      try { if (documentBinding?.invoiceId === invoiceId) documentBinding.refresh?.(revision); } catch { /* View-only. */ }
+    },
+    // Opens an account invoice in the private editor. Navigation carries no data.
+    async openDocument(invoiceId, { signal, confirmReplace = () => globalThis.confirm?.('Replace the invoice open in the editor? Unsaved changes there will be lost.') } = {}) {
+      if (!authority(configuration.auth) || typeof configuration.navigate !== 'function') {
+        return { status: 'unavailable', message: 'Sign in again to open this invoice.' };
+      }
+      try {
+        const entry = await loadInvoice(signal);
+        if (typeof entry?.module?.stageInvoiceDocument !== 'function') throw noAccess();
+        entry.module.syncSession?.(configuration.auth);
+        let result = await entry.module.stageInvoiceDocument(configuration.auth, { invoiceId });
+        if (result?.status === 'replacement_required') {
+          if (!confirmReplace()) return { status: 'kept', message: 'Your open invoice was kept.' };
+          result = await entry.module.stageInvoiceDocument(configuration.auth, { invoiceId, expectedWorkspaceVersion: result.version });
+        }
+        if (result?.status !== 'ready') throw noAccess();
+        if (signal?.aborted) return { status: 'cancelled', message: 'Opening the invoice was stopped.' };
+        configuration.navigate(INVOICE_PATH);
+        return { status: 'opened', message: 'Opened in the invoice editor.' };
+      } catch {
+        return { status: 'unavailable', message: 'The invoice editor could not open. The invoice is still saved; try again.' };
+      }
+    },
     disconnect() { invalidate(); controller?.disconnect?.(); status('disconnected', 'This invoice is disconnected from chat.'); },
     cancel() { invalidate(); status('cancelled', 'Invoice assistance stopped.'); },
     getConversationId: conversation,

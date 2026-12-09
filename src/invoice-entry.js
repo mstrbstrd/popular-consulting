@@ -9,6 +9,8 @@ import { invoiceForHandoff } from './components/metabloomInvoiceDraft';
 import { createGuidedInvoice, createInvoiceWorkspaceController } from './utils/invoiceWorkspaceController';
 import { generateInvoiceNumber, invoiceDateToday } from './utils/invoice';
 import { isMetabloomThreadId } from './components/metabloomThreadProtocol';
+import { documentToEditorInvoice, isInvoiceDocumentId } from './utils/invoiceDocument';
+import { requestInvoiceDocuments } from './utils/invoiceDocumentsApiClient';
 
 // Only middleware-authorized requests can import this module. Its editor and
 // tab-only draft never enter the public bundle, navigation state or telemetry.
@@ -43,6 +45,27 @@ export function stageGuidedInvoice(auth, { conversationId, expectedWorkspaceVers
   const invoice = createGuidedInvoice(generateInvoiceNumber(invoiceDateToday()));
   const controller = createInvoiceWorkspaceController({ invoice, assistance: { guided: true, conversationId } });
   workspace = { invoice, assistance: controller.getAssistance(), dirty: true, savedOnDevice: false, view: 'editor' };
+  workspaceVersion++; workspaceGeneration++;
+  mountedWorkspaces.forEach(refresh => refresh());
+  return { status: 'ready' };
+}
+
+// Opens an account invoice document (native chat invoices). The editor binds
+// to it and keeps it in step; the logo already on the device is kept.
+// Returns status/version only, never the invoice.
+export async function stageInvoiceDocument(auth, { invoiceId, expectedWorkspaceVersion = null } = {}) {
+  if (!authorized(auth) || !isInvoiceDocumentId(invoiceId)) throw new Error('Sign in again before opening this invoice.');
+  if (workspace?.documentId === invoiceId) return { status: 'ready' };
+  // A bound document is already saved; only unsaved manual work needs a choice.
+  if (workspace && !workspace.documentId && workspace.dirty && expectedWorkspaceVersion !== workspaceVersion) {
+    return { status: 'replacement_required', version: workspaceVersion };
+  }
+  const version = workspaceVersion;
+  const { document } = await requestInvoiceDocuments({ action: 'get', id: invoiceId });
+  if (!authorized(auth) || workspaceVersion !== version) throw new Error('The open invoice changed. Try again.');
+  const invoice = documentToEditorInvoice(document, workspace?.invoice?.logoDataUrl || '');
+  workspace = { invoice, dirty: false, savedOnDevice: false, view: 'editor', documentId: document.id, documentRevision: document.revision,
+    assistance: { guided: true, lineIds: document.lines.map(line => line.id) } };
   workspaceVersion++; workspaceGeneration++;
   mountedWorkspaces.forEach(refresh => refresh());
   return { status: 'ready' };

@@ -130,6 +130,12 @@ function createInvoiceWorkspaceController({ invoice: initialInvoice, assistance 
       if (!['gst', 'pst'].includes(field) || typeof value !== 'boolean') return;
       commit({ ...invoice, items: invoice.items.map(item => ({ ...item, [field]: value })) }, ids, ['items']);
     },
+    // Brings a bound account document's newer values in with its line ids.
+    // Not an assistant change: no undo entry, binding and receipts unchanged.
+    syncDocument(next, nextIds, changed = ['sync']) {
+      if (!Array.isArray(nextIds) || nextIds.length !== next.items.length) return false;
+      return commit(copyInvoice(next), [...nextIds], changed);
+    },
     replace(next, { assisted = false, conversationId: nextConversation = null } = {}) {
       invoice = copyInvoice(next); instance = newInstance(); dataRevision = 0; bindingEpoch++;
       guided = assisted; conversationId = assisted ? nextConversation : null; includePrivateFields = false;

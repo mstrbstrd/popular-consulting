@@ -1,5 +1,7 @@
 # Chat invoice drafts
 
+> Superseded by [native chat invoices](metabloom-native-invoices.md) for clients that send `X-Metabloom-Invoice: 2` (the default). This path remains for `X-Metabloom-Invoice: 1`.
+
 > This document describes the compatible chat-only draft/card path. Clients with the persistent companion use the real invoice workspace described in [metabloom-companion.md](metabloom-companion.md). Connected page edits do not synchronize back into this Redis draft.
 
 The ordinary `/orb` agent can prepare an invoice for the existing private

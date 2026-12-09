@@ -8,6 +8,7 @@ const { parseMetabloomArtifactAttachment } = require('./metabloomArtifactReferen
 const { parseMetabloomSavedWorkMetadata, parseMetabloomSavedWorkRequest } = require('./metabloomSavedWorkProtocol');
 const { parseCalendarProposal, parseCalendarReceipt } = require('./metabloomCalendarProtocol');
 const { parseGmailProposal, parseGmailReceipt } = require('./metabloomGmailProtocol');
+const { parseInvoiceCard } = require('../utils/invoiceDocument');
 const { resolveMetabloomEmote, MAX_METABLOOM_EMOTE_SEGMENTS, MAX_METABLOOM_EMOTE_RESPONSE_CHARS,
   MAX_METABLOOM_EMOTE_TOTAL_CHARS } = require('./metabloomEmoteLibrary');
 
@@ -20,7 +21,7 @@ const MAX_METABLOOM_THREADS = 50;
 const MAX_VERSION = 2147483647;
 const METABLOOM_THREAD_SNAPSHOT_OPTIONS = Object.freeze({ strict: true,
   maxRecords: MAX_METABLOOM_THREAD_VISUALS, maxBytes: MAX_METABLOOM_THREAD_SNAPSHOT_BYTES });
-const TOOL_CARD_FIELDS = ['calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt'];
+const TOOL_CARD_FIELDS = ['calendarProposal', 'calendarReceipt', 'calendarMoreItems', 'gmailProposal', 'gmailReceipt', 'invoiceCards'];
 const sources = ['interface', 'model', 'preview', 'external', 'saved-work', 'error', 'tool'];
 // These historical presentation IDs are part of snapshot version one. Restoring
 // them never invokes actions or resumes a request.
@@ -140,6 +141,13 @@ const parseMessage = value => {
     const parsed = parse(value[name]);
     if (!parsed) return null;
     result[name] = parsed;
+  }
+  // Invoice cards are snapshots; actions on them re-check the server revision.
+  if (has(value, 'invoiceCards')) {
+    if (!Array.isArray(value.invoiceCards) || !value.invoiceCards.length || value.invoiceCards.length > 3) return null;
+    const cards = value.invoiceCards.map(parseInvoiceCard);
+    if (cards.some(card => !card)) return null;
+    result.invoiceCards = cards;
   }
   if (has(value, 'calendarMoreItems')) {
     const items = value.calendarMoreItems;

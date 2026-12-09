@@ -1,4 +1,5 @@
 const { isMetabloomWorkspaceEnabled } = require('../server/metabloomWorkspaceWorkflow');
+const { parseInvoiceCard } = require('../src/utils/invoiceDocument');
 const { MAX_METABLOOM_WORKSPACE_BODY_BYTES, parseMetabloomWorkspaceContext, parseMetabloomWorkspaceProposal } = require('../src/components/metabloomWorkspaceProtocol');
 const { isMetabloomCalendarEnabled } = require('../server/metabloomCalendarProvider');
 const { parseMetabloomCalendarContext } = require('../server/metabloomCalendarWorkflow');
@@ -706,6 +707,9 @@ const handleMetabloomChat = async (request, response) => {
         submittedMessage: body.message,
         invoiceDraftsEnabled: Boolean(accountIdentity && body.conversationId && body.requestId
           && request.headers?.['x-metabloom-invoice'] === '1' && process.env.METABLOOM_INVOICE_ENABLED !== 'false'),
+        // Native invoices: negotiated by X-Metabloom-Invoice: 2.
+        invoicesV2Enabled: Boolean(accountIdentity && body.conversationId && body.requestId
+          && request.headers?.['x-metabloom-invoice'] === '2' && process.env.METABLOOM_INVOICE_ENABLED !== 'false'),
         invoiceVisualsAvailable: Boolean(request.headers?.['x-metabloom-visuals'] === '1' && body.requestId && visualIdentity
           && visualsEnabled() && request.headers?.['x-metabloom-ui-tools'] === '1'
           && process.env.METABLOOM_UI_TOOLS_ENABLED !== 'false' && visualIntent.mode !== 'text_only'),
@@ -754,6 +758,11 @@ const handleMetabloomChat = async (request, response) => {
           || (item.proposal && !parseCalendarProposal(item.proposal, body.requestId))
           || (item.receipt && (!parseCalendarReceipt(item.receipt) || (body.requestId && item.receipt.requestId !== body.requestId))))))
         throw createMetabloomProviderError('answer_invalid', 'calendar_item_invalid');
+      if (result.invoiceCards && (request.headers?.['x-metabloom-invoice'] !== '2' || !Array.isArray(result.invoiceCards)
+        || !result.invoiceCards.length || result.invoiceCards.length > 3 || result.invoiceCards.some(card => !parseInvoiceCard(card))))
+        throw createMetabloomProviderError('answer_invalid', 'invoice_card_invalid');
+      if (result.invoiceOpen && (!result.invoiceCards?.some(card => card.invoiceId === result.invoiceOpen)))
+        throw createMetabloomProviderError('answer_invalid', 'invoice_open_invalid');
       if (result.gmailProposal && (!gmailEnabled || !parseGmailProposal(result.gmailProposal, body.requestId)))
         throw createMetabloomProviderError('answer_invalid', 'gmail_proposal_invalid');
       if (result.gmailReceipt && (!gmailEnabled || !parseGmailReceipt(result.gmailReceipt)
@@ -789,6 +798,8 @@ const handleMetabloomChat = async (request, response) => {
       for (const item of result.calendarMoreItems || []) {
         await sendStreamEvent({ type: 'calendar_item', proposal: item.proposal || null, receipt: item.receipt || null });
       }
+      for (const card of result.invoiceCards || []) await sendStreamEvent({ type: 'invoice_card', card });
+      if (result.invoiceOpen) await sendStreamEvent({ type: 'invoice_open', invoiceId: result.invoiceOpen });
       if (result.gmailProposal) await sendStreamEvent({ type: 'gmail_proposal', proposal: result.gmailProposal });
       if (result.gmailReceipt) await sendStreamEvent({ type: 'gmail_receipt', receipt: result.gmailReceipt });
       await sendTrace();

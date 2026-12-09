@@ -1,8 +1,10 @@
 const { randomBytes } = require('node:crypto');
 const auth = require('../server/metabloomAuth');
 const { getMetabloomSavedWorkDatabase } = require('../server/metabloomSavedWorkDatabase');
-const { createInvoiceClientsStore, clientsError, isClientsError } = require('../server/invoiceClientsStore');
+const { createInvoiceClientsStore, createInvoiceSendersStore, profilesError, CLIENT_ERROR_STATUSES,
+  SENDER_ERROR_STATUSES } = require('../server/invoiceClientsStore');
 const { parseInvoiceClientsRequest, parseInvoiceClientsResponse, MAX_CLIENT_PROFILES_BYTES } = require('../src/utils/invoiceClientProfiles');
+const { parseInvoiceSendersRequest, parseInvoiceSendersResponse, MAX_SENDER_PROFILES_BYTES } = require('../src/utils/invoiceSenderProfiles');
 
 // Invoice client profiles for the signed-in administrator. POST only, same
 // origin, account-scoped by the server; the browser never names an owner.
@@ -14,11 +16,23 @@ const send = (response, status, value) => {
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
   response.end(JSON.stringify(value));
 };
-const { invoiceClientSeedsFor } = require('../server/invoiceClientSeeds');
+const { invoiceClientSeedsFor, invoiceSenderSeedsFor } = require('../server/invoiceClientSeeds');
 
-const defaultStore = () => createInvoiceClientsStore({ ...getMetabloomSavedWorkDatabase(), seedProfiles: invoiceClientSeedsFor });
+const KINDS = {
+  clients: { parseRequest: parseInvoiceClientsRequest, parseResponse: parseInvoiceClientsResponse, maxBytes: MAX_CLIENT_PROFILES_BYTES,
+    store: () => createInvoiceClientsStore({ ...getMetabloomSavedWorkDatabase(), seedProfiles: invoiceClientSeedsFor }) },
+  senders: { parseRequest: parseInvoiceSendersRequest, parseResponse: parseInvoiceSendersResponse, maxBytes: MAX_SENDER_PROFILES_BYTES,
+    store: () => createInvoiceSendersStore({ ...getMetabloomSavedWorkDatabase(), seedProfiles: invoiceSenderSeedsFor }) },
+};
 
-function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = auth.requireMetabloomSession } = {}) {
+// One handler shape for both profile kinds. Error codes carry the kind's prefix.
+function createInvoiceProfilesHandler({ kind: kindName = 'clients', getStore, authenticate = auth.requireMetabloomSession } = {}) {
+  const kind = KINDS[kindName];
+  const prefix = kindName;
+  getStore = getStore || kind.store;
+  const clientsError = (code = `${prefix}_unavailable`) => profilesError(code);
+  const statuses = prefix === 'senders' ? SENDER_ERROR_STATUSES : CLIENT_ERROR_STATUSES;
+  const isClientsError = error => Boolean(error) && Object.prototype.hasOwnProperty.call(statuses, error.code);
   return async function handler(request, response) {
     for (const [key, value] of Object.entries({ 'Cache-Control': 'private, no-store, no-transform',
       'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store', Vary: 'Cookie',
@@ -26,15 +40,15 @@ function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = a
     let accountIdentity, denial;
     try {
       denial = await authenticate(request, { onAccountIdentity: value => { accountIdentity = value; } });
-    } catch { return send(response, 503, { code: 'clients_unavailable' }); }
+    } catch { return send(response, 503, { code: `${prefix}_unavailable` }); }
     if (denial || !accountIdentity) {
       const status = [401, 403, 503].includes(denial?.status) ? denial.status : 401;
-      return send(response, status, { code: status === 401 ? 'clients_authentication'
-        : status === 403 ? 'clients_forbidden' : 'clients_unavailable' });
+      return send(response, status, { code: status === 401 ? `${prefix}_authentication`
+        : status === 403 ? `${prefix}_forbidden` : `${prefix}_unavailable` });
     }
     if (request.method !== 'POST') {
       response.setHeader('Allow', 'POST');
-      return send(response, 405, { code: 'clients_invalid' });
+      return send(response, 405, { code: `${prefix}_invalid` });
     }
     const requestRef = randomBytes(6).toString('hex');
     response.setHeader('X-Request-Ref', requestRef);
@@ -45,9 +59,9 @@ function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = a
       if (length !== undefined && (!/^\d+$/.test(String(length)) || Number(length) > MAX_REQUEST_BYTES)) throw new Error();
       const raw = typeof request.body === 'string' ? request.body : JSON.stringify(request.body);
       if (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > MAX_REQUEST_BYTES) throw new Error();
-      body = parseInvoiceClientsRequest(JSON.parse(raw));
+      body = kind.parseRequest(JSON.parse(raw));
       if (!body) throw new Error();
-    } catch { return send(response, 400, { code: 'clients_invalid', requestRef }); }
+    } catch { return send(response, 400, { code: `${prefix}_invalid`, requestRef }); }
 
     const controller = new AbortController();
     let timedOut = false;
@@ -59,13 +73,13 @@ function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = a
       const store = getStore(), options = { signal: controller.signal };
       const { action, ...input } = body;
       const result = action === 'list' ? await store.list(accountIdentity, options) : await store[action](accountIdentity, input, options);
-      if (!parseInvoiceClientsResponse(body, result)
-        || Buffer.byteLength(JSON.stringify(result), 'utf8') > MAX_CLIENT_PROFILES_BYTES + 4096) throw clientsError('clients_corrupt');
+      if (!kind.parseResponse(body, result)
+        || Buffer.byteLength(JSON.stringify(result), 'utf8') > kind.maxBytes + 4096) throw clientsError(`${prefix}_corrupt`);
       return send(response, 200, result);
     } catch (error) {
-      const code = controller.signal.aborted ? (timedOut ? 'clients_timeout' : 'clients_cancelled')
-        : isClientsError(error) ? error.code : 'clients_unavailable';
-      const status = code === 'clients_timeout' ? 504 : code === 'clients_cancelled' ? 499 : clientsError(code).status;
+      const code = controller.signal.aborted ? (timedOut ? `${prefix}_timeout` : `${prefix}_cancelled`)
+        : isClientsError(error) ? error.code : `${prefix}_unavailable`;
+      const status = code === `${prefix}_timeout` ? 504 : code === `${prefix}_cancelled` ? 499 : clientsError(code).status;
       return send(response, status, { code, requestRef });
     } finally {
       clearTimeout(timeout);
@@ -75,5 +89,7 @@ function createInvoiceClientsHandler({ getStore = defaultStore, authenticate = a
   };
 }
 
+const createInvoiceClientsHandler = (options = {}) => createInvoiceProfilesHandler({ ...options, kind: 'clients' });
 module.exports = createInvoiceClientsHandler();
 module.exports.createInvoiceClientsHandler = createInvoiceClientsHandler;
+module.exports.createInvoiceProfilesHandler = createInvoiceProfilesHandler;

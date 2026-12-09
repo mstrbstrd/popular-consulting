@@ -9,6 +9,8 @@ const {
   parseGmailReceipt,
 } = require('./metabloomGmailProtocol');
 
+const { parseInvoiceCard, isInvoiceDocumentId } = require('../utils/invoiceDocument');
+
 const METABLOOM_AGENT_TIMEOUT_MS = 90000;
 const MAX_METABLOOM_AGENT_CALLS = 4;
 const MAX_METABLOOM_GMAIL_AGENT_CALLS = 6;
@@ -17,6 +19,10 @@ const METABLOOM_PROGRESS_WAIT_MS = 12000;
 const METABLOOM_AGENT_TOOL_LABELS = Object.freeze({
   open_invoice_workspace: 'Preparing the invoice workspace', get_invoice_workspace: 'Reading the approved invoice details',
   update_invoice_workspace: 'Preparing invoice changes', focus_invoice_section: 'Preparing a field highlight',
+  list_invoices: 'Finding invoices', get_invoice: 'Reading the invoice', create_invoice: 'Starting the invoice',
+  update_invoice: 'Updating the invoice', undo_invoice_change: 'Undoing the invoice change',
+  open_invoice_in_editor: 'Opening the invoice editor', list_invoice_profiles: 'Checking saved profiles',
+  save_invoice_profile: 'Saving the profile',
   get_invoice_draft: 'Loading invoice draft', create_invoice_draft: 'Validating and calculating invoice draft',
   get_boom_quote_request: 'Loading boom quote request', update_boom_quote_request: 'Checking and saving boom request details',
   list_calendar_events: 'Checking your calendar', find_free_slots: 'Finding open times',
@@ -215,6 +221,73 @@ const createMetabloomCalendarStreamBridge = (baseDecoder, {
           ...(calendarMoreItems.length ? { calendarMoreItems: calendarMoreItems.map(item => ({ ...item })) } : {}),
         },
       };
+    },
+  };
+};
+
+
+// Native invoice cards (v2): up to three invoice_card events and at most one
+// invoice_open, after text_complete and before done. Each card is re-validated.
+const MAX_METABLOOM_INVOICE_CARDS = 3;
+const createMetabloomInvoiceStreamBridge = (baseDecoder, { allowInvoices = false, onInvoiceCards, onInvoiceOpen } = {}) => {
+  let buffer = '', failed = false, sawTextComplete = false, sawDone = false, open = null;
+  const cards = [];
+  const processLine = (line, terminated) => {
+    if (failed) return false;
+    const trimmed = line.trim();
+    let parsed = null;
+    if (trimmed.startsWith('{') && (trimmed.includes('"invoice_card"') || trimmed.includes('"invoice_open"')
+      || trimmed.includes('"text_complete"') || trimmed.includes('"done"'))) {
+      try { parsed = JSON.parse(trimmed); } catch { parsed = null; }
+    }
+    if (parsed && ['invoice_card', 'invoice_open'].includes(parsed.type)) {
+      if (!allowInvoices || !sawTextComplete || sawDone || line.length > 260000) { failed = true; return false; }
+      if (parsed.type === 'invoice_card') {
+        const card = exactKeys(parsed, ['type', 'card']) ? parseInvoiceCard(parsed.card) : null;
+        if (!card || cards.length >= MAX_METABLOOM_INVOICE_CARDS) { failed = true; return false; }
+        cards.push(card);
+      } else {
+        if (!exactKeys(parsed, ['type', 'invoiceId']) || !isInvoiceDocumentId(parsed.invoiceId) || open
+          || !cards.some(card => card.invoiceId === parsed.invoiceId)) { failed = true; return false; }
+        open = parsed.invoiceId;
+      }
+      return true;
+    }
+    if (parsed?.type === 'text_complete') sawTextComplete = true;
+    if (parsed?.type === 'done') sawDone = true;
+    const ok = baseDecoder.push(terminated ? `${line}\n` : line);
+    if (!ok) failed = true;
+    return ok;
+  };
+  return {
+    get offer() { return baseDecoder.offer; },
+    get calendarProposal() { return baseDecoder.calendarProposal; },
+    get calendarReceipt() { return baseDecoder.calendarReceipt; },
+    get calendarMoreItems() { return baseDecoder.calendarMoreItems; },
+    get invoiceCards() { return cards.length ? cards.map(card => ({ ...card })) : null; },
+    push(chunk) {
+      if (failed) return false;
+      if (typeof chunk !== 'string') { failed = true; return false; }
+      if (!chunk) return true;
+      buffer += chunk;
+      let newlineIndex = buffer.indexOf('\n');
+      while (newlineIndex !== -1) {
+        const line = buffer.slice(0, newlineIndex);
+        buffer = buffer.slice(newlineIndex + 1);
+        if (!processLine(line, true)) return false;
+        newlineIndex = buffer.indexOf('\n');
+      }
+      return true;
+    },
+    finish() {
+      if (!failed && buffer.length > 0) { const tail = buffer; buffer = ''; processLine(tail, false); }
+      if (failed) return { ok: false, error: 'Invalid stream.' };
+      const result = baseDecoder.finish();
+      if (!result?.ok) return result;
+      if (cards.length) { try { onInvoiceCards?.(cards.map(card => ({ ...card }))); } catch { /* Callback cannot break validated reply. */ } }
+      if (open) { try { onInvoiceOpen?.(open); } catch { /* Callback cannot break validated reply. */ } }
+      if (!cards.length) return result;
+      return { ...result, value: { ...result.value, invoiceCards: cards.map(card => ({ ...card })), ...(open ? { invoiceOpen: open } : {}) } };
     },
   };
 };
@@ -438,7 +511,7 @@ const getMetabloomWorkPresentation = ({ phase, activeTool, lastTool, summary, se
 };
 module.exports = { METABLOOM_AGENT_TIMEOUT_MS, MAX_METABLOOM_AGENT_CALLS,
   MAX_METABLOOM_GMAIL_AGENT_CALLS, MAX_METABLOOM_TOOL_PROGRESS, METABLOOM_PROGRESS_WAIT_MS,
-  METABLOOM_AGENT_TOOL_LABELS, parseMetabloomAgentActivity, parseMetabloomToolProgress,
+  METABLOOM_AGENT_TOOL_LABELS, MAX_METABLOOM_INVOICE_CARDS, createMetabloomInvoiceStreamBridge, parseMetabloomAgentActivity, parseMetabloomToolProgress,
   parseMetabloomAgentStatus, parseMetabloomCalendarStreamEvent, createMetabloomCalendarStreamBridge,
   parseMetabloomGmailStreamEvent, createMetabloomGmailStreamBridge,
   createMetabloomAgentLifecycle, getMetabloomWorkPresentation };

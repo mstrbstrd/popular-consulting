@@ -5,6 +5,12 @@ import { TextEncoder } from 'util';
 import { InvoiceGeneratorContent } from './InvoiceGeneratorPage';
 import { createGuidedInvoice } from '../utils/invoiceWorkspaceController';
 
+// This suite covers the page-bound invoice workspace (v1), still the path when
+// native chat invoices are switched off.
+const previousInvoicesV2 = process.env.REACT_APP_METABLOOM_INVOICES_V2;
+beforeAll(() => { process.env.REACT_APP_METABLOOM_INVOICES_V2 = '0'; });
+afterAll(() => { if (previousInvoicesV2 === undefined) delete process.env.REACT_APP_METABLOOM_INVOICES_V2; else process.env.REACT_APP_METABLOOM_INVOICES_V2 = previousInvoicesV2; });
+
 jest.mock('./InvoiceGeneratorBackground', () => () => null);
 jest.mock('./NavMenu', () => () => null);
 const conversationId = '11111111-1111-4111-8111-111111111111';
