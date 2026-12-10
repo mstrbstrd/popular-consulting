@@ -123,7 +123,7 @@ describe("Generated field-lab asset isolation", () => {
     expect(html.indexOf("dither-typography.css")).toBeGreaterThan(html.indexOf("main.fixture.css"));
   });
 
-  test.each(["", "engineering", "work", "orb", "game", "invoice-generator"])("does not load lab assets on /%s", (directory) => {
+  test.each(["", "engineering", "work", "orb", "game", "invoice-generator", "homepagepreview"])("does not load lab assets on /%s", (directory) => {
     const html = readRoute(directory);
     expect(html).not.toContain("dither-typography.css");
     expect(html).not.toContain("Cormorant+Garamond");

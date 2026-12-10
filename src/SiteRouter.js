@@ -14,6 +14,7 @@ const routeLoaders = {
   original: () => import('./App'), engineering: () => import('./App'), login: () => import('./App'),
   popcan: () => import('./components/PopcanPage'), work: () => import('./components/WorkPage'),
   orb: () => import('./components/AuthenticatedOrbPage'), home: () => import('./components/HomePage'),
+  homepagepreview: () => import('./components/HomepagePreviewPage'),
   'invoice-generator': () => import('./components/PrivateInvoicePage'), calendar: () => import('./components/CalendarPage'),
   logout: () => import('./components/AuthPage'),
   game: () => import('./components/StandaloneExperiencePage'), 'dither-canvas': () => import('./components/DitherCanvasPage'),
@@ -30,6 +31,7 @@ const WorkPage = React.lazy(() => import("./components/WorkPage"));
 const OrbPage = React.lazy(() => import("./components/AuthenticatedOrbPage"));
 const AuthPage = React.lazy(() => import("./components/AuthPage"));
 const HomePage = React.lazy(() => import("./components/HomePage"));
+const HomepagePreviewPage = React.lazy(() => import("./components/HomepagePreviewPage"));
 const PrivateInvoicePage = React.lazy(() => import('./components/PrivateInvoicePage'));
 const CalendarPage = React.lazy(() => import('./components/CalendarPage'));
 const DitherCanvasPage = React.lazy(() =>
@@ -55,6 +57,7 @@ export const SITE_VIEWS = Object.freeze({
   INVOICE_GENERATOR: "invoice-generator",
   CALENDAR: "calendar",
   HOME: "home",
+  HOMEPAGE_PREVIEW: "homepagepreview",
   LOGIN: "login",
   LOGOUT: "logout",
 });
@@ -65,6 +68,7 @@ export const resolveSiteView = (pathname = "/") => {
 
   if (normalized === "/login" || normalized === "/login/index.html") return SITE_VIEWS.LOGIN;
   if (normalized === "/home" || normalized === "/home/index.html") return SITE_VIEWS.HOME;
+  if (normalized === "/homepagepreview") return SITE_VIEWS.HOMEPAGE_PREVIEW;
   if (normalized === "/logout" || normalized === "/logout/index.html") return SITE_VIEWS.LOGOUT;
   if (normalized === "/popcan" || normalized === "/popcan/index.html") return SITE_VIEWS.POPCAN;
   if (normalized === "/work") return SITE_VIEWS.WORK;
@@ -113,6 +117,8 @@ const SiteRouter = ({ pathname = window.location.pathname, onReady }) => {
   let page;
   if (view === SITE_VIEWS.HOME) {
     page = <HomePage />;
+  } else if (view === SITE_VIEWS.HOMEPAGE_PREVIEW) {
+    page = <HomepagePreviewPage />;
   } else if (view === SITE_VIEWS.POPCAN) {
     page = <PopcanPage />;
   } else if (view === SITE_VIEWS.WORK) {
