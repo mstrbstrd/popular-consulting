@@ -97,8 +97,8 @@ export const FACELIFT_SERVICES = Object.freeze([
     lede: "So your team adopts it with confidence.",
     body: "We start with the work your team already does, find where AI genuinely helps, and train people on their own workflows and data boundaries.",
     tags: Object.freeze(["Workflow review", "Risk & data", "Hands-on training"]),
-    scene: Object.freeze({ mode: 0, metabloomPalette: "nova" }),
-    fallback: "nova",
+    scene: Object.freeze({ mode: 0, metabloomPalette: "metalbloom" }),
+    fallback: "metal",
   }),
 ]);
 
