@@ -24,7 +24,7 @@ html.homepage-preview-route[data-live-background-renderer] #root { overflow: vis
 .homepage-preview-page button { font-family: inherit; }
 .homepage-preview-page :is(a, button):focus-visible { outline: 2px solid var(--aetheris-teal); outline-offset: 5px; border-radius: 12px; box-shadow: var(--aetheris-focus-halo); }
 .homepage-preview-page :is(main, section):focus { outline: none; }
-.homepage-preview-page section { scroll-margin-top: 125px; }
+.homepage-preview-page :is(main, section) { scroll-margin-top: 125px; }
 .preview-width { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
 .preview-section { padding-block: 82px; }
 .preview-skip { position: fixed; top: 12px; left: 12px; z-index: 2000; transform: translateY(-200%); padding: 14px 20px; border-radius: 12px; background: var(--aetheris-panel); }
