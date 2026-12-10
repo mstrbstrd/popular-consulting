@@ -19,6 +19,8 @@ const { invoiceChatMessage, invoiceChatUpdate, change } = require('../src/testHe
 const { invoiceDraftView } = require('../src/components/metabloomInvoiceDraft');
 process.env.METABLOOM_VISUALS_ENABLED = 'true';
 process.env.METABLOOM_INVOICE_ENABLED = 'true';
+// This verifies v1 chat drafts; native chat invoices (v2) have their own suites.
+process.env.METABLOOM_INVOICES_V2 = 'false';
 // This suite deliberately retains the version-1 review-card handoff. The
 // companion fixture verifies the independently negotiated live page workflow.
 process.env.METABLOOM_WORKSPACE_ENABLED = 'false';

@@ -73,10 +73,13 @@ jobs:
       - run: npm test -- --watchAll=false --runInBand
         env:
           CI: true
+      # These browser checks cover the v1 chat drafts and page-bound workspace
+      # (the fallback when native chat invoices are off), so build with v2 off.
       - run: npm run build
         id: build
         env:
           CI: true
+          REACT_APP_METABLOOM_INVOICES_V2: '0'
       - name: Install browser fixture tooling
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.51.1
       - name: Verify authenticated local demos in a real browser
