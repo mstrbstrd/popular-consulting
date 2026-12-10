@@ -137,24 +137,33 @@ function createMetabloomPriceBookWorkflowStore(database = getMetabloomSavedWorkD
         || compiler !== METABLOOM_PRICE_BOOK_COMPILER || !revision(expectedVersion) || !requestIdValid(requestId)) throw error('price_book_invalid');
       const digest = hash({ draftId, draftRevision, expectedVersion, compiler: METABLOOM_PRICE_BOOK_COMPILER });
       const receiptKey = `${keys.draft}:publish:${requestId}`;
-      const prior = await receipt(receiptKey, digest, options);
-      if (prior !== null) {
+      const confirmedReceipt = prior => {
         try { const active = decodeActive(prior); if (active.version !== expectedVersion + 1) throw error(); return active; }
         catch { throw error(); }
-      }
+      };
+      // A duplicate retry can lose the race to its own first copy between the
+      // receipt check and the version checks below: return that copy's
+      // receipt instead of reporting a conflict.
+      const conflict = async () => {
+        const late = await receipt(receiptKey, digest, options);
+        if (late !== null) return confirmedReceipt(late);
+        throw error('price_book_conflict');
+      };
+      const prior = await receipt(receiptKey, digest, options);
+      if (prior !== null) return confirmedReceipt(prior);
       const draft = await this.read(identity, options);
-      if (!draft || draft.id !== draftId || draft.revision !== draftRevision) throw error('price_book_conflict');
+      if (!draft || draft.id !== draftId || draft.revision !== draftRevision) return conflict();
       if (priceBookDraftView(draft).status !== 'ready_for_review') throw error('price_book_incomplete');
       const book = compileMetabloomPriceBook(draft.rules);
       const active = await createMetabloomPriceBookStore(database).read(identity, options);
-      if ((active?.version || 0) !== expectedVersion) throw error('price_book_conflict');
+      if ((active?.version || 0) !== expectedVersion) return conflict();
       const next = { version: expectedVersion + 1, publishedAt: now(), book };
       decodeActive(JSON.stringify(next));
       const audit = { ...next, compiler: METABLOOM_PRICE_BOOK_COMPILER, draft };
       const result = await command(['EVAL', PUBLISH_SCRIPT, '5', keys.draft, keys.active, receiptKey,
         `${keys.active}:history:${next.version}`, `${keys.active}:history:${expectedVersion}`,
         digest, JSON.stringify(draft), String(expectedVersion), JSON.stringify(next), JSON.stringify(audit)], options);
-      if (Array.isArray(result) && result[0] === 'conflict') throw error('price_book_conflict');
+      if (Array.isArray(result) && result[0] === 'conflict') return conflict();
       if (!Array.isArray(result) || result[0] !== 'ok') throw error();
       const confirmed = decodeActive(result[1]);
       if (confirmed.version !== next.version || JSON.stringify(confirmed.book) !== JSON.stringify(book)) throw error();
