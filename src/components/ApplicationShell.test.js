@@ -210,7 +210,7 @@ test.each(['/work', '/dither-canvas'])('never mounts the index scene on direct %
   expect(mockSceneLifecycle).toEqual([]);
 });
 
-test.each(['/orb', '/orb/index.html', '/popcan', '/popcan/index.html'])('reuses the shared scene on direct %s loads', path => {
+test.each(['/orb', '/orb/index.html', '/popcan', '/popcan/index.html', '/homepagepreview', '/homepagepreview/', '/homepagepreview/index.html'])('reuses the shared scene on direct %s loads', path => {
   window.history.replaceState({}, '', path);
   render(<ApplicationShell />); advance(360);
   expect(screen.getByTestId('shared-scene')).toHaveAttribute('data-scene-path', path);

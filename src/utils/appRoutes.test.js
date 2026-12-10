@@ -1,4 +1,4 @@
-import { appDestination, clickedAppDestination, isAppRoute } from './appRoutes';
+import { appDestination, clickedAppDestination, isAppRoute, sharesImmersiveBackground } from './appRoutes';
 
 beforeEach(() => { window.history.replaceState({}, '', '/home'); document.body.innerHTML = ''; });
 test('limits client navigation to known routes and preserves startup graphics policy', () => {
@@ -21,4 +21,12 @@ test('keeps modified clicks, external destinations, download and same-page hashe
   anchor.href = '#workspace'; expect(clickedAppDestination(click({}))).toBeNull();
   anchor.href = 'mailto:shae@popcon.dev'; expect(clickedAppDestination(click({}))).toBeNull();
   anchor.href = '/api/auth/login'; expect(clickedAppDestination(click({}))).toBeNull();
+});
+
+test.each(['/homepagepreview', '/homepagepreview/', '/homepagepreview/index.html'])('keeps %s in the shared scene and client navigation', pathname => {
+  expect(isAppRoute(pathname)).toBe(true);
+  expect(sharesImmersiveBackground(pathname)).toBe(true);
+  expect(appDestination(pathname, 'https://example.com/?graphics=css').search).toBe('?graphics=css');
+  expect(sharesImmersiveBackground('/')).toBe(true);
+  expect(sharesImmersiveBackground('/work')).toBe(false);
 });

@@ -36,7 +36,7 @@ export const shouldUseHighFidelityMobileLight = ({
     isDark ||
     !hardwareWebGL ||
     !mobile ||
-    (!["/", "/home", "/orb", "/popcan"].includes(normalizePathname(pathname)) && !isLoginPath(pathname))
+    (!["/", "/home", "/homepagepreview", "/orb", "/popcan"].includes(normalizePathname(pathname)) && !isLoginPath(pathname))
   ) {
     return false;
   }
