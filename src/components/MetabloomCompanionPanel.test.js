@@ -212,8 +212,8 @@ describe('docked overlay refinement', () => {
     const panel = read('MetabloomCompanionPanel.css');
     const docked = '\\.metabloom-assistant-host\\[data-assistant-presentation="docked"\\] \\.orb-page';
     const rule = (selector) => new RegExp(`(?:^|\\n)${docked} ${selector} \\{([^}]*)\\}`).exec(host)?.[1] || '';
-    expect(shared).toMatch(/:is\([^)]*\.metabloom-companion\) \{\s*--lg-clear-fill:/);
-    expect(shared).toMatch(/@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\) \{\s*:is\([^)]*\.metabloom-companion\)/);
+    expect(shared).toMatch(/:is\([^)]*\.metabloom-companion[^)]*\) \{\s*--lg-clear-fill:/);
+    expect(shared).toMatch(/@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\) \{\s*:is\([^)]*\.metabloom-companion[^)]*\)/);
     // The panel and the dock's buttons are the nav pill's clear glass; the dock's
     // buttons and header actions take its rim lens in Chromium.
     const sheet = /\.metabloom-companion__panel::before \{([^}]*)\}/.exec(panel)[1];

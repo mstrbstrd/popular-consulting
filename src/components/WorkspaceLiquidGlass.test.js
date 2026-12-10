@@ -21,7 +21,7 @@ describe('one liquid glass system across the signed-in workspace', () => {
     const invoicePage = read('InvoiceGeneratorPage.js');
     expect(invoicePage.indexOf('import "./InvoiceGeneratorScene.css";')).toBeLessThan(invoicePage.indexOf('import "./LiquidGlass.css";'));
     expect(invoicePage.indexOf('import "./LiquidGlass.css";')).toBeLessThan(invoicePage.indexOf('import "./InvoiceLiquidGlass.css";'));
-    expect(shared).toMatch(/:is\(\.orb-page, \.home-page, \.popcan-page, \.invoice-page, \.calendar-page, \.invoice-site-navigation, \.metabloom-assistant-launcher, \.metabloom-companion\) \{\s*--lg-clear-fill:/);
+    expect(shared).toMatch(/:is\(\.orb-page, \.home-page, \.popcan-page, \.invoice-page, \.calendar-page, \.invoice-site-navigation, \.metabloom-assistant-launcher, \.metabloom-companion, \.auth-page--embedded\) \{\s*--lg-clear-fill:/);
   });
 
   test('every Canvas and invoice selector stays inside its own tool', () => {

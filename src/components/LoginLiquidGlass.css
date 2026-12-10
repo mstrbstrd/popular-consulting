@@ -1,0 +1,131 @@
+/* Liquid Glass for the Login section, on the Orb's materials and tokens
+   (LiquidGlass.css scopes them to .auth-page--embedded).
+
+   Login lives inside the immersive shell's .section-container, whose
+   will-change: transform, opacity makes it a backdrop root: a backdrop filter
+   in here samples only the section's own (transparent) content, never the
+   aperture field behind it. Frost would be a no-op and a refraction lens turns
+   that partial alpha grey, so, like Home's cards, these are unfrosted glass:
+   tinted fill, specular rim and depth, the live field left unblurred behind.
+     card    — a reading surface over the field, so the menu-strength tint the
+               Orb uses for its workspace panel; no painted spectral ring
+     actions — the Orb's clear-glass capsules (clear fill, specular rim, text
+               halo) with the Aetheris spectral ring as a masked ::before
+     content — notices, help and the back link are lenses
+   No transforms on glass (Chrome clip desync). */
+
+/* ---------- Card: unfrosted regular glass ---------- */
+.auth-page.auth-page--embedded .auth-card {
+  border: 0;
+  border-radius: var(--lg-radius-menu);
+  color: var(--aetheris-ink);
+  background: var(--lg-menu-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--lg-specular), var(--lg-shadow);
+}
+.auth-page.auth-page--embedded .auth-eyebrow { color: color-mix(in srgb, var(--aetheris-ink) 72%, transparent); }
+
+/* ---------- Actions: clear glass controls ---------- */
+.auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button) {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 999px;
+  color: var(--aetheris-ink);
+  background: var(--lg-clear-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--lg-specular), var(--lg-shadow);
+  text-shadow: var(--lg-text-halo);
+  transform: none;
+  transition: background-color var(--aetheris-motion-fast, 150ms) var(--aetheris-ease-standard, ease);
+}
+.auth-page.auth-page--embedded .auth-primary { padding-inline: 22px; }
+.auth-page.auth-page--embedded .auth-notice button { padding-inline: 18px; }
+/* The Aetheris spectral ring: soft at rest, full on hover and keyboard focus.
+   The primary action carries the full spectrum, like the Orb's model dialog. */
+.auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--aetheris-spectral-border-soft);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.auth-page.auth-page--embedded .auth-primary::before { background: var(--aetheris-spectral); }
+@media (hover: hover) {
+  .auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button):hover:not(:disabled) {
+    background: var(--lg-clear-fill-hover);
+    transform: none;
+    box-shadow: var(--lg-specular), var(--lg-shadow);
+  }
+  .auth-page.auth-page--embedded .auth-notice button:hover:not(:disabled)::before { background: var(--aetheris-spectral); }
+}
+.auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button):active:not(:disabled) { background: var(--lg-lens); }
+.auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button):focus-visible {
+  outline: 2px solid var(--aetheris-focus-line);
+  outline-offset: 2px;
+  box-shadow: var(--lg-specular), var(--lg-shadow), var(--aetheris-focus-halo);
+}
+.auth-page.auth-page--embedded .auth-notice button:focus-visible::before { background: var(--aetheris-spectral); }
+.auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button):disabled { background: var(--lg-clear-fill); }
+
+/* ---------- Content inside the card: lenses ---------- */
+.auth-page.auth-page--embedded .auth-notice {
+  border: 0;
+  border-radius: 18px;
+  background: var(--lg-lens-hover);
+  box-shadow: var(--lg-lens-edge);
+}
+.auth-page.auth-page--embedded .auth-notice[role='alert'] {
+  box-shadow: var(--lg-lens-edge), inset 0 0 0 1px color-mix(in srgb, #d22c50 44%, transparent);
+}
+/* Secondary links are capsule lenses, like the Orb sidebar's inset controls. */
+.auth-page.auth-page--embedded .auth-back {
+  padding-inline: 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  background: var(--lg-lens-hover);
+  box-shadow: var(--lg-lens-edge);
+  transition: background-color var(--aetheris-motion-fast, 150ms) var(--aetheris-ease-standard, ease);
+}
+.auth-page.auth-page--embedded .auth-help summary {
+  padding-inline: 14px;
+  margin-inline: -14px;
+  border-radius: 999px;
+  transition: background-color var(--aetheris-motion-fast, 150ms) var(--aetheris-ease-standard, ease);
+}
+@media (hover: hover) {
+  .auth-page.auth-page--embedded .auth-back:hover { background: var(--lg-lens); }
+  .auth-page.auth-page--embedded .auth-help summary:hover { background: var(--lg-lens-hover); box-shadow: inset 0 1px 0.5px var(--lg-spec-top); }
+}
+.auth-page.auth-page--embedded :is(.auth-back, .auth-help summary):focus-visible {
+  outline: 2px solid var(--aetheris-focus-line);
+  outline-offset: 2px;
+  box-shadow: var(--lg-lens-edge), var(--aetheris-focus-halo);
+}
+.auth-page.auth-page--embedded .auth-checkbox input { accent-color: var(--aetheris-teal); }
+
+/* ---------- Fallbacks ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button, .auth-back, .auth-help summary) { transition: none; }
+}
+@media (forced-colors: active) {
+  .auth-page.auth-page--embedded .auth-card,
+  .auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button),
+  .auth-page.auth-page--embedded .auth-notice,
+  .auth-page.auth-page--embedded .auth-back {
+    color: CanvasText; background: Canvas; border: 1px solid CanvasText;
+    box-shadow: none; text-shadow: none;
+  }
+  .auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button)::before { display: none; }
+  .auth-page.auth-page--embedded :is(.auth-primary, .auth-notice button, .auth-back, .auth-help summary):focus-visible { outline-color: Highlight; }
+}

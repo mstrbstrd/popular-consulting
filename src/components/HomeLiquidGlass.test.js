@@ -13,8 +13,8 @@ const selectors = css => strip(css).replace(/@[^{]+\{/g, '').match(/[^{}]+(?=\{)
   .filter(selector => !/^(from|to|\d+%)$/.test(selector));
 
 describe('shared liquid glass and nav chrome', () => {
-  test('applies only inside the signed-in workspace: Home, Orb, Canvas and the Invoice Generator', () => {
-    const scope = /:is\(\.orb-page, \.home-page, \.popcan-page, \.invoice-page, \.calendar-page, \.invoice-site-navigation(, \.metabloom-assistant-launcher, \.metabloom-companion)?\)|\.home-page/;
+  test('applies only inside the signed-in workspace (Home, Orb, Canvas, the Invoice Generator) and the Login card', () => {
+    const scope = /:is\(\.orb-page, \.home-page, \.popcan-page, \.invoice-page, \.calendar-page, \.invoice-site-navigation(, \.metabloom-assistant-launcher, \.metabloom-companion, \.auth-page--embedded)?\)|\.home-page/;
     selectors(shared).forEach(selector => expect(selector).toMatch(scope));
     selectors(home).forEach(selector => expect(selector).toMatch(/\.home-page/));
   });

@@ -5,6 +5,8 @@ import { getInvoiceDraftKey } from '../utils/invoiceDraftKey';
 import NavMenu from './NavMenu';
 import './AuthPage.css';
 import './LoginSection.css';
+import './LiquidGlass.css';
+import './LoginLiquidGlass.css';
 
 export default function AuthPage({ logoutPage = false, embedded = false }) {
   const sectionRef = useRef(null);
