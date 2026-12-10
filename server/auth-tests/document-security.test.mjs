@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { documentSecurityHeaders } from '../document-security.mjs';
+import { documentSecurityHeaders, PUBLIC_FORM_ACTION } from '../document-security.mjs';
 import { PRIVATE_HEADERS } from '../auth-session.mjs';
 
 test('public app documents keep the private script/framing boundary without private cache or indexing headers', () => {
   const headers = documentSecurityHeaders();
-  assert.equal(headers['Content-Security-Policy'], PRIVATE_HEADERS['Content-Security-Policy']);
+  assert.equal(
+    headers['Content-Security-Policy'],
+    PRIVATE_HEADERS['Content-Security-Policy'].replace("form-action 'self'", PUBLIC_FORM_ACTION),
+  );
   assert.equal(headers['X-Frame-Options'], 'DENY');
   assert.equal(headers['Referrer-Policy'], 'no-referrer');
   assert.equal(headers['Cache-Control'], undefined);
@@ -19,4 +22,11 @@ test('only an explicitly configured HTTPS telemetry origin extends public connec
     assert(!policy.includes('secret@'));
     assert(!policy.includes("script-src 'self' 'unsafe-inline'"));
   }
+});
+test('public documents may post only to the Formspree contact inbox; private routes keep self', () => {
+  const policy = documentSecurityHeaders()['Content-Security-Policy'];
+  assert.match(policy, /form-action 'self' https:\/\/formspree\.io(;|$)/);
+  assert.equal((policy.match(/form-action/g) || []).length, 1);
+  assert.match(PRIVATE_HEADERS['Content-Security-Policy'], /form-action 'self'(;|$)/);
+  assert(!PRIVATE_HEADERS['Content-Security-Policy'].includes('formspree'));
 });
