@@ -48,7 +48,6 @@ jest.mock("./components/WorkPage", () => {
 });
 
 jest.mock("./components/HomePage", () => () => <div data-testid="home-page">Home</div>);
-jest.mock("./components/HomepagePreviewPage", () => () => <div data-testid="homepage-preview-page">Homepage preview</div>);
 
 jest.mock("./components/OrbPage", () => {
   const ReactModule = require("react");
@@ -130,9 +129,6 @@ describe("SiteRouter", () => {
     ["/home", SITE_VIEWS.HOME],
     ["/home/", SITE_VIEWS.HOME],
     ["/home/index.html", SITE_VIEWS.HOME],
-    ["/homepagepreview", SITE_VIEWS.HOMEPAGE_PREVIEW],
-    ["/homepagepreview/", SITE_VIEWS.HOMEPAGE_PREVIEW],
-    ["/homepagepreview/index.html", SITE_VIEWS.HOMEPAGE_PREVIEW],
   ])("resolves %s to %s", (pathname, expected) => {
     expect(resolveSiteView(pathname)).toBe(expected);
   });
@@ -214,34 +210,6 @@ describe("SiteRouter", () => {
 
     expect(await screen.findByTestId("dither-canvas-page")).toBeInTheDocument();
     expect(screen.queryByTestId("graphics-fallback-page")).not.toBeInTheDocument();
-  });
-
-  test("renders the public homepage preview independently of the original home and immersive deep links", async () => {
-    const { rerender } = render(<SiteRouter pathname="/homepagepreview" />);
-    expect(await screen.findByTestId("homepage-preview-page")).toBeInTheDocument();
-    expect(screen.queryByTestId("immersive-site")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-page")).not.toBeInTheDocument();
-    expect(screen.getByTestId("section-deep-link-bridge")).toHaveAttribute("data-enabled", "false");
-
-    rerender(<SiteRouter pathname="/" />);
-    expect(await screen.findByTestId("immersive-site")).toHaveAttribute("data-mode", IMMERSIVE_MODES.ORIGINAL);
-    expect(screen.queryByTestId("homepage-preview-page")).not.toBeInTheDocument();
-  });
-
-  test("serves preview metadata before the catch-all without indexing or caching the design draft", () => {
-    expect(metadata.homepagePreview.canonical).toBe("https://popular-consulting.com/homepagepreview");
-    expect(metadata.homepagePreview.robots).toBe("noindex,nofollow,noarchive");
-    const catchAll = deployment.rewrites.findIndex(rule => rule.source.includes("?!static"));
-    for (const source of ["/homepagepreview", "/homepagepreview/:path*"]) {
-      const index = deployment.rewrites.findIndex(rule => rule.source === source);
-      expect(index).toBeGreaterThanOrEqual(0);
-      expect(index).toBeLessThan(catchAll);
-      expect(deployment.rewrites[index].destination).toBe("/homepagepreview/index.html");
-      expect(deployment.headers.find(rule => rule.source === source).headers).toEqual(expect.arrayContaining([
-        { key: "Cache-Control", value: "no-store, max-age=0" },
-        { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
-      ]));
-    }
   });
 
   test("fails closed to the field-lab fallback when automatic WebGL probing is unavailable", async () => {
