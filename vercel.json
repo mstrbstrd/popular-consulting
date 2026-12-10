@@ -1,20 +1,6 @@
 {
   "headers": [
     {
-      "source": "/homepagepreview",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
-        { "key": "Cache-Control", "value": "no-store, max-age=0" }
-      ]
-    },
-    {
-      "source": "/homepagepreview/:path*",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
-        { "key": "Cache-Control", "value": "no-store, max-age=0" }
-      ]
-    },
-    {
       "source": "/_private/:path*",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
@@ -169,8 +155,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/homepagepreview", "destination": "/homepagepreview/index.html" },
-    { "source": "/homepagepreview/:path*", "destination": "/homepagepreview/index.html" },
     { "source": "/sms-consent", "destination": "/sms-consent/index.html" },
     { "source": "/terms", "destination": "/terms/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },

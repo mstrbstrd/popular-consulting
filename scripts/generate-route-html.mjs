@@ -190,10 +190,9 @@ writeRoute("ditherCanvas", "dither-canvas");
 writeRoute("invoiceGenerator", "invoice-generator");
 writeRoute("calendar", "calendar");
 writeRoute("home", "home");
-writeRoute("homepagePreview", "homepagepreview");
 writeRoute("login", "login");
 writeRoute("logout", "logout");
 
 console.log(
-  "Generated route-specific HTML metadata for /, /engineering, /work, /popcan, /orb, /game, /dither-canvas, /invoice-generator, /calendar, /home, /homepagepreview, /login, and /logout.",
+  "Generated route-specific HTML metadata for /, /engineering, /work, /popcan, /orb, /game, /dither-canvas, /invoice-generator, /calendar, /home, /login, and /logout.",
 );
