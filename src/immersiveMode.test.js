@@ -8,6 +8,7 @@ describe("resolveImmersivePresentation", () => {
     expect(resolveImmersivePresentation()).toEqual({
       mode: IMMERSIVE_MODES.ORIGINAL,
       showAnimatedLogo: true,
+      showFacelift: false,
       showProfessionalHero: false,
     });
   });
@@ -18,7 +19,17 @@ describe("resolveImmersivePresentation", () => {
     ).toEqual({
       mode: IMMERSIVE_MODES.ENGINEERING,
       showAnimatedLogo: false,
+      showFacelift: false,
       showProfessionalHero: true,
+    });
+  });
+
+  test("keeps the animated logo for the facelift preview", () => {
+    expect(resolveImmersivePresentation(IMMERSIVE_MODES.FACELIFT)).toEqual({
+      mode: IMMERSIVE_MODES.FACELIFT,
+      showAnimatedLogo: true,
+      showFacelift: true,
+      showProfessionalHero: false,
     });
   });
 
@@ -34,6 +45,7 @@ describe("resolveImmersivePresentation", () => {
     undefined,
     IMMERSIVE_MODES.ORIGINAL,
     IMMERSIVE_MODES.ENGINEERING,
+    IMMERSIVE_MODES.FACELIFT,
     "unexpected",
   ])("never mounts both opening identities for %p", (requestedMode) => {
     const { showAnimatedLogo, showProfessionalHero } =

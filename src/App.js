@@ -19,10 +19,23 @@ import { MAIN_APP_EXPERIENCE_PLAN } from "./experiencePlacement";
 import routeMetadata from "./content/routeMetadata.json";
 import { LOGIN_SECTION_INDEX } from "./utils/loginScene";
 import { SITE_AUDIENCES } from "./content/siteCopy";
+import {
+  FACELIFT_NAV_LINKS,
+  FACELIFT_SECTION_LABELS,
+} from "./components/facelift/faceliftContent";
 
 const OrbSection = lazy(() => import("./components/OrbSection"));
 const LoadingOverlay = lazy(() => import("./components/LoadingOverlay"));
 const LoginSection = lazy(() => import("./components/AuthPage"));
+const FaceliftSection = lazy(() => import("./components/facelift/FaceliftSection"));
+
+// Section shells for /faceliftpreview. ParallaxBackground clones each child
+// with isActive, so the slot forwards it into the lazily loaded section.
+const FaceliftSlot = (props) => (
+  <Suspense fallback={null}>
+    <FaceliftSection {...props} />
+  </Suspense>
+);
 
 const MainAppLoginSection = () => (
   <Suspense fallback={null}>
@@ -39,6 +52,7 @@ const MainAppOrbSection = (props) => (
 const IMMERSIVE_METADATA = {
   [IMMERSIVE_MODES.ORIGINAL]: routeMetadata.root,
   [IMMERSIVE_MODES.ENGINEERING]: routeMetadata.engineering,
+  [IMMERSIVE_MODES.FACELIFT]: routeMetadata.faceliftPreview,
 };
 
 const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) => {
@@ -56,6 +70,13 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
     presentation.mode === IMMERSIVE_MODES.ENGINEERING
       ? SITE_AUDIENCES.ENGINEERING
       : SITE_AUDIENCES.BUSINESS;
+
+  const isFacelift = presentation.showFacelift;
+  React.useLayoutEffect(() => {
+    if (!isFacelift) return undefined;
+    document.documentElement.classList.add("facelift-route");
+    return () => document.documentElement.classList.remove("facelift-route");
+  }, [isFacelift]);
 
   const handleBeforeSectionChange = React.useCallback(({ from, to }) => {
     const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -182,7 +203,14 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
   // Build the section list without boolean or null placeholders. React.Children.count
   // treats those placeholders as children, which previously created a blank final
   // navigation destination while the orb was configured as route-only.
-  const mainAppSections = [
+  const faceliftSections = [
+    <FaceliftSlot key="hero" kind="hero" />,
+    <FaceliftSlot key="story" kind="story" />,
+    <FaceliftSlot key="services" kind="services" />,
+    <FaceliftSlot key="contact" kind="contact" />,
+  ];
+
+  const mainAppSections = isFacelift ? faceliftSections : [
     <DitherHero key="hero" />,
     <BioSection key="about" audience={audience} />,
     <ServicesSection key="services" audience={audience} />,
@@ -190,7 +218,7 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
     <MainAppLoginSection key="login" />,
   ];
 
-  if (MAIN_APP_EXPERIENCE_PLAN.orbInMainApp) {
+  if (!isFacelift && MAIN_APP_EXPERIENCE_PLAN.orbInMainApp) {
     mainAppSections.push(<MainAppOrbSection key="orb" />);
   }
 
@@ -205,14 +233,34 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
         </a>
 
         <div style={pageHideStyle}>
-          <NavMenu audience={audience} initialSection={initialSection} />
+          <NavMenu
+            audience={audience}
+            initialSection={initialSection}
+            links={isFacelift ? FACELIFT_NAV_LINKS : null}
+          />
 
-          {presentation.showAnimatedLogo && <HeroLogo />}
+          {presentation.showAnimatedLogo && (isFacelift
+            ? <HeroLogo showWelcome={false} anchorTop="var(--facelift-logo-top, 31%)" className="fl-logo" />
+            : <HeroLogo />)}
 
           <main id="main-content" aria-label={mainLabel}>
             {presentation.showProfessionalHero && <ProfessionalHero />}
-            <ParallaxBackground initialSection={initialSection} onBeforeSectionChange={handleBeforeSectionChange}>{mainAppSections}</ParallaxBackground>
+            <ParallaxBackground
+              initialSection={initialSection}
+              onBeforeSectionChange={handleBeforeSectionChange}
+              sectionLabels={isFacelift ? FACELIFT_SECTION_LABELS : undefined}
+            >
+              {mainAppSections}
+            </ParallaxBackground>
           </main>
+
+          {isFacelift && (
+            <p className="fl fl-badge">
+              <span className="fl-badge__dot" aria-hidden="true" />
+              <span>Facelift preview</span>
+              <a href="/">Current site</a>
+            </p>
+          )}
         </div>
 
         <Suspense fallback={null}>

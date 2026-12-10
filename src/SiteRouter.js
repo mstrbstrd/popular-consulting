@@ -11,7 +11,7 @@ import { useAppNavigation } from './contexts/AppNavigationContext';
 import { resolveSectionDeepLink } from './components/SectionDeepLinkBridge';
 
 const routeLoaders = {
-  original: () => import('./App'), engineering: () => import('./App'), login: () => import('./App'),
+  original: () => import('./App'), engineering: () => import('./App'), login: () => import('./App'), 'facelift-preview': () => import('./App'),
   popcan: () => import('./components/PopcanPage'), work: () => import('./components/WorkPage'),
   orb: () => import('./components/AuthenticatedOrbPage'), home: () => import('./components/HomePage'),
   'invoice-generator': () => import('./components/PrivateInvoicePage'), calendar: () => import('./components/CalendarPage'),
@@ -47,6 +47,7 @@ const EXPERIENCES = Object.freeze({ GAME: "game" });
 export const SITE_VIEWS = Object.freeze({
   ORIGINAL: "original",
   ENGINEERING: "engineering",
+  FACELIFT_PREVIEW: "facelift-preview",
   WORK: "work",
   POPCAN: "popcan",
   ORB: "orb",
@@ -69,6 +70,7 @@ export const resolveSiteView = (pathname = "/") => {
   if (normalized === "/popcan" || normalized === "/popcan/index.html") return SITE_VIEWS.POPCAN;
   if (normalized === "/work") return SITE_VIEWS.WORK;
   if (normalized === "/engineering") return SITE_VIEWS.ENGINEERING;
+  if (normalized === "/faceliftpreview") return SITE_VIEWS.FACELIFT_PREVIEW;
   if (normalized === "/orb") return SITE_VIEWS.ORB;
   if (normalized === "/game") return SITE_VIEWS.GAME;
   if (normalized === "/dither-canvas") return SITE_VIEWS.DITHER_CANVAS;
@@ -142,14 +144,16 @@ const SiteRouter = ({ pathname = window.location.pathname, onReady }) => {
         immersiveMode={
           view === SITE_VIEWS.ENGINEERING
             ? IMMERSIVE_MODES.ENGINEERING
-            : IMMERSIVE_MODES.ORIGINAL
+            : view === SITE_VIEWS.FACELIFT_PREVIEW
+              ? IMMERSIVE_MODES.FACELIFT
+              : IMMERSIVE_MODES.ORIGINAL
         }
       />
     );
   }
 
   const enableSectionDeepLinks =
-    view === SITE_VIEWS.ORIGINAL || view === SITE_VIEWS.ENGINEERING || view === SITE_VIEWS.LOGIN;
+    view === SITE_VIEWS.ORIGINAL || view === SITE_VIEWS.ENGINEERING || view === SITE_VIEWS.FACELIFT_PREVIEW || view === SITE_VIEWS.LOGIN;
 
   return (
     <>

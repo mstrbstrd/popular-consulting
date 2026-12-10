@@ -30,7 +30,7 @@ describe("parallax contact focus boundary", () => {
       source.match(/isContactTextEntryFocused\(\)/g),
     ).toHaveLength(3);
     expect(source).toContain(
-      'activeElement.closest?.("#contact form")',
+      'activeElement.closest?.("#contact form, form[data-section-text-entry]")',
     );
   });
 });

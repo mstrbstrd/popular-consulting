@@ -9,6 +9,16 @@
     "robots": "index,follow",
     "noscript": "Popular Consulting designs and builds custom software, practical AI integrations, and e-commerce systems from Kelowna, BC. Contact shae@popcon.dev."
   },
+  "faceliftPreview": {
+    "path": "/faceliftpreview",
+    "title": "Facelift Preview | Popular Consulting",
+    "description": "A preview of the next Popular Consulting homepage: custom software, AI and e-commerce, built around your business.",
+    "canonical": "https://popular-consulting.com/faceliftpreview",
+    "socialTitle": "Facelift Preview | Popular Consulting",
+    "socialDescription": "Tell us what needs to work, and we'll make it pop.",
+    "robots": "noindex,nofollow,noarchive",
+    "noscript": "This homepage preview requires JavaScript. Visit https://popular-consulting.com/ or contact shae@popcon.dev."
+  },
   "engineering": {
     "path": "/engineering",
     "title": "Shaedan Hawse | Engineering Lead, Full Stack, AI & Commerce Systems",

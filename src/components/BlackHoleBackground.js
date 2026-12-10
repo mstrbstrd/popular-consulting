@@ -35,7 +35,7 @@ export const isImmersiveBlackHolePath = (pathname = "/") =>
   !NON_IMMERSIVE_PATHS.has(normalizePathname(pathname));
 
 export const isMobileBlackHolePath = (pathname = "/") =>
-  (["/", "/home", "/orb", "/popcan"].includes(normalizePathname(pathname)) || isLoginPath(pathname));
+  (["/", "/faceliftpreview", "/home", "/orb", "/popcan"].includes(normalizePathname(pathname)) || isLoginPath(pathname));
 
 export const canAttemptMobileBlackHole = (signals = {}) =>
   canAttemptHighFidelityMobileGraphics(signals);

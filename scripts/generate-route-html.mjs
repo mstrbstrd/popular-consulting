@@ -121,6 +121,10 @@ const IMMERSIVE_FONTS_HREF =
 const ENGINEERING_FONTS_HREF = IMMERSIVE_FONTS_HREF;
 const WORK_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+/* The facelift preview keeps the shared immersive fonts and adds the heavy
+   Hanken Grotesk weights (and the italic used for "pop!") from the commercials. */
+const FACELIFT_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&family=JetBrains+Mono:wght@400;500&family=Poppins:ital,wght@0,200;0,600;1,100;1,200&display=swap";
 const ENGINEERING_CARD_LINK =
   '<link rel="stylesheet" href="/engineering-card.css?v=20260730a" />';
 const WORK_TYPOGRAPHY_LINK =
@@ -152,6 +156,12 @@ const writeRoute = (routeKey, destinationDirectory) => {
       `${ENGINEERING_CARD_LINK}</head>`,
       "closing head tag for engineering card styles",
     );
+  }
+  if (routeKey === "faceliftPreview") {
+    if (!html.includes(IMMERSIVE_FONTS_HREF)) {
+      throw new Error("Could not find route font stylesheet in build/index.html.");
+    }
+    html = html.replace(IMMERSIVE_FONTS_HREF, FACELIFT_FONTS_HREF);
   }
   if (routeKey === "work") {
     if (!html.includes(IMMERSIVE_FONTS_HREF)) {
@@ -190,9 +200,10 @@ writeRoute("ditherCanvas", "dither-canvas");
 writeRoute("invoiceGenerator", "invoice-generator");
 writeRoute("calendar", "calendar");
 writeRoute("home", "home");
+writeRoute("faceliftPreview", "faceliftpreview");
 writeRoute("login", "login");
 writeRoute("logout", "logout");
 
 console.log(
-  "Generated route-specific HTML metadata for /, /engineering, /work, /popcan, /orb, /game, /dither-canvas, /invoice-generator, /calendar, /home, /login, and /logout.",
+  "Generated route-specific HTML metadata for /, /engineering, /work, /popcan, /orb, /game, /dither-canvas, /invoice-generator, /calendar, /home, /faceliftpreview, /login, and /logout.",
 );

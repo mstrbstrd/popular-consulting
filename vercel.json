@@ -1,6 +1,20 @@
 {
   "headers": [
     {
+      "source": "/faceliftpreview",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store, max-age=0" }
+      ]
+    },
+    {
+      "source": "/faceliftpreview/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store, max-age=0" }
+      ]
+    },
+    {
       "source": "/_private/:path*",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
@@ -155,6 +169,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/faceliftpreview", "destination": "/faceliftpreview/index.html" },
+    { "source": "/faceliftpreview/:path*", "destination": "/faceliftpreview/index.html" },
     { "source": "/sms-consent", "destination": "/sms-consent/index.html" },
     { "source": "/terms", "destination": "/terms/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },

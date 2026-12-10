@@ -33,11 +33,11 @@ export const isContactTextEntryFocused = (
   const activeElement = documentObject?.activeElement;
   return Boolean(
     activeElement?.matches?.("input, textarea, select") &&
-      activeElement.closest?.("#contact form"),
+      activeElement.closest?.("#contact form, form[data-section-text-entry]"),
   );
 };
 
-export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSectionChange }) => {
+export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSectionChange, sectionLabels = SECTION_LABELS }) => {
   const totalSections = Children.count(children) || 0;
   const initialIndex = Math.max(0, Math.min(totalSections - 1, Math.floor(Number(initialSection) || 0)));
   const { isDark } = useThemeMode();
@@ -437,7 +437,7 @@ export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSecti
           {Array(totalSections)
             .fill(0)
             .map((_, index) => {
-              const label = SECTION_LABELS[index] || `Section ${index + 1}`;
+              const label = sectionLabels[index] || `Section ${index + 1}`;
               return (
                 <button
                   key={index}
@@ -458,7 +458,7 @@ export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSecti
           <button
             className="scroll-indicator"
             onClick={() => goToSection(1)}
-            aria-label="Scroll to About section"
+            aria-label={`Scroll to ${sectionLabels[1] || "About"} section`}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();

@@ -12,12 +12,13 @@ import { clickedAppDestination } from '../utils/appRoutes';
 // Standalone pages use real route links, not homepage-only section-dot clicks.
 // `brandHref` sends the logo to a page instead of the immersive Welcome section:
 // signed-in tools (the Orb) pass /home, so the logo never lands on Welcome.
-const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initialSection = 0, brandHref = null }) => {
+const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initialSection = 0, brandHref = null, links = null }) => {
   const { isDark, toggleTheme } = useThemeMode();
   const { status } = useAuth();
   const appNavigation = useAppNavigation();
   const navigation = getSiteCopy(audience).navigation;
-  const navLinks = status === 'authenticated' && navigation.signedInLinks ? navigation.signedInLinks : navigation.links;
+  // `links` lets a preview route supply its own section map without changing the shared audience copy.
+  const navLinks = links || (status === 'authenticated' && navigation.signedInLinks ? navigation.signedInLinks : navigation.links);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isVisible, setIsVisible] = useState(standalone || initialSection !== 0);

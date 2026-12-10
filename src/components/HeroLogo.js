@@ -11,7 +11,7 @@ import './IntroBranding.css';
 
 const WELCOME = 'Welcome';
 
-const HeroLogo = ({ active, onEnter, immediate = false, label = 'Popular Consulting — enter the site' }) => {
+const HeroLogo = ({ active, onEnter, immediate = false, label = 'Popular Consulting — enter the site', showWelcome = true, anchorTop = '50%', className = '' }) => {
   const controlled = active !== undefined;
   const [reducedMotion, setReducedMotion] = useState(() => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches));
   // ── Visibility ────────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ const HeroLogo = ({ active, onEnter, immediate = false, label = 'Popular Consult
   const [welcomeText,    setWelcomeText]    = useState('');
 
   useEffect(() => {
-    if (!logoVisible || !isFirstVisitRef.current) return;
+    if (!showWelcome || !logoVisible || !isFirstVisitRef.current) return;
     if (reducedMotion) { setWelcomeVisible(true); setWelcomeText(WELCOME); return undefined; }
     typeTimeoutRef.current = setTimeout(() => {
       if (!isFirstVisitRef.current) return;
@@ -94,7 +94,7 @@ const HeroLogo = ({ active, onEnter, immediate = false, label = 'Popular Consult
       clearTimeout(typeTimeoutRef.current);
       clearInterval(typeIntervalRef.current);
     };
-  }, [logoVisible, reducedMotion]);
+  }, [logoVisible, reducedMotion, showWelcome]);
 
   useEffect(() => {
     if (!isHeroActive) {
@@ -118,12 +118,12 @@ const HeroLogo = ({ active, onEnter, immediate = false, label = 'Popular Consult
     <>
       {/* Fixed centred wrapper — never moves with section transitions */}
       <div
-        className="intro-branding__hero"
+        className={`intro-branding__hero${className ? ` ${className}` : ""}`}
         aria-hidden={!isHeroActive}
         inert={!isHeroActive ? '' : undefined}
         style={{
           position:      'fixed',
-          top:           '50%',
+          top:           anchorTop,
           left:          '50%',
           transform:     'translate(-50%, -50%)',
           zIndex:        25,
