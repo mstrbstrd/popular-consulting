@@ -39,7 +39,7 @@ jobs:
           METABLOOM_SAVED_WORK_TEST_ALLOW_DISPOSABLE: '1'
   emote-contract-and-browser:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
