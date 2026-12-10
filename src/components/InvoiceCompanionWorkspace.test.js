@@ -43,7 +43,7 @@ test('the guided actual editor shows missing choices and exposes only the narrow
   fireEvent.click(screen.getByRole('button', { name: /Add line item/ }));
   expect(screen.getByLabelText('Quantity')).toHaveValue(''); expect(screen.getByLabelText('Apply GST to item 1')).toHaveValue('');
   expect(screen.getByLabelText('Apply PST to item 1')).toHaveValue('');
-  fireEvent.click(screen.getByRole('button', { name: /Print \/ save PDF/ })); expect(window.print).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /^Print$/ })); expect(window.print).not.toHaveBeenCalled();
 });
 
 test('page application updates actual fields, exact totals and Undo without automatic printing', () => {

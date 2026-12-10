@@ -148,6 +148,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
   const [dirty, setDirty] = useState(initialWorkspace?.dirty || false);
   const [savedOnDevice, setSavedOnDevice] = useState(initialWorkspace?.savedOnDevice || false);
   const [logoPending, setLogoPending] = useState(false);
+  const [pdfPending, setPdfPending] = useState(false);
   const [view, setView] = useState(initialWorkspace?.view || 'editor');
   const [focusRequest, setFocusRequest] = useState(null);
   // The client profile chosen for this invoice (account-saved). It fills Bill
@@ -395,15 +396,37 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
     } catch (error) { if (request === fileRequest.current) setActionError(error.message); }
     finally { if (request === fileRequest.current) setLogoPending(false); }
   };
-  const printInvoice = () => {
-    if (locked) return;
+  // Shows what still needs fixing; false when the invoice cannot be output yet.
+  const outputReady = () => {
     setShowErrors(true);
-    if (!ready) {
-      setView("editor");
-      // Hidden setup fields must not hide the way to repair a validation error.
-      editorRef.current?.querySelectorAll(".invoice-settings").forEach((section) => { section.open = true; });
-      setFocusRequest({ id: "errors" }); return;
-    }
+    if (ready) return true;
+    setView("editor");
+    // Hidden setup fields must not hide the way to repair a validation error.
+    editorRef.current?.querySelectorAll(".invoice-settings").forEach((section) => { section.open = true; });
+    setFocusRequest({ id: "errors" });
+    return false;
+  };
+  // A real PDF file through a normal download, so it lands in the browser's
+  // Downloads list (the print dialog's Save as PDF never does).
+  const downloadPdf = async () => {
+    if (locked || pdfPending || !outputReady()) return;
+    setPdfPending(true); setActionError("");
+    try {
+      // The PDF writer loads on first use rather than with the editor.
+      const { createInvoicePdf, invoicePdfFileName } = await import("../utils/invoicePdf");
+      const bytes = await createInvoicePdf(invoice, { logoSrc: invoice.logoDataUrl || (ownerDefaults ? logo : "") });
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const name = invoicePdfFileName(invoice);
+      const link = document.createElement("a");
+      link.href = url; link.download = name; link.rel = "noopener";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus(`Downloaded ${name}. Find it in your browser's downloads. This does not mark the invoice as sent or paid.`);
+    } catch (error) { setActionError(`The PDF could not be created. ${error.message || "Try Print instead."}`); }
+    finally { setPdfPending(false); }
+  };
+  const printInvoice = () => {
+    if (locked || !outputReady()) return;
     try {
       document.title = `Invoice_${invoice.invoiceNumber.replace(/[^a-z0-9_-]/gi, "_")}`;
       window.print();
@@ -544,7 +567,9 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
               </div>
             </details>
             <input ref={importRef} type="file" accept=".json,application/json" className="invoice-sr-only" tabIndex="-1" aria-label="Import invoice draft" onChange={importDraft} />
-            <button type="button" id="generate-invoice" className="invoice-primary" onClick={printInvoice} disabled={logoPending}>Print / save PDF <span aria-hidden="true">↗</span></button>
+            <button type="button" id="generate-invoice" onClick={printInvoice} disabled={logoPending}>Print</button>
+            <button type="button" id="download-invoice-pdf" className="invoice-primary" onClick={downloadPdf} disabled={logoPending || pdfPending}>
+              {pdfPending ? "Creating PDF…" : <>Download PDF <span aria-hidden="true">↓</span></>}</button>
           </div>
         </div>
         <div className="invoice-view-toggle" role="group" aria-label="Workspace view">

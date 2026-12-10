@@ -65,7 +65,7 @@ in chat; add payment instructions privately in the editor if needed.
 
 Edit the invoice details, client, line items and payment notes. Expand From your
 studio for sender details and logo, or Tax settings for rates and bulk selection.
-Save draft and Print / save PDF remain in the action bar. Load saved, Export
+Save draft, Print and Download PDF remain in the action bar. Load saved, Export
 draft, Import draft and New invoice are in Draft options. Saving, loading and
 importing remain explicit actions; switching views never replaces invoice data.
 
@@ -73,10 +73,22 @@ On smaller screens, switch between Edit invoice and View preview. Mobile screen
 previews use labelled line cards without sideways scrolling. Desktop shows the
 editor alongside a scrollable document. PDFs always use the standard table.
 
-Print / save PDF opens the browser dialog. Choose Save as PDF and Letter paper,
-and disable browser headers and footers. Print is native browser output, not
-an image of the invoice. The tool cannot know whether that dialog saved, printed
-or was cancelled. Long invoices flow onto additional pages.
+Download PDF writes a Letter-size PDF in the browser (`src/utils/invoicePdf.js`,
+pdf-lib with the standard Helvetica fonts) and saves it through a normal
+download, so it appears in the browser's Downloads list as
+`Invoice_<number>.pdf`. The text is real, selectable vector text; the layout
+mirrors the printed paper (header, Bill to, item table with its header repeated
+on each page, totals, notes, page numbers). Characters outside the standard
+fonts' Western European set print as `?`. The PDF writer is a separate
+on-demand chunk of the private bundle (esbuild splitting), so it loads on the
+first download, not with the editor. Downloading never marks an invoice sent
+or paid. Pressing Enter in a field still prints.
+
+Print opens the browser dialog for paper copies. Its Save as PDF goes through
+the operating system's save dialog and never appears in the browser's
+Downloads list, which is why Download PDF exists. Choose Letter paper and
+disable browser headers and footers. The tool cannot know whether that dialog
+saved, printed or was cancelled. Long invoices flow onto additional pages.
 
 Save draft explicitly to this device, or export JSON for a backup. Import accepts
 version 1 drafts of at most 1 MB with at most 100 lines. Logos accept PNG, JPEG

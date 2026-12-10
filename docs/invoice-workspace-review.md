@@ -17,7 +17,7 @@ showed a numerical error before any attempted output.
 ## Refinement
 
 - Compact heading and a persistent action bar: running amount, real save state,
-  Save draft, secondary Draft options, and Print / save PDF.
+  Save draft, secondary Draft options, Print, and Download PDF.
 - Below 1200px, Edit invoice / View preview switches panels without resetting
   any invoice values. Desktop keeps both panels visible. The desktop document
   viewport scrolls independently so long invoices remain reachable.

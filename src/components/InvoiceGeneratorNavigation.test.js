@@ -114,7 +114,7 @@ test("a failed canvas falls back locally and cannot take down or clear the invoi
   expect(screen.queryByTestId("invoice-contour")).not.toBeInTheDocument();
   expect(document.querySelector(".invoice-scene .creatoros-field-fallback")).toBeInTheDocument();
   expect(screen.getByLabelText("Client name")).toHaveValue("Retained client");
-  expect(screen.getByRole("button", { name: /Print \/ save PDF/ })).toBeEnabled();
+  expect(screen.getByRole("button", { name: /^Print$/ })).toBeEnabled();
 });
 
 

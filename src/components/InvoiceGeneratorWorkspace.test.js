@@ -37,7 +37,7 @@ test("failed print from preview focuses visible errors and opens repairable sett
   const { container } = render(<InvoiceGeneratorPage />);
   expect(screen.queryByText(/Totals pending: Item/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "View preview" }));
-  fireEvent.click(screen.getByRole("button", { name: /Print \/ save PDF/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Print$/ }));
   expect(window.print).not.toHaveBeenCalled();
   expect(screen.getByRole("main")).toHaveAttribute("data-view", "editor");
   expect(screen.getByRole("alert", { name: "Invoice needs attention" })).toHaveFocus();

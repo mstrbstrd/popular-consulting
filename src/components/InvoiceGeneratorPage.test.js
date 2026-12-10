@@ -1,6 +1,6 @@
 import { AuthContext } from "../contexts/AuthContext";
 import React from "react";
-import { fireEvent, render as renderComponent, screen, within } from "@testing-library/react";
+import { fireEvent, render as renderComponent, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { axe } from "jest-axe";
 import InvoiceGeneratorPage, { InvoiceGeneratorContent } from "./InvoiceGeneratorPage";
@@ -35,7 +35,7 @@ test("provides an accessible editor without the immersive background", async () 
 
 test("renders descriptions as text, includes invoice description, and validates before printing", () => {
   render(<InvoiceGeneratorPage />);
-  fireEvent.click(screen.getByRole("button", { name: /Print \/ save PDF/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Print$/ }));
   expect(window.print).not.toHaveBeenCalled();
   complete();
   const payload = '<img src=x onerror="alert(1)">';
@@ -45,7 +45,7 @@ test("renders descriptions as text, includes invoice description, and validates 
   expect(within(preview).getByText(payload)).toBeInTheDocument();
   expect(preview.querySelector("img[src=x]")).toBeNull();
   expect(within(preview).getByText("September implementation")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Print \/ save PDF/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Print$/ }));
   expect(window.print).toHaveBeenCalledTimes(1);
   fireEvent(window, new Event("afterprint"));
   expect(document.title).toBe("Invoice Generator | Popular Consulting");
@@ -165,5 +165,32 @@ test("Bill to starts empty, the blank profile clears it, and New invoice resets 
     expect(select).toHaveValue("");
   } finally {
     global.fetch = originalFetch; window.confirm = originalConfirm;
+  }
+});
+
+test("Download PDF validates, then saves a real PDF file through a normal download", async () => {
+  const { TextEncoder, TextDecoder } = require("util");
+  Object.assign(global, { TextEncoder, TextDecoder });
+  const created = [];
+  const originalCreate = URL.createObjectURL, originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = jest.fn(blob => { created.push(blob); return "blob:invoice-pdf"; });
+  URL.revokeObjectURL = jest.fn();
+  const clicks = [];
+  const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function record() { clicks.push({ download: this.download, href: this.href }); });
+  try {
+    render(<InvoiceGeneratorPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Download PDF/ }));
+    expect(clicks).toHaveLength(0);
+    complete();
+    fireEvent.click(screen.getByRole("button", { name: /Download PDF/ }));
+    await waitFor(() => expect(clicks).toHaveLength(1));
+    expect(clicks[0].download).toBe("Invoice_INV-TEST.pdf");
+    expect(created[0].type).toBe("application/pdf");
+    const buffer = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsArrayBuffer(created[0]); });
+    const head = new TextDecoder().decode(new Uint8Array(buffer).slice(0, 5));
+    expect(head).toBe("%PDF-");
+    expect(await screen.findByText(/Downloaded Invoice_INV-TEST\.pdf/)).toBeInTheDocument();
+  } finally {
+    click.mockRestore(); URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke;
   }
 });

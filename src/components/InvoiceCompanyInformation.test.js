@@ -25,7 +25,7 @@ test('Popular Consulting information includes its number in the editor and print
   for (const [label, value] of [['Invoice number', 'INV-TEST'], ['Client name', 'Fictional Pumps Ltd.'], ['Item 1 description', 'Engineering'], ['Rate (CAD)', '65']]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  fireEvent.click(screen.getByRole('button', { name: /Print \/ save PDF/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
   expect(window.print).toHaveBeenCalledTimes(1);
   expect(within(preview).getByText('Business number: 79078225')).toBeInTheDocument();
 });

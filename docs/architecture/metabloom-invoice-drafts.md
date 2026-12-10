@@ -22,7 +22,7 @@ It works across OpenAI, DeepSeek and Claude through the common tool adapter.
 5. **Open in invoice generator** rechecks the protected manifest and current
    administrator session. The private entrypoint validates and stages the draft.
    Navigation contains only `/invoice-generator`, never invoice data.
-6. Review/edit, save locally, or print/save PDF explicitly in the existing editor.
+6. Review/edit, save locally, or print / download a PDF explicitly in the existing editor.
 
 For a second invoice, start a new chat. Optional addresses, sender contact fields,
 business/tax numbers, description, due date and notes may be supplied. Chat does

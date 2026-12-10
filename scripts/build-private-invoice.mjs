@@ -10,6 +10,9 @@ await verifyPrivateInvoiceBoundary({ root });
 const result = await build({
   entryPoints: ['src/invoice-entry.js'], outdir: 'build/_private/invoice',
   entryNames: 'app-[hash]', assetNames: 'asset-[hash]', publicPath: '/_private/invoice',
+  // Code loaded on demand (the PDF writer) becomes its own chunk, gated by the
+  // same /_private middleware as the entry, instead of weighing on every visit.
+  splitting: true, chunkNames: 'chunk-[hash]',
   bundle: true, format: 'esm', platform: 'browser', target: ['es2020'],
   minify: true, sourcemap: false, metafile: true, legalComments: 'none',
   // Shared components read these build flags; give the private editor the same
@@ -23,8 +26,10 @@ const [entryPath, entry] = Object.entries(result.metafile.outputs).find(([, valu
 if (!entryPath || !entry.cssBundle) throw new Error('Missing private invoice JS/CSS.');
 // The browser has no process object: any environment read esbuild did not
 // replace would throw when the editor loads (it once broke the guided invoice).
-if (/\bprocess\.env\b/.test(fs.readFileSync(entryPath, 'utf8')))
-  throw new Error('The private invoice bundle reads process.env; add the flag to define.');
+for (const output of Object.keys(result.metafile.outputs).filter(file => file.endsWith('.js'))) {
+  if (/\bprocess\.env\b/.test(fs.readFileSync(output, 'utf8')))
+    throw new Error(`The private invoice bundle reads process.env (${output}); add the flag to define.`);
+}
 const href = file => `/${path.relative('build', file).split(path.sep).join('/')}`;
 // Direct invoice URLs use the same navigation shell. The public shell knows
 // only this protected manifest URL; the editor remains a separate private build.
