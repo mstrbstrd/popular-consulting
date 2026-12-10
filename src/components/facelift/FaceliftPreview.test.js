@@ -5,7 +5,7 @@ import "@testing-library/jest-dom";
 import { axe, toHaveNoViolations } from "jest-axe";
 import fs from "fs";
 import path from "path";
-import FaceliftSection from "./FaceliftSection";
+import FaceliftSection, { LOGO_PATH, canRenderPortholeField } from "./FaceliftSection";
 import {
   FACELIFT_NAV_LINKS,
   FACELIFT_SECTION_LABELS,
@@ -49,9 +49,21 @@ describe("/faceliftpreview route", () => {
     });
   });
 
-  test("adds no renderer: no canvas or WebGL in the preview sections", () => {
+  test("adds only the Services porthole renderer, lazily, paused off-section", () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(code).not.toMatch(/<canvas|getContext\(/);
+    expect(code.match(/<CreatorOSFieldCanvas/g)).toHaveLength(1);
+    expect(code).toMatch(/React\.lazy\(\(\) => Promise\.all\(\[\s*import\("\.\.\/CreatorOSFieldCanvas"\)/);
+    expect(code).toMatch(/paused=\{!isActive\}/);
+    expect(code).toMatch(/pointerReactive=\{false\}/);
+    // Scenes stay inside the one renderer that crossfades without a rebuild.
+    FACELIFT_SERVICES.forEach((service) => expect([0, 1, 3]).toContain(service.scene.mode));
+  });
+
+  test("the story's payoff and the end card use the real mark", () => {
+    const asset = fs.readFileSync(path.join(__dirname, "../../assets/icons/popcon_svg.svg"), "utf8");
+    const assetPath = asset.match(/ d="([\s\S]*?)"/)[1].replace(/\s+/g, " ").trim();
+    expect(LOGO_PATH.replace(/\s+/g, " ").trim()).toBe(assetPath);
   });
 
   test("styles stay scoped to the preview", () => {
@@ -95,7 +107,7 @@ describe("facelift sections", () => {
   test("hero states the offer and links to the story and contact sections", () => {
     render(<FaceliftSection kind="hero" isActive />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Technology built around your business.");
-    expect(screen.getByRole("button", { name: /tell us what needs to work/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /start a project/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /see how it works/i })).toBeInTheDocument();
   });
 
@@ -116,10 +128,10 @@ describe("facelift sections", () => {
     const section = container.querySelector(".fl-story");
     expect(section).toHaveAttribute("data-state", "problem");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Your systems don’t talk.");
-    act(() => { jest.advanceTimersByTime(4500); });
+    act(() => { jest.advanceTimersByTime(4700); });
     expect(section).toHaveAttribute("data-state", "fixed");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("One accountable person.");
-    const toggle = screen.getByRole("button", { name: /replay the problem/i });
+    const toggle = screen.getByRole("button", { name: /replay/i });
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(toggle);
     expect(section).toHaveAttribute("data-state", "problem");
@@ -149,6 +161,13 @@ describe("facelift sections", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[0].title);
   });
 
+  test("without hardware WebGL the porthole shows its static scene", () => {
+    expect(canRenderPortholeField()).toBe(false);
+    const { container } = render(<FaceliftSection kind="services" isActive />);
+    expect(container.querySelector(".fl-porthole__window")).toHaveAttribute("data-field", "fallback");
+    expect(container.querySelector(".fl-porthole__fallback--contour")).toBeInTheDocument();
+  });
+
   test("the e-commerce service links to the live storefront in a new tab", () => {
     render(<FaceliftSection kind="services" isActive />);
     fireEvent.click(screen.getAllByRole("tab")[2]);
@@ -168,6 +187,8 @@ describe("facelift sections", () => {
     expect(screen.getByLabelText("What needs to work?")).toBeRequired();
     screen.getByLabelText("Name").focus();
     expect(isContactTextEntryFocused()).toBe(true);
+    expect(screen.getByRole("link", { name: "shae@popcon.dev" })).toHaveAttribute("href", "mailto:shae@popcon.dev");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     // The legacy #contact overrides in aetheris-site.css must not apply here.
     expect(document.getElementById("contact")).toBeNull();
   });

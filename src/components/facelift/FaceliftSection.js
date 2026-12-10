@@ -2,9 +2,14 @@
 // field (or the dark black hole), the logo's flip and zoom-through, the section
 // snapping and the section dots all come from the existing immersive shell.
 //
-// Nothing here creates a canvas or a WebGL context. The service "portholes" are
-// CSS gradients posterized by one SVG filter, so the page adds no GPU renderer.
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+// Composition follows the commercials: type set directly on the field, one
+// idea per section, the chromatic offset reserved for the hero line and
+// "pop!". The only renderer this page adds is the Services porthole: one
+// localized, half-resolution CreatorOSFieldCanvas (the Home Orb card's
+// pattern), paused whenever Services is not the active section.
+import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useThemeMode } from "../../contexts/ThemeContext";
+import { hasHardwareWebGL, isMobileTier } from "../../utils/deviceTier";
 import {
   FACELIFT_CONTACT,
   FACELIFT_HERO,
@@ -14,6 +19,11 @@ import {
   goToFaceliftSection,
 } from "./faceliftContent";
 import "./FaceliftPreview.css";
+
+const CreatorOSFieldCanvas = React.lazy(() => Promise.all([
+  import("../CreatorOSFieldCanvas"),
+  import("../CreatorOSFieldCanvas.css"),
+]).then(([module]) => module));
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -53,13 +63,29 @@ const External = () => (
   <span className="fl-external" aria-hidden="true">↗</span>
 );
 
+const NewTab = () => <span className="fl-visually-hidden"> (opens in a new tab)</span>;
+
 const INTERACTIVE = "a, button, input, textarea, select, summary, label";
 
+/* The Popular Consulting mark: a centre ring and three rings at 120°, merged
+   into one even-odd path (identical to src/assets/icons/popcon_svg.svg). */
+export const LOGO_PATH = `M 59.38955 76.235598 A 41.25 41.25 0 1 1 140.61045 76.235598 A 2.5 2.5 0 0 0 142.439021 79.092741 A 41.25 41.25 0 1 1 101.828571 147.12912 A 2.5 2.5 0 0 0 98.171429 147.12912 A 41.25 41.25 0 1 1 57.560979 79.092741 A 2.5 2.5 0 0 0 59.38955 76.235598 Z
+M 66.252483 69.409355 A 33.75 33.75 0 1 1 133.747517 69.409355 A 2.5 2.5 0 0 1 129.462118 71.128802 A 41.25 41.25 0 0 0 70.537882 71.128802 A 2.5 2.5 0 0 1 66.252483 69.409355 Z
+M 143.325531 87.207 A 33.75 33.75 0 1 1 109.507971 144.162892 A 2.5 2.5 0 0 1 110.53553 139.881889 A 41.25 41.25 0 0 0 140.058797 90.158492 A 2.5 2.5 0 0 1 143.325531 87.207 Z
+M 90.492029 144.162892 A 33.75 33.75 0 1 1 56.674469 87.207 A 2.5 2.5 0 0 1 59.941203 90.158492 A 41.25 41.25 0 0 0 89.46447 139.881889 A 2.5 2.5 0 0 1 90.492029 144.162892 Z
+M 133.75 100 A 33.75 33.75 0 1 1 66.25 100 A 33.75 33.75 0 1 1 133.75 100 Z`;
+
 /* ── 0 · Hero ─────────────────────────────────────────────────────────────
-   The section surface keeps the current hero's ripple interaction: clicks and
-   taps anywhere except a control disturb the live field. */
+   The field and the flipping mark open alone, as they always have; the line
+   arrives after the mark. Clicks and taps anywhere but a control ripple the
+   live field. */
 const FaceliftHero = ({ isActive }) => {
   const touchStart = useRef(null);
+  const [firstEntry, setFirstEntry] = useState(true);
+  useEffect(() => {
+    if (!isActive) setFirstEntry(false);
+  }, [isActive]);
+
   const ripple = (x, y) => window.__addDitherRipple?.(x, y);
   const onClick = (event) => {
     if (event.target.closest?.(INTERACTIVE)) return;
@@ -83,21 +109,19 @@ const FaceliftHero = ({ isActive }) => {
       className="fl fl-section fl-hero"
       aria-labelledby="fl-hero-title"
       data-active={isActive ? "true" : "false"}
+      data-intro={firstEntry ? "first" : "return"}
       onClick={onClick}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
       <div className="fl-hero__copy">
-        <p className="fl-eyebrow fl-capsule fl-reveal" style={{ "--i": 0 }}>
-          {FACELIFT_HERO.eyebrow}
-        </p>
-        <h1 id="fl-hero-title" className="fl-display fl-chroma fl-reveal" style={{ "--i": 1 }}>
+        <h1 id="fl-hero-title" className="fl-display fl-chroma fl-reveal" style={{ "--i": 0 }}>
           {FACELIFT_HERO.title}
         </h1>
-        <p className="fl-hero__lede fl-capsule fl-reveal" style={{ "--i": 2 }}>
+        <p className="fl-hero__lede fl-halo fl-reveal" style={{ "--i": 1 }}>
           {FACELIFT_HERO.lede}
         </p>
-        <div className="fl-actions fl-reveal" style={{ "--i": 3 }}>
+        <div className="fl-actions fl-reveal" style={{ "--i": 2 }}>
           <button
             type="button"
             className="fl-pill fl-pill--ink"
@@ -108,7 +132,7 @@ const FaceliftHero = ({ isActive }) => {
           </button>
           <button
             type="button"
-            className="fl-pill fl-pill--glass"
+            className="fl-textlink fl-halo"
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.STORY)}
           >
             {FACELIFT_HERO.secondaryAction}
@@ -121,41 +145,43 @@ const FaceliftHero = ({ isActive }) => {
 };
 
 /* ── 1 · Story ────────────────────────────────────────────────────────────
-   The commercial's opening: three systems that don't talk, and a cursor doing
-   the copying. Then they connect around one accountable person and become the
-   Popular Consulting mark (three systems around the centre ring). */
+   The commercial's turn, full-bleed: the lights are out while three systems
+   sit apart and a data blip shuttles between them (Copy. Retype. Repeat.).
+   Then they move onto the mark's own ring centres, the real mark resolves
+   over them, and the lights come on. */
+const MARK_ORIGIN = { x: 0, y: -10, scale: 2 }; // mark centre lands at (200, 190)
+const markPoint = (x, y) => ({
+  x: MARK_ORIGIN.x + x * MARK_ORIGIN.scale,
+  y: MARK_ORIGIN.y + y * MARK_ORIGIN.scale,
+});
+const RING_CENTERS = {
+  top: markPoint(100, 69),
+  left: markPoint(73.153, 115.5),
+  right: markPoint(126.847, 115.5),
+};
 const SYSTEM_LAYOUT = Object.freeze({
-  // Problem: apart, small, monochrome. Fixed: the logo's ring geometry.
   problem: [
-    { x: 78, y: 156, scale: 0.86, label: [0, 4] },
-    { x: 200, y: 98, scale: 0.86, label: [0, 4] },
-    { x: 322, y: 156, scale: 0.86, label: [0, 4] },
+    { x: 78, y: 190, scale: 0.86, label: [0, 4] },
+    { x: 200, y: 120, scale: 0.86, label: [0, 4] },
+    { x: 322, y: 190, scale: 0.86, label: [0, 4] },
   ],
   fixed: [
-    { x: 154, y: 222, scale: 1.1, label: [-14, 86] },
-    { x: 200, y: 149, scale: 1.1, label: [0, -74] },
-    { x: 246, y: 222, scale: 1.1, label: [14, 86] },
+    { ...RING_CENTERS.left, scale: 1.5, label: [-22, 102] },
+    { ...RING_CENTERS.top, scale: 1.5, label: [0, -100] },
+    { ...RING_CENTERS.right, scale: 1.5, label: [22, 102] },
   ],
 });
-const CORE = { x: 200, y: 190 };
-
-const SystemRing = ({ className = "" }) => (
-  <g className={`fl-ring ${className}`}>
-    <circle className="fl-ring__blue" r="50" />
-    <circle className="fl-ring__pink" r="50" />
-    <circle className="fl-ring__main" r="50" />
-  </g>
-);
 
 const FaceliftStory = ({ isActive }) => {
   const reduced = useReducedMotion();
   const [connected, setConnected] = useState(reduced);
   const [userChose, setUserChose] = useState(false);
   const titleId = useId();
+  const markId = useId().replace(/:/g, "");
   const { problem, fix } = FACELIFT_STORY;
 
-  // Each visit replays the commercial's beat once: problem, then the fix.
-  // Leaving resets it. Reduced motion opens on the fix with no timer.
+  // Each visit replays the beat once: problem, then the fix. Leaving resets it.
+  // Reduced motion opens on the fix with no timer.
   useEffect(() => {
     if (!isActive) {
       setUserChose(false);
@@ -163,7 +189,7 @@ const FaceliftStory = ({ isActive }) => {
       return undefined;
     }
     if (reduced || userChose) return undefined;
-    const timer = window.setTimeout(() => setConnected(true), 4400);
+    const timer = window.setTimeout(() => setConnected(true), 4600);
     return () => window.clearTimeout(timer);
   }, [isActive, reduced, userChose]);
 
@@ -175,8 +201,8 @@ const FaceliftStory = ({ isActive }) => {
   const layout = connected ? SYSTEM_LAYOUT.fixed : SYSTEM_LAYOUT.problem;
   const state = connected ? "fixed" : "problem";
   const diagramLabel = connected
-    ? "Invoices, orders and inventory connected around one accountable person, forming the Popular Consulting mark."
-    : "Invoices, orders and inventory sitting apart, with a cursor copying between them.";
+    ? "Invoices, orders and inventory joined around one accountable person, forming the Popular Consulting mark."
+    : "Invoices, orders and inventory sitting apart, with data being copied between them by hand.";
 
   return (
     <section
@@ -185,8 +211,10 @@ const FaceliftStory = ({ isActive }) => {
       data-state={state}
       data-active={isActive ? "true" : "false"}
     >
+      <span className="fl-story__night" aria-hidden="true" />
+      <span className="fl-story__day" aria-hidden="true" />
       <div className="fl-wrap fl-story__grid">
-        <div className="fl-panel fl-story__copy fl-reveal" style={{ "--i": 0 }}>
+        <div className="fl-story__copy fl-reveal" style={{ "--i": 0 }}>
           <div className="fl-story__states">
             <div
               className="fl-story__state fl-story__state--problem"
@@ -198,6 +226,14 @@ const FaceliftStory = ({ isActive }) => {
                 {problem.title}
                 <span className="fl-heading__follow">{problem.follow}</span>
               </h2>
+              <p className="fl-beats">
+                {FACELIFT_STORY.beats.map((beat, index) => (
+                  <React.Fragment key={beat}>
+                    {index > 0 && " "}
+                    <span style={{ "--beat": index }}>{beat}</span>
+                  </React.Fragment>
+                ))}
+              </p>
               <p className="fl-body">{problem.body}</p>
             </div>
             <div
@@ -206,30 +242,31 @@ const FaceliftStory = ({ isActive }) => {
               inert={!connected ? "" : undefined}
             >
               <p className="fl-eyebrow">{fix.eyebrow}</p>
-              <h2 className="fl-heading fl-chroma" id={connected ? titleId : undefined}>
+              <h2 className="fl-heading" id={connected ? titleId : undefined}>
                 {fix.title}
+                <span className="fl-heading__follow">{fix.follow}</span>
               </h2>
-              <p className="fl-lede">{fix.follow}</p>
               <p className="fl-body">{fix.body}</p>
-              <a
-                className="fl-proof"
-                href={fix.proofHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {fix.proofLabel}
-                <External />
-                <span className="fl-visually-hidden"> (opens in a new tab)</span>
-              </a>
+              <p className="fl-proof-line">
+                <span className="fl-eyebrow">{fix.proofEyebrow}</span>
+                <a className="fl-proof" href={fix.proofHref} target="_blank" rel="noopener noreferrer">
+                  {fix.proofLabel}
+                  <External />
+                  <NewTab />
+                </a>
+              </p>
             </div>
           </div>
           <button
             type="button"
-            className="fl-pill fl-pill--glass fl-story__toggle"
+            className="fl-textlink fl-story__toggle"
             aria-pressed={connected}
             onClick={toggle}
           >
             {connected ? FACELIFT_STORY.replayAction : FACELIFT_STORY.connectAction}
+            {connected
+              ? <span className="fl-replay" aria-hidden="true">↺</span>
+              : <Arrow />}
           </button>
         </div>
 
@@ -240,18 +277,23 @@ const FaceliftStory = ({ isActive }) => {
             role="img"
             aria-label={diagramLabel}
           >
+            <defs>
+              <path id={`${markId}-mark`} d={LOGO_PATH} fillRule="evenodd" />
+            </defs>
             <g className="fl-links" aria-hidden="true">
-              <path d="M112 140 C 136 120, 150 108, 162 104" />
-              <path d="M238 104 C 252 108, 266 120, 288 140" />
-              <path d="M110 186 C 170 214, 230 214, 290 186" />
+              <path d="M112 172 C 130 152, 146 138, 163 130" />
+              <path d="M237 130 C 254 138, 270 152, 288 172" />
+              <path d="M110 222 C 170 254, 230 254, 290 222" />
             </g>
             <g
-              className="fl-node fl-node--core"
-              style={{ transform: `translate(${CORE.x}px, ${CORE.y}px)` }}
+              className="fl-mark"
+              transform={`translate(${MARK_ORIGIN.x} ${MARK_ORIGIN.y}) scale(${MARK_ORIGIN.scale})`}
               aria-hidden="true"
             >
-              <g className="fl-node__scale">
-                <SystemRing className="fl-ring--core" />
+              <g className="fl-mark__inner">
+                <use href={`#${markId}-mark`} className="fl-mark__blue" transform="translate(-4 4)" />
+                <use href={`#${markId}-mark`} className="fl-mark__pink" transform="translate(-2 2)" />
+                <use href={`#${markId}-mark`} className="fl-mark__lime" />
               </g>
             </g>
             {FACELIFT_STORY.systems.map((name, index) => {
@@ -264,7 +306,7 @@ const FaceliftStory = ({ isActive }) => {
                   aria-hidden="true"
                 >
                   <g className="fl-node__scale" style={{ transform: `scale(${node.scale})` }}>
-                    <SystemRing />
+                    <circle className="fl-node__ring" r="50" />
                   </g>
                   <text
                     className="fl-node__label"
@@ -275,18 +317,9 @@ const FaceliftStory = ({ isActive }) => {
                 </g>
               );
             })}
-            <g className="fl-cursor" aria-hidden="true">
-              <path d="M0 0 L0 17 L4.5 12.8 L7.6 19.6 L10.4 18.4 L7.4 11.8 L13 11.6 Z" />
-            </g>
+            <rect className="fl-blip" x="-5" y="-5" width="10" height="10" rx="2.5" aria-hidden="true" />
           </svg>
-          <div className="fl-beats" aria-hidden="true">
-            {FACELIFT_STORY.beats.map((beat, index) => (
-              <span key={beat} style={{ "--beat": index }}>{beat}</span>
-            ))}
-          </div>
-          <figcaption className="fl-stage__caption">
-            {connected ? fix.promise.join(" · ") : FACELIFT_STORY.beats.join(" ")}
-          </figcaption>
+          <figcaption className="fl-stage__caption">{fix.promise.join(" · ")}</figcaption>
         </figure>
       </div>
     </section>
@@ -294,20 +327,57 @@ const FaceliftStory = ({ isActive }) => {
 };
 
 /* ── 2 · Services ─────────────────────────────────────────────────────────
-   01 / 04 to 04 / 04 from the commercial. Each service owns a porthole scene;
-   the progress bars are real tabs and autoplay only while the section is
-   visible, nobody is hovering or focused inside, and motion is allowed. */
-const PosterizeFilter = () => (
-  <svg className="fl-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <filter id="fl-posterize" colorInterpolationFilters="sRGB">
-      <feComponentTransfer>
-        <feFuncR type="discrete" tableValues="0 0.25 0.5 0.75 1" />
-        <feFuncG type="discrete" tableValues="0 0.25 0.5 0.75 1" />
-        <feFuncB type="discrete" tableValues="0 0.25 0.5 0.75 1" />
-      </feComponentTransfer>
-    </filter>
-  </svg>
-);
+   01 / 04 to 04 / 04. The porthole is the logo's ring as a window onto a real
+   dither study; one renderer crossfades between its scenes. Every panel is
+   laid out in the same grid cell, so switching never shifts the tabs. */
+export const canRenderPortholeField = () => hasHardwareWebGL && !isMobileTier;
+const PORTHOLE_ARRIVAL_DELAY_MS = 600;
+
+const ServicePorthole = ({ service, isActive }) => {
+  const { isDark } = useThemeMode();
+  const [enabled] = useState(canRenderPortholeField);
+  const [armed, setArmed] = useState(false);
+  const [fieldState, setFieldState] = useState("loading");
+
+  useEffect(() => {
+    if (!enabled || !isActive || armed) return undefined;
+    const timer = window.setTimeout(() => setArmed(true), PORTHOLE_ARRIVAL_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [enabled, isActive, armed]);
+
+  const live = enabled && fieldState !== "fallback";
+  return (
+    <div className="fl-porthole fl-reveal" style={{ "--i": 1 }} aria-hidden="true">
+      <span className="fl-porthole__ring fl-porthole__ring--blue" />
+      <span className="fl-porthole__ring fl-porthole__ring--pink" />
+      <span
+        className="fl-porthole__window"
+        data-field={live ? (armed ? fieldState : "waiting") : "fallback"}
+      >
+        <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
+        {live && armed && (
+          <span className="fl-porthole__field">
+            <Suspense fallback={null}>
+              <CreatorOSFieldCanvas
+                isDark={isDark}
+                mode={service.scene.mode}
+                metabloomSceneTransitions
+                metabloomPalette={service.scene.metabloomPalette || "spectral"}
+                tidalPalette="spectral"
+                contourPalette="spectral"
+                paused={!isActive}
+                pointerReactive={false}
+                onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
+                onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
+              />
+            </Suspense>
+          </span>
+        )}
+      </span>
+      <span className="fl-porthole__ring fl-porthole__ring--lime" />
+    </div>
+  );
+};
 
 const SERVICE_DWELL_MS = 7000;
 
@@ -347,13 +417,11 @@ const FaceliftServices = ({ isActive }) => {
       className="fl fl-section fl-services"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
-      data-scene={service.scene}
     >
-      <PosterizeFilter />
       <h2 id={`${baseId}-title`} className="fl-visually-hidden">Services</h2>
       <div className="fl-wrap fl-services__grid">
         <div
-          className="fl-panel fl-services__copy fl-reveal"
+          className="fl-services__copy fl-reveal"
           style={{ "--i": 0 }}
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
@@ -362,29 +430,43 @@ const FaceliftServices = ({ isActive }) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false);
           }}
         >
-          <div
-            key={service.id}
-            className="fl-services__panel"
-            role="tabpanel"
-            id={`${baseId}-panel`}
-            aria-labelledby={`${baseId}-tab-${index}`}
-          >
-            <p className="fl-eyebrow fl-eyebrow--count">
-              {pad(index + 1)} / {pad(total)}
-            </p>
-            <h3 className="fl-heading fl-chroma">{service.title}</h3>
-            <p className="fl-lede">{service.lede}</p>
-            <p className="fl-body">{service.body}</p>
-            <ul className="fl-tags" aria-label={`${service.title} includes`}>
-              {service.tags.map((tag) => <li key={tag} className="fl-tag">{tag}</li>)}
-            </ul>
-            {service.link && (
-              <a className="fl-proof" href={service.link.href} target="_blank" rel="noopener noreferrer">
-                {service.link.label}
-                <External />
-                <span className="fl-visually-hidden"> (opens in a new tab)</span>
-              </a>
-            )}
+          <div className="fl-services__panels">
+            {FACELIFT_SERVICES.map((item, itemIndex) => {
+              const selected = itemIndex === index;
+              return (
+                <div
+                  key={item.id}
+                  className={`fl-services__panel${selected ? " is-active" : ""}`}
+                  role={selected ? "tabpanel" : undefined}
+                  id={selected ? `${baseId}-panel` : undefined}
+                  aria-labelledby={selected ? `${baseId}-tab-${itemIndex}` : undefined}
+                  aria-hidden={!selected}
+                  inert={selected ? undefined : ""}
+                >
+                  <p className="fl-eyebrow fl-eyebrow--count">
+                    {pad(itemIndex + 1)} / {pad(total)}
+                  </p>
+                  <h3 className="fl-heading">{item.title}</h3>
+                  <p className="fl-lede">{item.lede}</p>
+                  <p className="fl-body">{item.body}</p>
+                  <p className="fl-tags">
+                    {item.tags.map((tag, tagIndex) => (
+                      <React.Fragment key={tag}>
+                        {tagIndex > 0 && <span className="fl-tags__sep" aria-hidden="true"> / </span>}
+                        <span>{tag}</span>
+                      </React.Fragment>
+                    ))}
+                  </p>
+                  {item.link && (
+                    <a className="fl-proof" href={item.link.href} target="_blank" rel="noopener noreferrer">
+                      {item.link.label}
+                      <External />
+                      <NewTab />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <div className="fl-segs" role="tablist" aria-label="Services">
@@ -426,44 +508,52 @@ const FaceliftServices = ({ isActive }) => {
             className="fl-textlink"
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
           >
-            Not sure which? Tell us the problem
+            Not sure which? Describe the problem instead
             <Arrow />
           </button>
         </div>
 
-        <div className="fl-porthole fl-reveal" style={{ "--i": 1 }} aria-hidden="true">
-          <span className="fl-porthole__ring fl-porthole__ring--blue" />
-          <span className="fl-porthole__ring fl-porthole__ring--pink" />
-          <span className="fl-porthole__window">
-            <span className="fl-porthole__scenes">
-              {FACELIFT_SERVICES.map((item) => (
-                <span
-                  key={item.id}
-                  className={`fl-scene fl-scene--${item.scene}${item.scene === service.scene ? " is-active" : ""}`}
-                />
-              ))}
-            </span>
-            <span className="fl-porthole__lines" />
-          </span>
-          <span className="fl-porthole__ring fl-porthole__ring--lime" />
-        </div>
+        <ServicePorthole service={service} isActive={isActive} />
       </div>
     </section>
   );
 };
 
 /* ── 3 · Contact ──────────────────────────────────────────────────────────
-   "Tell us what needs to work, and we'll make it pop!" The form posts to the
-   same inbox as the current site and marks inquiries from this preview. The
-   form opts into the shell's typing guard (data-section-text-entry) so wheel
-   and swipe never snap away mid-sentence, without inheriting the legacy
-   #contact overrides in aetheris-site.css. */
-const CONFETTI = [
-  [6, 18, 14, "pink", 9], [14, 74, 10, "blue", 11], [24, 40, 8, "lime", 13],
-  [38, 88, 12, "pink", 10], [52, 10, 9, "blue", 12], [61, 62, 7, "pink", 14],
-  [72, 24, 13, "lime", 9], [82, 80, 9, "blue", 12], [90, 44, 11, "pink", 10],
-  [96, 14, 8, "blue", 13],
-];
+   The commercial's end card: the extruded mark streaking in from the corner,
+   "Tell us what needs to work, and we'll make it pop!", and one form with a
+   single primary action. It posts to the same inbox as the current site and
+   opts into the shell's typing guard (data-section-text-entry). */
+const EXTRUSION_STEPS = 96;
+const EXTRUSION_STEP = 3;
+
+export const ExtrudedMark = () => {
+  const id = useId().replace(/:/g, "");
+  const steps = Array.from({ length: EXTRUSION_STEPS }, (_, step) => step + 1);
+  return (
+    <svg className="fl-extruded" viewBox="-300 0 500 500" aria-hidden="true" focusable="false">
+      <defs>
+        <path id={`${id}-mark`} d={LOGO_PATH} fillRule="evenodd" />
+        {/* The trail's two faces: blue above its axis (x + y = 200, through the
+            mark's centre), pink below, as in the commercial. */}
+        <clipPath id={`${id}-lower`}>
+          <polygon points="200,0 700,0 700,900 -700,900" />
+        </clipPath>
+      </defs>
+      <g className="fl-extruded__trail fl-extruded__trail--blue">
+        {steps.map((step) => (
+          <use key={step} href={`#${id}-mark`} transform={`translate(${-step * EXTRUSION_STEP} ${step * EXTRUSION_STEP})`} />
+        ))}
+      </g>
+      <g className="fl-extruded__trail fl-extruded__trail--pink" clipPath={`url(#${id}-lower)`}>
+        {steps.map((step) => (
+          <use key={step} href={`#${id}-mark`} transform={`translate(${-step * EXTRUSION_STEP} ${step * EXTRUSION_STEP})`} />
+        ))}
+      </g>
+      <use href={`#${id}-mark`} className="fl-extruded__face" />
+    </svg>
+  );
+};
 
 const FaceliftContact = ({ isActive }) => {
   const copy = FACELIFT_CONTACT;
@@ -474,42 +564,15 @@ const FaceliftContact = ({ isActive }) => {
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
     >
-      <div className="fl-confetti" aria-hidden="true">
-        {CONFETTI.map(([x, y, size, color, duration], index) => (
-          <span
-            key={index}
-            className={`fl-confetti__ring fl-confetti__ring--${color}`}
-            style={{
-              left: `${x}%`,
-              top: `${y}%`,
-              "--size": `${size}px`,
-              "--dur": `${duration}s`,
-              "--delay": `${index * -1.3}s`,
-            }}
-          />
-        ))}
+      <div className="fl-contact__mark">
+        <ExtrudedMark />
       </div>
       <div className="fl-wrap fl-contact__grid">
         <div className="fl-contact__copy fl-reveal" style={{ "--i": 0 }}>
-          <h2 id={`${baseId}-title`} className="fl-heading fl-heading--xl fl-chroma">
+          <h2 id={`${baseId}-title`} className="fl-heading fl-heading--xl">
             {copy.titleLead} <span className="fl-pop">{copy.pop}</span>
           </h2>
-          <p className="fl-body fl-capsule-block">{copy.intro}</p>
-          <ol className="fl-steps">
-            {copy.steps.map((step, index) => (
-              <li key={step}>
-                <span className="fl-steps__n" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="fl-contact__direct">
-            <a className="fl-pill fl-pill--ink" href={copy.emailHref}>{copy.email}</a>
-            <p className="fl-signature">
-              <span className="fl-eyebrow">Popular Consulting</span>
-              <span>{copy.signature}</span>
-            </p>
-          </div>
+          <p className="fl-body fl-halo">{copy.intro}</p>
         </div>
 
         <form
@@ -517,8 +580,8 @@ const FaceliftContact = ({ isActive }) => {
           style={{ "--i": 1 }}
           action={copy.formAction}
           method="POST"
-          data-section-text-entry=""
           aria-label={copy.formLabel}
+          data-section-text-entry=""
         >
           <input type="hidden" name="source" value="faceliftpreview" />
           <div className="fl-form__row">
@@ -558,8 +621,13 @@ const FaceliftContact = ({ isActive }) => {
             {copy.submitLabel}
             <Arrow />
           </button>
-          <p className="fl-legal">
-            {copy.legal.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+          <p className="fl-form__foot">
+            <span>
+              {copy.emailLead} <a className="fl-proof" href={copy.emailHref}>{copy.email}</a>
+            </span>
+            <span className="fl-legal">
+              {copy.legal.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+            </span>
           </p>
         </form>
       </div>
