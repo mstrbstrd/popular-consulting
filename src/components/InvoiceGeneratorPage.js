@@ -516,6 +516,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
               setStatus("This invoice now stays in this browser. The saved copy is unchanged."); }}>Stop syncing</button>
           </> : <button type="button" onClick={useInChat} disabled={locked}>Use in chat</button>}
         </div>
+        <div className="invoice-assistant-more">
         <InvoiceDocumentsList currentId={boundDocument?.id || null} disabled={locked}
           onOpen={async id => { const result = await workspaceBridge?.openDocument?.(id); return result?.status === "opened" ? "" : result?.message || ""; }}
           onDeleted={id => { if (id === boundDocument?.id) { setBoundDocument(null); setDocumentStatus(null); setDirty(true);
@@ -523,6 +524,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
         <details><summary>What is saved</summary>
           <p>Invoice details, sender, client, lines and notes are saved to your account for 180 days after last use and sent to your chosen model when you ask Metabloom about this invoice. Logos and device drafts stay in this browser.</p>
         </details>
+        </div>
         {boundDocument && !completion.ready && assistant.guided && <details className="invoice-assistant-missing"><summary>Needs details</summary><ul>{completion.missing.map((missing, index) => <li key={index}>{missing}</li>)}</ul></details>}
       </section>}
       {workspaceBridge && !invoicesV2 && <section className="invoice-assistant-scope invoice-no-print" aria-label="Invoice assistant access"
@@ -660,7 +662,7 @@ export const InvoiceGeneratorContent = ({ initialWorkspace = null, onWorkspaceCh
           <div className="invoice-preview-heading invoice-no-print"><span className="invoice-eyebrow">Live document</span><span className="invoice-readiness" data-complete={ready}>{ready ? "Ready to print" : "Draft preview"}</span></div>
           <div className="invoice-preview-document" role="region" aria-label="Scrollable invoice document" tabIndex="0"><InvoiceDocument invoice={invoice} calculation={calculation} guided={assistant.guided} ownerDefaults={ownerDefaults} /></div>
           {showErrors && calculationError && <p className="invoice-help invoice-no-print">Totals pending: {calculationError}</p>}
-          <p className="invoice-help invoice-no-print">Print / save PDF opens your browser’s print dialog. Choose Letter paper and disable browser headers and footers. The PDF uses a standard table and stays white in either theme.</p>
+          <p className="invoice-help invoice-no-print">Download PDF saves the invoice to your downloads. Print opens your browser’s print dialog for paper copies: choose Letter paper and disable browser headers and footers. Both stay white in either theme.</p>
         </section>
       </div>
       <p className="invoice-print-warning">This invoice is incomplete. Return to the editor and resolve the validation errors before printing.</p>

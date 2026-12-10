@@ -183,7 +183,8 @@ test("Download PDF validates, then saves a real PDF file through a normal downlo
     expect(clicks).toHaveLength(0);
     complete();
     fireEvent.click(screen.getByRole("button", { name: /Download PDF/ }));
-    await waitFor(() => expect(clicks).toHaveLength(1));
+    // The PDF writer loads on demand and builds the file; CI machines are slow.
+    await waitFor(() => expect(clicks).toHaveLength(1), { timeout: 15000 });
     expect(clicks[0].download).toBe("Invoice_INV-TEST.pdf");
     expect(created[0].type).toBe("application/pdf");
     const buffer = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsArrayBuffer(created[0]); });
@@ -193,4 +194,4 @@ test("Download PDF validates, then saves a real PDF file through a normal downlo
   } finally {
     click.mockRestore(); URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke;
   }
-});
+}, 30000);

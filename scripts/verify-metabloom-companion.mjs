@@ -21,6 +21,9 @@ const { emptyInvoiceChatFields } = require('../src/components/metabloomInvoiceDr
 
 process.env.METABLOOM_WORKSPACE_ENABLED = 'true';
 process.env.METABLOOM_INVOICE_ENABLED = 'true';
+// This verifies the v1 page-bound workspace; native chat invoices (v2) have
+// their own suites. CI builds the browser side with REACT_APP_METABLOOM_INVOICES_V2=0.
+process.env.METABLOOM_INVOICES_V2 = 'false';
 process.env.OPENAI_API_KEY = 'fictional-companion-fixture';
 process.env.VERCEL_ENV = 'development';
 delete process.env.TYPESAFE_API_KEY;

@@ -119,6 +119,8 @@ try {
       check(await rendered('.invoice-print-warning'), 'Incomplete invoice warning hidden by auth wrapper');
       await call('Emulation.setEmulatedMedia', { media: 'screen' });
       await evaluate(`(()=>{const input=document.getElementById('item-cost-0');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'65');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+      // New invoices start with an empty Bill to (the client comes from a profile).
+      await evaluate(`(()=>{const input=document.getElementById('client-name');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Fictional Auth Client');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
       await wait('document.querySelector(".invoice-page").dataset.ready === "true"');
       await call('Emulation.setEmulatedMedia', { media: 'print' });
       check(await rendered('.invoice-paper'), 'Authorized invoice hidden by an ancestor in print');
