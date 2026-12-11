@@ -11,7 +11,10 @@ import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from
 import { useThemeMode } from "../../contexts/ThemeContext";
 import { hasHardwareWebGL, isMobileTier } from "../../utils/deviceTier";
 import { METABLOOM_ACTION_IDS } from "../metabloomActions";
+import { METABLOOM_SCENE_MODES } from "../metabloomSceneTransition";
 import {
+  FACELIFT_ADOPTION,
+  FACELIFT_APPS,
   FACELIFT_CONTACT,
   FACELIFT_DEMO,
   FACELIFT_FLOWS,
@@ -331,17 +334,16 @@ const FaceliftStory = ({ isActive }) => {
 
 /* ── 2 · Services ─────────────────────────────────────────────────────────
    01 / 04 to 04 / 04, AI first. One localized field renders every service
-   and changes shape with it: Metabloom floats free beside a scripted chat
-   demo, custom software and training keep the mark's porthole, and the
-   custom flow runs as a river of water between the steps of a process. The
-   canvas is never remounted: its box stays fixed and only CSS transform and
-   masks change, so the drawing buffer is never resized while it moves. Every
-   copy panel shares one grid cell, so switching never shifts the tabs. */
+   and changes shape with it, with no porthole: Metabloom is the focal point
+   of a condensed chat, the contour terrain fills an app window that draws
+   itself, the water study runs as a river carrying a custom flow, and
+   Forward Pass runs as a band that a team's adoption crosses. The field's box
+   stays fixed and only masks change, so its drawing buffer is never resized.
+   Every copy panel shares one grid cell, so switching never shifts the tabs. */
 export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
 export const canRenderPortholeField = canRenderServiceField;
 const FIELD_ARRIVAL_DELAY_MS = 600;
 const SERVICE_DWELL_MS = 7000;
-const DEMO_SCENE_MS = 6000;
 const FLOW_LOOP_MS = 6400;
 
 const actionIndex = (id) => Math.max(0, METABLOOM_ACTION_IDS.indexOf(id));
@@ -419,6 +421,12 @@ const riverMask = (() => {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 })();
 
+// The app window the contour terrain fills (custom software).
+const screenMask = (() => {
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'><filter id='f'><feGaussianBlur stdDeviation='6'/></filter><rect x='34' y='70' width='432' height='360' rx='20' fill='#000' filter='url(#f)'/></svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
 const FlowOverlay = ({ isActive, reduced }) => {
   const [flowIndex, setFlowIndex] = useState(0);
   const flow = FACELIFT_FLOWS[flowIndex];
@@ -458,13 +466,7 @@ const FlowOverlay = ({ isActive, reduced }) => {
           </g>
         )}
       </svg>
-      <p className="fl-flow__caption">
-        <span className="fl-flow__eyebrow">Example flow</span>
-        <span className="fl-flow__name">{flow.name}</span>
-        <button type="button" className="fl-flow__next" onClick={next}>
-          Show another
-        </button>
-      </p>
+      <ExampleCaption eyebrow="Example flow" name={flow.name} onNext={next} />
       <ol className="fl-visually-hidden">
         {flow.steps.map((step) => <li key={step}>{step}</li>)}
       </ol>
@@ -474,102 +476,110 @@ const FlowOverlay = ({ isActive, reduced }) => {
 
 const Tick = () => (
   <span className="fl-demo__tick" aria-hidden="true">
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
       <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   </span>
 );
 
-const DemoCard = ({ scene }) => {
+/* Demo timing, in ms from the start of a scene. The prompt is typed into the
+   composer first, so every later beat counts from when it is sent. */
+const TYPE_START_MS = 350;
+const TYPE_MS_PER_CHAR = 22;
+const sceneBeats = (scene) => {
+  const sent = TYPE_START_MS + scene.prompt.length * TYPE_MS_PER_CHAR + 250;
+  return {
+    sent,
+    thinking: sent + 450,
+    reply: sent + 1300,
+    card: sent + 1800,
+    quiet: sent + 3200,
+    press: sent + 3300,
+    done: sent + 3700,
+    next: Math.max(7000, sent + 4900),
+  };
+};
+export const FACELIFT_DEMO_CYCLE_MS = FACELIFT_DEMO.scenes.reduce((sum, scene) => sum + sceneBeats(scene).next, 0);
+
+// Condensed versions of the real chat cards: the same parts, fewer rows.
+const DemoCard = ({ scene, phase }) => {
   const { card } = scene;
   return (
-    <div className="fl-demo__card">
-      <p className="fl-demo__card-head">
-        <span className="fl-demo__kind">{card.kind}</span>
-        <span className="fl-demo__meta">{card.meta}</span>
+    <div className="fl-chat__card">
+      <p className="fl-chat__card-head">
+        <span className="fl-chat__kind">{card.kind}</span>
+        <span className="fl-chat__meta">{card.meta}</span>
       </p>
-      <p className="fl-demo__card-title">{card.title}</p>
+      <p className="fl-chat__card-title">{card.title}</p>
       {card.stories && (
-        <ul className="fl-demo__stories">
-          {card.stories.map((story, i) => (
-            <li key={story.head} className="fl-demo__story">
-              <span className={`fl-demo__thumb fl-demo__thumb--${i}`} aria-hidden="true" />
-              <span className="fl-demo__story-text">
-                <span className="fl-demo__story-head">{story.head}</span>
-                <span className="fl-demo__why"><b>Why it matters</b> {story.why}</span>
-                <span className="fl-demo__source">{story.source}</span>
+        <ul className="fl-chat__stories">
+          {card.stories.slice(0, 2).map((story, i) => (
+            <li key={story.head} className="fl-chat__story">
+              <span className={`fl-chat__thumb fl-chat__thumb--${i}`} aria-hidden="true" />
+              <span className="fl-chat__story-text">
+                <span className="fl-chat__story-head">{story.head}</span>
+                <span className="fl-chat__why">{story.why}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
       {card.lines && (
-        <div className="fl-demo__invoice">
-          {card.lines.map((line) => (
-            <p key={line.item} className="fl-demo__line">
-              <span>{line.item}</span><span className="fl-demo__mono">{line.qty}</span><span className="fl-demo__mono fl-demo__amount">{line.amount}</span>
-            </p>
-          ))}
-          <p className="fl-demo__sum"><span>Subtotal</span><span>{card.subtotal}</span></p>
-          <p className="fl-demo__sum"><span>{card.tax[0]}</span><span>{card.tax[1]}</span></p>
-          <p className="fl-demo__total"><span>Total</span><span>{card.total}</span></p>
-          <p className="fl-demo__buttons" aria-hidden="true">
-            <span className="fl-demo__btn fl-demo__btn--primary">{card.actions[0]}</span>
-            <span className="fl-demo__btn">{card.actions[1]}</span>
-          </p>
-        </div>
+        <>
+          <ul className="fl-chat__lines">
+            {card.lines.map((line) => (
+              <li key={line.item}><span>{line.item}<small>{line.qty}</small></span><span className="fl-chat__mono">{line.amount}</span></li>
+            ))}
+          </ul>
+          <p className="fl-chat__total"><span>Total incl. {card.tax[0]}</span><strong className="fl-chat__mono">{card.total}</strong></p>
+        </>
       )}
       {card.days && (
-        <div className="fl-demo__calendar">
-          <div className="fl-demo__week" aria-hidden="true">
+        <>
+          <div className="fl-chat__week" aria-hidden="true">
             {card.days.map((day, d) => (
-              <span key={day} className="fl-demo__day">
-                <span className="fl-demo__day-label">{day}</span>
+              <span key={day} className="fl-chat__day">
+                <span className="fl-chat__day-label">{day}</span>
                 {card.busy[d].map((busy, slot) => (
-                  <span
-                    key={slot}
-                    className={`fl-demo__slot${busy ? " is-busy" : ""}${card.pick[0] === d && card.pick[1] === slot ? " is-picked" : ""}`}
-                  />
+                  <span key={slot} className={`fl-chat__slot${busy ? " is-busy" : ""}${card.pick[0] === d && card.pick[1] === slot ? " is-picked" : ""}`} />
                 ))}
               </span>
             ))}
           </div>
-          <dl className="fl-demo__details">
-            {card.details.map(([term, value]) => (
-              <React.Fragment key={term}><dt>{term}</dt><dd>{value}</dd></React.Fragment>
-            ))}
-          </dl>
-          <p className="fl-demo__receipt fl-demo__late"><Tick />{card.receipt}<span className="fl-demo__undo" aria-hidden="true">{card.undo}</span></p>
-        </div>
+          <p className="fl-chat__receipt"><Tick />{card.details[0][1]} · {card.receipt}</p>
+        </>
       )}
       {card.fields && (
-        <div className="fl-demo__email">
-          <dl className="fl-demo__details">
+        <>
+          <dl className="fl-chat__fields">
             {card.fields.map(([term, value]) => (
               <React.Fragment key={term}><dt>{term}</dt><dd>{value}</dd></React.Fragment>
             ))}
           </dl>
-          <p className="fl-demo__message">{card.body}</p>
-          <p className="fl-demo__send">
-            <span className="fl-demo__btn fl-demo__btn--primary fl-demo__press" aria-hidden="true">{card.send}</span>
-            <span className="fl-demo__guard">{card.guard}</span>
-            <svg className="fl-demo__cursor" width="18" height="22" viewBox="0 0 20 24" aria-hidden="true">
-              <path d="M2 2l14 9-6.5 1.6L13 20l-3 1.4-3.3-7.4L2 18z" />
-            </svg>
+          <p className="fl-chat__send">
+            {phase === "sent" ? (
+              <span className="fl-chat__receipt fl-chat__enter"><Tick />{card.sent}</span>
+            ) : (
+              <>
+                <span className={`fl-chat__button${phase === "press" ? " is-pressed" : ""}`} aria-hidden="true">{card.send}</span>
+                <span className="fl-chat__guard">{card.guard}</span>
+              </>
+            )}
           </p>
-          <p className="fl-demo__receipt fl-demo__sent"><Tick />{card.sent}</p>
-        </div>
+        </>
       )}
     </div>
   );
 };
 
-const MetabloomDemo = ({ isActive, reduced, onExpression, onEngage }) => {
+const MetabloomChat = ({ isActive, reduced, onExpression, onEngage }) => {
+  const scenes = FACELIFT_DEMO.scenes;
   const [sceneIndex, setSceneIndex] = useState(0);
   const [manual, setManual] = useState(false);
   const [run, setRun] = useState(0);
-  const scenes = FACELIFT_DEMO.scenes;
+  const [now, setNow] = useState(0);
   const scene = scenes[sceneIndex];
+  const beats = sceneBeats(scene);
   const playing = isActive && !reduced;
 
   useEffect(() => {
@@ -579,24 +589,33 @@ const MetabloomDemo = ({ isActive, reduced, onExpression, onEngage }) => {
     }
   }, [isActive]);
 
-  // One scene's choreography: Metabloom listens, thinks, then answers with the
-  // scene's expression while the reply and card arrive.
+  // One clock per scene drives the typing and every beat; Metabloom listens,
+  // thinks, answers with the scene's expression, and settles.
   useEffect(() => {
     if (!isActive) return undefined;
     if (reduced) {
+      setNow(Number.POSITIVE_INFINITY);
       onExpression({ action: actionIndex(scene.expression), talking: false });
       return undefined;
     }
     const timers = [];
     const at = (ms, fn) => timers.push(window.setTimeout(fn, ms));
-    onExpression({ action: actionIndex("listening"), talking: false });
-    at(500, () => onExpression({ action: actionIndex("thinking"), talking: false }));
-    at(1350, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
-    at(2800, () => onExpression({ talking: false }));
-    if (scene.id === "email") at(4200, () => onExpression({ action: actionIndex("relieved"), talking: false }));
-    if (!manual) at(DEMO_SCENE_MS, () => setSceneIndex((value) => (value + 1) % scenes.length));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [isActive, reduced, manual, scene, scenes.length, run, onExpression]);
+    setNow(0);
+    onExpression({ action: actionIndex("curious"), talking: false });
+    const start = performance.now();
+    const tick = window.setInterval(() => setNow(performance.now() - start), 40);
+    at(beats.sent, () => onExpression({ action: actionIndex("listening"), talking: false }));
+    at(beats.thinking, () => onExpression({ action: actionIndex("thinking"), talking: false }));
+    at(beats.reply, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
+    at(beats.quiet, () => onExpression({ talking: false }));
+    if (scene.id === "email") at(beats.done, () => onExpression({ action: actionIndex("relieved"), talking: false }));
+    at(beats.next - 60, () => window.clearInterval(tick));
+    if (!manual) at(beats.next, () => setSceneIndex((value) => (value + 1) % scenes.length));
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      window.clearInterval(tick);
+    };
+  }, [isActive, reduced, manual, scene, beats.sent, beats.thinking, beats.reply, beats.quiet, beats.done, beats.next, scenes.length, run, onExpression]);
 
   const choose = (index) => {
     setManual(true);
@@ -605,37 +624,137 @@ const MetabloomDemo = ({ isActive, reduced, onExpression, onEngage }) => {
     onEngage();
   };
 
+  const typed = Math.max(0, Math.floor((now - TYPE_START_MS) / TYPE_MS_PER_CHAR));
+  const composing = playing && now < beats.sent;
+  const show = (beat) => !playing || now >= beat;
+
   return (
-    <div className="fl-demo" role="group" aria-label={FACELIFT_DEMO.label}>
-      <div className="fl-demo__chips">
+    <div className="fl-chat" role="group" aria-label={FACELIFT_DEMO.label}>
+      <div key={`${scene.id}-${run}`} className="fl-chat__thread" aria-hidden={playing ? "true" : undefined}>
+        {show(beats.sent) && <p className="fl-chat__user fl-chat__enter">{scene.prompt}</p>}
+        {playing && now >= beats.thinking && now < beats.reply && (
+          <p className="fl-chat__thinking fl-chat__enter"><span /><span /><span /><span className="fl-visually-hidden">{scene.working}</span></p>
+        )}
+        {show(beats.reply) && (
+          <div className="fl-chat__reply fl-chat__enter">
+            <p>{scene.reply}</p>
+            {show(beats.card) && (
+              <div className="fl-chat__enter">
+                <DemoCard
+                  scene={scene}
+                  phase={scene.id !== "email" ? "idle" : show(beats.done) ? "sent" : playing && now >= beats.press ? "press" : "idle"}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {playing && (
+        <p className="fl-visually-hidden">{`${scene.prompt} ${scene.reply}`}</p>
+      )}
+      <div className="fl-chat__composer" aria-hidden="true">
+        <span className={`fl-chat__input${composing ? " is-typing" : ""}`}>
+          {composing && typed > 0 ? scene.prompt.slice(0, typed) : "Ask Metabloom"}
+        </span>
+        <span className={`fl-chat__go${composing && typed >= scene.prompt.length ? " is-ready" : ""}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
+      </div>
+      <div className="fl-chat__chips">
         {scenes.map((item, i) => (
           <button
             key={item.id}
             type="button"
-            className={`fl-demo__chip${i === sceneIndex ? " is-active" : ""}`}
+            className={`fl-chat__chip${i === sceneIndex ? " is-active" : ""}`}
             aria-pressed={i === sceneIndex}
             onClick={() => choose(i)}
           >
             {item.chip}
           </button>
         ))}
-        <span className="fl-demo__clock" aria-hidden="true">{scene.clock}</span>
       </div>
-      <div key={`${scene.id}-${run}`} className={`fl-demo__thread${playing ? " is-playing" : ""}`}>
-        <p className="fl-demo__prompt">{scene.prompt}</p>
-        <div className="fl-demo__answer">
-          <p className="fl-demo__status" aria-hidden="true">
-            <span className="fl-demo__dots"><span /><span /><span /></span>
-            {scene.working}
-          </p>
-          <p className="fl-demo__reply">{scene.reply}</p>
-        </div>
-        <DemoCard scene={scene} />
-      </div>
-      <p className="fl-demo__note">{FACELIFT_DEMO.note}</p>
+      <p className="fl-chat__note">{FACELIFT_DEMO.note}</p>
     </div>
   );
 };
+
+const useRotation = (length, intervalMs, running) => {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % length), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [length, intervalMs, running]);
+  return [index, () => setIndex((value) => (value + 1) % length)];
+};
+
+const ExampleCaption = ({ eyebrow, name, onNext }) => (
+  <p className="fl-flow__caption">
+    <span className="fl-flow__eyebrow">{eyebrow}</span>
+    <span className="fl-flow__name">{name}</span>
+    <button type="button" className="fl-flow__next" onClick={onNext}>
+      Show another
+    </button>
+  </p>
+);
+
+// Custom software: a wireframe that draws itself over the contour terrain.
+const APP_ROWS = [128, 212, 296];
+const AppOverlay = ({ isActive, reduced }) => {
+  const [appIndex, next] = useRotation(FACELIFT_APPS.length, 6500, isActive && !reduced);
+  const app = FACELIFT_APPS[appIndex];
+  return (
+    <div className="fl-flow fl-app">
+      <svg key={appIndex} className={`fl-flow__svg${isActive && !reduced ? " is-drawing" : ""}`} viewBox="0 0 500 500" aria-hidden="true">
+        <rect className="fl-app__line" pathLength="1" x="30" y="66" width="440" height="368" rx="20" style={{ "--d": 0 }} />
+        <path className="fl-app__line" pathLength="1" d="M30 110 H470" style={{ "--d": 1 }} />
+        <path className="fl-app__line" pathLength="1" d="M138 110 V434" style={{ "--d": 2 }} />
+        <circle className="fl-app__dot" cx="54" cy="88" r="5" />
+        <circle className="fl-app__dot fl-app__dot--pink" cx="72" cy="88" r="5" />
+        <circle className="fl-app__dot fl-app__dot--blue" cx="90" cy="88" r="5" />
+        <text className="fl-app__title fl-app__fade" x="156" y="94" style={{ "--d": 2 }}>{app.name}</text>
+        {app.nav.map((item, i) => (
+          <text key={item} className="fl-app__nav fl-app__fade" x="52" y={150 + i * 40} style={{ "--d": 3 + i * 0.5 }}>{item}</text>
+        ))}
+        {app.cards.map((card, i) => (
+          <g key={card} className="fl-app__fade" style={{ "--d": 4 + i }}>
+            <rect className="fl-app__card" x="156" y={APP_ROWS[i]} width="296" height="68" rx="12" />
+            <rect className="fl-app__chip" x="172" y={APP_ROWS[i] + 22} width="24" height="24" rx="7" />
+            <text className="fl-app__card-text" x="208" y={APP_ROWS[i] + 39}>{card}</text>
+          </g>
+        ))}
+      </svg>
+      <ExampleCaption eyebrow="Example build" name={app.name} onNext={next} />
+      <ul className="fl-visually-hidden">
+        {app.cards.map((card) => <li key={card}>{card}</li>)}
+      </ul>
+    </div>
+  );
+};
+
+// AI strategy & training: a pulse crosses the Forward Pass band and lights
+// each stage of adoption.
+const BandOverlay = ({ isActive, reduced }) => {
+  const animate = isActive && !reduced;
+  return (
+    <div className="fl-flow fl-band">
+      <span className="fl-band__end fl-band__end--start">{FACELIFT_ADOPTION.start}</span>
+      <span className="fl-band__end fl-band__end--end">{FACELIFT_ADOPTION.end}</span>
+      {animate && <span className="fl-band__pulse" aria-hidden="true" />}
+      <ol className="fl-band__steps">
+        {FACELIFT_ADOPTION.steps.map((step, i) => (
+          <li key={step} className={`fl-band__step${animate ? " is-animated" : ""}`} style={{ "--i": i }}>
+            <span className="fl-band__num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p className="fl-flow__caption"><span className="fl-flow__eyebrow">{FACELIFT_ADOPTION.caption}</span></p>
+    </div>
+  );
+};
+
+const fieldFamily = (mode) => (METABLOOM_SCENE_MODES.includes(mode) ? "scenes" : `mode-${mode}`);
 
 const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEngage }) => {
   const { isDark } = useThemeMode();
@@ -644,6 +763,8 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
   const [fieldState, setFieldState] = useState("loading");
   const [shapeRun, setShapeRun] = useState(0);
   const lastShape = useRef(service.visual);
+  const family = fieldFamily(service.scene.mode);
+  const lastFamily = useRef(family);
 
   useEffect(() => {
     if (!enabled || !isActive || armed) return undefined;
@@ -657,17 +778,23 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
     setShapeRun((value) => value + 1);
   }, [service.visual]);
 
+  // Forward Pass is its own program: the field is replaced (one context at a
+  // time) and the static scene covers the swap until the new one presents.
+  useEffect(() => {
+    if (lastFamily.current === family) return;
+    lastFamily.current = family;
+    setFieldState((current) => (current === "fallback" ? current : "loading"));
+  }, [family]);
+
   const live = enabled && fieldState !== "fallback";
   const avatarOn = Boolean(service.scene.avatar);
   return (
     <div
       className="fl-visual fl-reveal"
-      style={{ "--i": 1, "--fl-river-mask": riverMask }}
+      style={{ "--i": 1, "--fl-river-mask": riverMask, "--fl-screen-mask": screenMask }}
       data-shape={service.visual}
     >
       <div className="fl-visual__stage" aria-hidden="true">
-        <span className="fl-porthole__ring fl-porthole__ring--blue" />
-        <span className="fl-porthole__ring fl-porthole__ring--pink" />
         <span
           className="fl-visual__window"
           data-field={live ? (armed ? fieldState : "waiting") : "fallback"}
@@ -678,12 +805,13 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
             <span className="fl-porthole__field">
               <Suspense fallback={null}>
                 <CreatorOSFieldCanvas
+                  key={family}
                   isDark={isDark}
                   mode={service.scene.mode}
                   metabloomSceneTransitions
                   metabloomPalette={service.scene.metabloomPalette || "spectral"}
-                  tidalPalette="spectral"
-                  contourPalette="spectral"
+                  tidalPalette={service.scene.tidalPalette || "water"}
+                  contourPalette={service.scene.contourPalette || "spectral"}
                   metabloomAvatarEnabled={avatarOn}
                   metabloomAvatarAction={avatar.action}
                   metabloomAvatarVersion={avatar.version}
@@ -697,12 +825,13 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
             </span>
           )}
         </span>
-        <span className="fl-porthole__ring fl-porthole__ring--lime" />
       </div>
-      {service.visual === "free" && (
-        <MetabloomDemo isActive={isActive} reduced={reduced} onExpression={onExpression} onEngage={onEngage} />
+      {service.visual === "orb" && (
+        <MetabloomChat isActive={isActive} reduced={reduced} onExpression={onExpression} onEngage={onEngage} />
       )}
+      {service.visual === "screen" && <AppOverlay isActive={isActive} reduced={reduced} />}
       {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
+      {service.visual === "band" && <BandOverlay isActive={isActive} reduced={reduced} />}
     </div>
   );
 };
@@ -834,7 +963,7 @@ const FaceliftServices = ({ isActive }) => {
                     <span
                       key={`${index}-${playing}`}
                       className="fl-seg__fill"
-                      style={{ "--dwell": `${item.dwellMs || SERVICE_DWELL_MS}ms` }}
+                      style={{ "--dwell": `${item.visual === "orb" ? FACELIFT_DEMO_CYCLE_MS : SERVICE_DWELL_MS}ms` }}
                       onAnimationEnd={() => {
                         if (playing && selected) setIndex((value) => (value + 1) % total);
                       }}
