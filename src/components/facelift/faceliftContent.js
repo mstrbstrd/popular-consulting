@@ -2,9 +2,11 @@
 // Popular Consulting commercials: disconnected systems, one accountable
 // person, four services, and "Tell us what needs to work, and we'll make it pop!"
 //
-// Porthole scenes use the three studies that crossfade inside one renderer
+// Service visuals use the three studies that crossfade inside one renderer
 // (Metabloom 0, Tidal Weave 1, Contour Drift 3), so switching services never
-// rebuilds a WebGL context.
+// rebuilds a WebGL context. The same canvas changes shape per service: the
+// free-floating Metabloom beside its chat demo, the mark's porthole, or a
+// river of water carrying a custom flow.
 //
 // The preview keeps exactly four snap sections so each one lands on the same
 // live scene as the current homepage (Ripples, Waves, Mandala, Plasma in light;
@@ -52,7 +54,7 @@ export const FACELIFT_STORY = Object.freeze({
     follow: "From discovery through launch. Yours to run after handoff.",
     body: "One person connects the tools you already use, builds what’s missing, and documents it so your team owns it.",
     proofEyebrow: "In production",
-    proofLabel: "DY Concrete Pumps’ storefront, wired into Microsoft Dynamics NAV",
+    proofLabel: "A B2B storefront, synced with the client’s ERP",
     proofHref: PUBLIC_LINKS.liveStorefront.href,
     promise: ["Tested", "Documented", "Handed over"],
   }),
@@ -64,30 +66,34 @@ export const FACELIFT_STORY = Object.freeze({
 
 export const FACELIFT_SERVICES = Object.freeze([
   Object.freeze({
+    id: "integration",
+    title: "AI integration & automation",
+    lede: "An assistant wired into the tools you already use.",
+    body: "Briefings, invoices, scheduling and email, done in chat and written back to your real systems. Every change shows its work, and nothing goes out without your say.",
+    tags: Object.freeze(["Assistants", "Documents", "Scheduling", "Email"]),
+    scene: Object.freeze({ mode: 0, metabloomPalette: "spectral", avatar: true }),
+    visual: "free",
+    fallback: "metabloom",
+    dwellMs: 24000,
+  }),
+  Object.freeze({
     id: "software",
     title: "Custom software",
     lede: "Built around the process you actually run.",
     body: "Web apps, customer portals, internal tools and APIs, designed around how your team works and handed over documented.",
     tags: Object.freeze(["Web apps", "Portals", "Internal tools", "APIs"]),
     scene: Object.freeze({ mode: 3, contourPalette: "spectral" }),
+    visual: "ring",
     fallback: "contour",
   }),
   Object.freeze({
-    id: "integration",
-    title: "AI integration & automation",
-    lede: "Wired into your systems, with review points.",
-    body: "Document and knowledge workflows, search, classification and reporting, connected to the tools you already use. AI suggests; your records stay the source of truth.",
-    tags: Object.freeze(["Workflows", "Search", "Classification", "Reporting"]),
-    scene: Object.freeze({ mode: 0, metabloomPalette: "spectral" }),
-    fallback: "metabloom",
-  }),
-  Object.freeze({
-    id: "ecommerce",
-    title: "E-commerce & payments",
-    lede: "Storefront to fulfillment, as one system.",
-    body: "Catalogs, checkout, Stripe and enterprise payments, Microsoft Dynamics NAV and shipping, delivered and supported in production.",
-    tags: Object.freeze(["Catalog", "Checkout", "Payments", "Dynamics NAV"]),
+    id: "flow",
+    title: "E-commerce & custom flows",
+    lede: "Your process, as one flow.",
+    body: "Storefronts, checkout and payments, or any process that crosses systems. We map how work actually moves through your business, then build the flow that carries it from first click to accounting and delivery.",
+    tags: Object.freeze(["Storefronts", "Payments", "Back-office sync", "Fulfillment"]),
     scene: Object.freeze({ mode: 1, tidalPalette: "spectral" }),
+    visual: "river",
     fallback: "tidal",
     link: Object.freeze({ label: "See a live storefront", href: PUBLIC_LINKS.liveStorefront.href }),
   }),
@@ -98,9 +104,116 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "We start with the work your team already does, find where AI genuinely helps, and train people on their own workflows and data boundaries.",
     tags: Object.freeze(["Workflow review", "Risk & data", "Hands-on training"]),
     scene: Object.freeze({ mode: 0, metabloomPalette: "metalbloom" }),
+    visual: "ring",
     fallback: "metal",
   }),
 ]);
+
+// The custom-flow river: each example is five steps of a generic process.
+// They rotate to show that the flow is shaped around the client's own steps.
+export const FACELIFT_FLOWS = Object.freeze([
+  Object.freeze({ name: "Online order", steps: Object.freeze(["Order placed", "Payment", "Your ERP", "Warehouse", "Customer notified"]) }),
+  Object.freeze({ name: "Quote to invoice", steps: Object.freeze(["Request", "Quote", "Approval", "Job scheduled", "Invoice sent"]) }),
+  Object.freeze({ name: "Restock", steps: Object.freeze(["Low stock", "Purchase order", "Supplier", "Receiving", "Inventory updated"]) }),
+]);
+
+// The Metabloom demo: scripted replays with sample data, built from the real
+// chat cards (research briefing, invoice, calendar, Gmail with one-click
+// confirmation). Nothing here calls a real account. `expression` names a
+// Metabloom action for the reply.
+export const FACELIFT_DEMO = Object.freeze({
+  label: "Metabloom demo",
+  note: "Sample data. Nothing here touches a real account.",
+  scenes: Object.freeze([
+    Object.freeze({
+      id: "brief",
+      chip: "Brief",
+      clock: "7:42 AM",
+      prompt: "What’s new in my industry this morning?",
+      working: "Reading 14 sources…",
+      reply: "Three stories worth your coffee, each dated and linked to its source.",
+      expression: "curious",
+      card: Object.freeze({
+        kind: "Briefing",
+        meta: "As of 7:42 AM",
+        title: "Your industry, today",
+        stories: Object.freeze([
+          Object.freeze({ head: "Regional housing starts beat forecasts again", why: "Bookings tend to follow starts by about six weeks.", source: "Sample source · 2 h ago" }),
+          Object.freeze({ head: "New equipment emissions rules arrive in spring", why: "Two of your fleet models fall in the first tier.", source: "Sample source · 5 h ago" }),
+          Object.freeze({ head: "Steel prices ease after a volatile quarter", why: "A good window to quote the Q1 rebuilds.", source: "Sample source · 9 h ago" }),
+        ]),
+      }),
+    }),
+    Object.freeze({
+      id: "invoice",
+      chip: "Invoice",
+      clock: "1:52 PM",
+      prompt: "Invoice Harbour Fab for 12 hours on the bracket drawings plus the setup fee.",
+      working: "Applying Harbour Fab’s rate and terms…",
+      reply: "Done, using their saved rate and Net 30 terms. The total is $1,459.50.",
+      expression: "agree",
+      card: Object.freeze({
+        kind: "Invoice INV-0142",
+        meta: "Due in 30 days",
+        title: "Harbour Fabrication",
+        lines: Object.freeze([
+          Object.freeze({ item: "Bracket drawings", qty: "12 h × $95", amount: "$1,140.00" }),
+          Object.freeze({ item: "Project setup", qty: "1 × $250", amount: "$250.00" }),
+        ]),
+        subtotal: "$1,390.00",
+        tax: Object.freeze(["GST 5%", "$69.50"]),
+        total: "$1,459.50",
+        actions: Object.freeze(["Open in editor", "Download PDF"]),
+      }),
+    }),
+    Object.freeze({
+      id: "calendar",
+      chip: "Calendar",
+      clock: "1:55 PM",
+      prompt: "Find an hour next week for a site walkthrough with Dana and Marco.",
+      working: "Checking three calendars…",
+      reply: "Tuesday at 10 is the first hour all three of you are free. It’s booked, and the invites are out.",
+      expression: "happy",
+      card: Object.freeze({
+        kind: "Calendar",
+        meta: "Your time zone",
+        title: "Site walkthrough",
+        days: Object.freeze(["Mon", "Tue", "Wed", "Thu", "Fri"]),
+        busy: Object.freeze([[1, 1, 0], [0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 1, 0]]),
+        pick: Object.freeze([1, 0]),
+        details: Object.freeze([
+          Object.freeze(["When", "Tue · 10:00–11:00"]),
+          Object.freeze(["Where", "Yard 2, gate entrance"]),
+          Object.freeze(["Attendees", "Dana, Marco"]),
+        ]),
+        receipt: "Added to Calendar · invites sent",
+        undo: "Undo",
+      }),
+    }),
+    Object.freeze({
+      id: "email",
+      chip: "Email",
+      clock: "1:58 PM",
+      prompt: "Send Priya the invoice with a quick thank-you.",
+      working: "Drafting from the invoice…",
+      reply: "Here’s the draft with the PDF attached. Check it over, then send it when you’re happy.",
+      expression: "resolute",
+      card: Object.freeze({
+        kind: "Email",
+        meta: "1 attachment",
+        title: "Ready to send",
+        fields: Object.freeze([
+          Object.freeze(["To", "accounts@harbourfab.example"]),
+          Object.freeze(["Subject", "Invoice INV-0142"]),
+        ]),
+        body: "Hi Priya, attached is this month’s invoice for the bracket run, $1,459.50. Thanks again for the quick turnaround on the drawings.",
+        send: "Send email",
+        guard: "Nothing sends until you click.",
+        sent: "Sent from your account",
+      }),
+    }),
+  ]),
+});
 
 export const FACELIFT_CONTACT = Object.freeze({
   titleLead: "Tell us what needs to work, and we’ll make it",
@@ -112,7 +225,7 @@ export const FACELIFT_CONTACT = Object.freeze({
   formAction: "https://formspree.io/f/mrgvbgww",
   formLabel: "Project inquiry form",
   topicsLegend: "What’s it about?",
-  topics: Object.freeze(["Software", "AI & automation", "E-commerce", "Not sure"]),
+  topics: Object.freeze(["AI & automation", "Software", "E-commerce & flows", "Not sure"]),
   nameLabel: "Name",
   emailLabel: "Email",
   messageLabel: "What needs to work?",

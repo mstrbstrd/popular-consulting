@@ -5,8 +5,11 @@ import "@testing-library/jest-dom";
 import { axe, toHaveNoViolations } from "jest-axe";
 import fs from "fs";
 import path from "path";
-import FaceliftSection, { LOGO_PATH, canRenderPortholeField } from "./FaceliftSection";
+import FaceliftSection, { LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
+import * as faceliftContent from "./faceliftContent";
 import {
+  FACELIFT_DEMO,
+  FACELIFT_FLOWS,
   FACELIFT_NAV_LINKS,
   FACELIFT_SECTION_LABELS,
   FACELIFT_SECTIONS,
@@ -49,7 +52,7 @@ describe("/faceliftpreview route", () => {
     });
   });
 
-  test("adds only the Services porthole renderer, lazily, paused off-section", () => {
+  test("adds only the Services field renderer, lazily, paused off-section", () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(code).not.toMatch(/<canvas|getContext\(/);
     expect(code.match(/<CreatorOSFieldCanvas/g)).toHaveLength(1);
@@ -58,6 +61,13 @@ describe("/faceliftpreview route", () => {
     expect(code).toMatch(/pointerReactive=\{false\}/);
     // Scenes stay inside the one renderer that crossfades without a rebuild.
     FACELIFT_SERVICES.forEach((service) => expect([0, 1, 3]).toContain(service.scene.mode));
+    // The Metabloom face only belongs to the Metabloom study.
+    FACELIFT_SERVICES.filter((service) => service.scene.avatar)
+      .forEach((service) => expect(service.scene.mode).toBe(0));
+  });
+
+  test("copy stays generic: no named ERP or client systems", () => {
+    expect(JSON.stringify(faceliftContent)).not.toMatch(/Dynamics|\bNAV\b|Microsoft/);
   });
 
   test("the story's payoff and the end card use the real mark", () => {
@@ -161,11 +171,47 @@ describe("facelift sections", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[0].title);
   });
 
-  test("without hardware WebGL the porthole shows its static scene", () => {
-    expect(canRenderPortholeField()).toBe(false);
+  test("AI integration leads, with Metabloom free of any frame and its static scene without WebGL", () => {
+    expect(FACELIFT_SERVICES[0].id).toBe("integration");
+    expect(canRenderServiceField()).toBe(false);
     const { container } = render(<FaceliftSection kind="services" isActive />);
-    expect(container.querySelector(".fl-porthole__window")).toHaveAttribute("data-field", "fallback");
-    expect(container.querySelector(".fl-porthole__fallback--contour")).toBeInTheDocument();
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "free");
+    expect(container.querySelector(".fl-visual__window")).toHaveAttribute("data-field", "fallback");
+    expect(container.querySelector(".fl-porthole__fallback--metabloom")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("tab")[1]);
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "ring");
+    expect(container.querySelector(".fl-demo")).toBeNull();
+  });
+
+  test("the Metabloom demo replays its scenes and hands control over on a choice", () => {
+    jest.useFakeTimers();
+    render(<FaceliftSection kind="services" isActive />);
+    const demo = screen.getByRole("group", { name: FACELIFT_DEMO.label });
+    const chips = within(demo).getAllByRole("button");
+    expect(chips.map((chip) => chip.textContent)).toEqual(FACELIFT_DEMO.scenes.map((scene) => scene.chip));
+    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    expect(demo).toHaveTextContent(FACELIFT_DEMO.scenes[0].prompt);
+    act(() => { jest.advanceTimersByTime(6100); });
+    expect(chips[1]).toHaveAttribute("aria-pressed", "true");
+    expect(demo).toHaveTextContent("$1,459.50");
+    fireEvent.click(chips[3]);
+    expect(chips[3]).toHaveAttribute("aria-pressed", "true");
+    expect(demo).toHaveTextContent("Nothing sends until you click.");
+    act(() => { jest.advanceTimersByTime(20000); });
+    expect(chips[3]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true");
+    expect(demo).toHaveTextContent(/sample data/i);
+  });
+
+  test("the custom flow runs on the water study and offers other examples", () => {
+    const { container } = render(<FaceliftSection kind="services" isActive />);
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    expect(FACELIFT_SERVICES[2].scene.mode).toBe(1);
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "river");
+    expect(container.querySelector(".fl-visual")).toHaveTextContent(FACELIFT_FLOWS[0].name);
+    FACELIFT_FLOWS[0].steps.forEach((step) => expect(container.querySelector(".fl-flow")).toHaveTextContent(step));
+    fireEvent.click(screen.getByRole("button", { name: /show another/i }));
+    expect(container.querySelector(".fl-flow")).toHaveTextContent(FACELIFT_FLOWS[1].name);
   });
 
   test("the e-commerce service links to the live storefront in a new tab", () => {
@@ -195,6 +241,12 @@ describe("facelift sections", () => {
 
   test.each(["hero", "story", "services", "contact"])("%s section has no axe violations", async (kind) => {
     const { container } = render(<FaceliftSection kind={kind} isActive />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test.each([1, 2])("services visual %i has no axe violations", async (tab) => {
+    const { container } = render(<FaceliftSection kind="services" isActive />);
+    fireEvent.click(screen.getAllByRole("tab")[tab]);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
