@@ -8,6 +8,8 @@ import path from "path";
 import FaceliftSection, { LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
 import * as faceliftContent from "./faceliftContent";
 import {
+  FACELIFT_ADOPTION,
+  FACELIFT_APPS,
   FACELIFT_DEMO,
   FACELIFT_FLOWS,
   FACELIFT_NAV_LINKS,
@@ -60,7 +62,9 @@ describe("/faceliftpreview route", () => {
     expect(code).toMatch(/paused=\{!isActive\}/);
     expect(code).toMatch(/pointerReactive=\{false\}/);
     // Scenes stay inside the one renderer that crossfades without a rebuild.
-    FACELIFT_SERVICES.forEach((service) => expect([0, 1, 3]).toContain(service.scene.mode));
+    // Metabloom, Tidal Weave and Contour Drift crossfade in one renderer;
+    // Forward Pass (7) replaces that context rather than adding another.
+    FACELIFT_SERVICES.forEach((service) => expect([0, 1, 3, 7]).toContain(service.scene.mode));
     // The Metabloom face only belongs to the Metabloom study.
     FACELIFT_SERVICES.filter((service) => service.scene.avatar)
       .forEach((service) => expect(service.scene.mode).toBe(0));
@@ -171,42 +175,60 @@ describe("facelift sections", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[0].title);
   });
 
-  test("AI integration leads, with Metabloom free of any frame and its static scene without WebGL", () => {
+  test("AI integration leads with Metabloom at the centre and its static scene without WebGL", () => {
     expect(FACELIFT_SERVICES[0].id).toBe("integration");
     expect(canRenderServiceField()).toBe(false);
     const { container } = render(<FaceliftSection kind="services" isActive />);
-    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "free");
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "orb");
     expect(container.querySelector(".fl-visual__window")).toHaveAttribute("data-field", "fallback");
     expect(container.querySelector(".fl-porthole__fallback--metabloom")).toBeInTheDocument();
+    // No service is framed as a porthole any more.
+    expect(container.querySelector(".fl-porthole__ring")).toBeNull();
+    expect(FACELIFT_SERVICES.map((service) => service.visual)).toEqual(["orb", "screen", "river", "band"]);
     fireEvent.click(screen.getAllByRole("tab")[1]);
-    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "ring");
-    expect(container.querySelector(".fl-demo")).toBeNull();
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "screen");
+    expect(container.querySelector(".fl-chat")).toBeNull();
   });
 
-  test("the Metabloom demo replays its scenes and hands control over on a choice", () => {
+  test("the chat types each prompt, answers on the left and hands control over on a choice", () => {
     jest.useFakeTimers();
-    render(<FaceliftSection kind="services" isActive />);
+    const { container } = render(<FaceliftSection kind="services" isActive />);
     const demo = screen.getByRole("group", { name: FACELIFT_DEMO.label });
     const chips = within(demo).getAllByRole("button");
     expect(chips.map((chip) => chip.textContent)).toEqual(FACELIFT_DEMO.scenes.map((scene) => scene.chip));
     expect(chips[0]).toHaveAttribute("aria-pressed", "true");
-    expect(demo).toHaveTextContent(FACELIFT_DEMO.scenes[0].prompt);
-    act(() => { jest.advanceTimersByTime(6100); });
+    expect(container.querySelector(".fl-chat__user")).toBeNull();
+    act(() => { jest.advanceTimersByTime(4000); });
+    expect(container.querySelector(".fl-chat__user")).toHaveTextContent(FACELIFT_DEMO.scenes[0].prompt);
+    expect(container.querySelector(".fl-chat__reply")).toHaveTextContent(FACELIFT_DEMO.scenes[0].reply);
+    act(() => { jest.advanceTimersByTime(4000); });
     expect(chips[1]).toHaveAttribute("aria-pressed", "true");
-    expect(demo).toHaveTextContent("$1,459.50");
     fireEvent.click(chips[3]);
     expect(chips[3]).toHaveAttribute("aria-pressed", "true");
-    expect(demo).toHaveTextContent("Nothing sends until you click.");
+    act(() => { jest.advanceTimersByTime(7000); });
+    expect(container.querySelector(".fl-chat__reply")).toHaveTextContent("Sent from your account");
     act(() => { jest.advanceTimersByTime(20000); });
     expect(chips[3]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true");
     expect(demo).toHaveTextContent(/sample data/i);
   });
 
+  test("custom software draws an app over the contour terrain and training crosses Forward Pass", () => {
+    const { container } = render(<FaceliftSection kind="services" isActive />);
+    fireEvent.click(screen.getAllByRole("tab")[1]);
+    expect(container.querySelector(".fl-app")).toHaveTextContent(FACELIFT_APPS[0].name);
+    fireEvent.click(within(container.querySelector(".fl-app")).getByRole("button", { name: /show another/i }));
+    expect(container.querySelector(".fl-app")).toHaveTextContent(FACELIFT_APPS[1].name);
+    fireEvent.click(screen.getAllByRole("tab")[3]);
+    expect(FACELIFT_SERVICES[3].scene.mode).toBe(7);
+    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "band");
+    FACELIFT_ADOPTION.steps.forEach((step) => expect(container.querySelector(".fl-band")).toHaveTextContent(step));
+  });
+
   test("the custom flow runs on the water study and offers other examples", () => {
     const { container } = render(<FaceliftSection kind="services" isActive />);
     fireEvent.click(screen.getAllByRole("tab")[2]);
-    expect(FACELIFT_SERVICES[2].scene.mode).toBe(1);
+    expect(FACELIFT_SERVICES[2].scene).toMatchObject({ mode: 1, tidalPalette: "water" });
     expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "river");
     expect(container.querySelector(".fl-visual")).toHaveTextContent(FACELIFT_FLOWS[0].name);
     FACELIFT_FLOWS[0].steps.forEach((step) => expect(container.querySelector(".fl-flow")).toHaveTextContent(step));
@@ -253,7 +275,7 @@ describe("facelift sections", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  test.each([1, 2])("services visual %i has no axe violations", async (tab) => {
+  test.each([1, 2, 3])("services visual %i has no axe violations", async (tab) => {
     const { container } = render(<FaceliftSection kind="services" isActive />);
     fireEvent.click(screen.getAllByRole("tab")[tab]);
     expect(await axe(container)).toHaveNoViolations();

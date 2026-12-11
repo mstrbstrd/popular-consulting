@@ -2,11 +2,11 @@
 // Popular Consulting commercials: disconnected systems, one accountable
 // person, four services, and "Tell us what needs to work, and we'll make it pop!"
 //
-// Service visuals use the three studies that crossfade inside one renderer
-// (Metabloom 0, Tidal Weave 1, Contour Drift 3), so switching services never
-// rebuilds a WebGL context. The same canvas changes shape per service: the
-// free-floating Metabloom beside its chat demo, the mark's porthole, or a
-// river of water carrying a custom flow.
+// Service visuals share one localized field. Metabloom (0), Tidal Weave (1)
+// and Contour Drift (3) crossfade inside one renderer; Forward Pass (7) is a
+// separate program, so reaching it replaces that context (never adds one).
+// The field changes shape per service instead of sitting in a porthole: the
+// Metabloom with its chat, an app window, a river, and a band.
 //
 // The preview keeps exactly four snap sections so each one lands on the same
 // live scene as the current homepage (Ripples, Waves, Mandala, Plasma in light;
@@ -72,9 +72,8 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "Briefings, invoices, scheduling and email, done in chat and written back to your real systems. Every change shows its work, and nothing goes out without your say.",
     tags: Object.freeze(["Assistants", "Documents", "Scheduling", "Email"]),
     scene: Object.freeze({ mode: 0, metabloomPalette: "spectral", avatar: true }),
-    visual: "free",
+    visual: "orb",
     fallback: "metabloom",
-    dwellMs: 24000,
   }),
   Object.freeze({
     id: "software",
@@ -83,7 +82,7 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "Web apps, customer portals, internal tools and APIs, designed around how your team works and handed over documented.",
     tags: Object.freeze(["Web apps", "Portals", "Internal tools", "APIs"]),
     scene: Object.freeze({ mode: 3, contourPalette: "spectral" }),
-    visual: "ring",
+    visual: "screen",
     fallback: "contour",
   }),
   Object.freeze({
@@ -92,7 +91,7 @@ export const FACELIFT_SERVICES = Object.freeze([
     lede: "Your process, as one flow.",
     body: "Storefronts, checkout and payments, or any process that crosses systems. We map how work actually moves through your business, then build the flow that carries it from first click to accounting and delivery.",
     tags: Object.freeze(["Storefronts", "Payments", "Back-office sync", "Fulfillment"]),
-    scene: Object.freeze({ mode: 1, tidalPalette: "spectral" }),
+    scene: Object.freeze({ mode: 1, tidalPalette: "water" }),
     visual: "river",
     fallback: "tidal",
     link: Object.freeze({ label: "See a live storefront", href: PUBLIC_LINKS.liveStorefront.href }),
@@ -103,11 +102,28 @@ export const FACELIFT_SERVICES = Object.freeze([
     lede: "So your team adopts it with confidence.",
     body: "We start with the work your team already does, find where AI genuinely helps, and train people on their own workflows and data boundaries.",
     tags: Object.freeze(["Workflow review", "Risk & data", "Hands-on training"]),
-    scene: Object.freeze({ mode: 0, metabloomPalette: "metalbloom" }),
-    visual: "ring",
-    fallback: "metal",
+    scene: Object.freeze({ mode: 7 }),
+    visual: "band",
+    fallback: "forward",
   }),
 ]);
+
+// Custom software: an app wireframe drawn over the contour terrain. The
+// examples rotate to show software shaped around different processes.
+export const FACELIFT_APPS = Object.freeze([
+  Object.freeze({ name: "Dispatch board", nav: Object.freeze(["Today", "Crews", "Equipment"]), cards: Object.freeze(["Job 1042 · 8:00 AM", "Crew B · en route", "Truck 3 · ready"]) }),
+  Object.freeze({ name: "Customer portal", nav: Object.freeze(["Orders", "Invoices", "Support"]), cards: Object.freeze(["Order 5512 · shipped", "Invoice 0142 · paid", "Ticket 88 · answered"]) }),
+  Object.freeze({ name: "Quote builder", nav: Object.freeze(["Quotes", "Products", "Pricing"]), cards: Object.freeze(["Quote 311 · draft", "Margin · 32%", "Sent for approval"]) }),
+]);
+
+// AI strategy & training: the stages a team passes through, lit in turn as a
+// pulse crosses the Forward Pass band.
+export const FACELIFT_ADOPTION = Object.freeze({
+  caption: "How adoption runs",
+  start: "Your team’s work",
+  end: "Confident team",
+  steps: Object.freeze(["Review the work", "Find the fit", "Set guardrails", "Train on it"]),
+});
 
 // The custom-flow river: each example is five steps of a generic process.
 // They rotate to show that the flow is shaped around the client's own steps.
@@ -117,10 +133,11 @@ export const FACELIFT_FLOWS = Object.freeze([
   Object.freeze({ name: "Restock", steps: Object.freeze(["Low stock", "Purchase order", "Supplier", "Receiving", "Inventory updated"]) }),
 ]);
 
-// The Metabloom demo: scripted replays with sample data, built from the real
-// chat cards (research briefing, invoice, calendar, Gmail with one-click
-// confirmation). Nothing here calls a real account. `expression` names a
-// Metabloom action for the reply.
+// The Metabloom demo: a condensed replay of the real chat with sample data.
+// Prompts are typed into the composer and land on the right; replies arrive
+// on the left with an expression, followed by a condensed version of the real
+// card (research briefing, invoice, calendar, Gmail with one-click
+// confirmation). Nothing here calls a real account.
 export const FACELIFT_DEMO = Object.freeze({
   label: "Metabloom demo",
   note: "Sample data. Nothing here touches a real account.",
