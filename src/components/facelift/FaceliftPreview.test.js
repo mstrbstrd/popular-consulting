@@ -214,6 +214,15 @@ describe("facelift sections", () => {
     expect(container.querySelector(".fl-flow")).toHaveTextContent(FACELIFT_FLOWS[1].name);
   });
 
+  test("scrolling the section on a phone stops the service autoplay", () => {
+    const { container } = render(<FaceliftSection kind="services" isActive />);
+    const section = container.querySelector(".fl-services");
+    expect(container.querySelector(".fl-seg.is-active")).toHaveClass("is-playing");
+    section.scrollTop = 120;
+    fireEvent.scroll(section);
+    expect(container.querySelector(".fl-seg.is-active")).not.toHaveClass("is-playing");
+  });
+
   test("the e-commerce service links to the live storefront in a new tab", () => {
     render(<FaceliftSection kind="services" isActive />);
     fireEvent.click(screen.getAllByRole("tab")[2]);

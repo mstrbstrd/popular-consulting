@@ -590,10 +590,10 @@ const MetabloomDemo = ({ isActive, reduced, onExpression, onEngage }) => {
     const timers = [];
     const at = (ms, fn) => timers.push(window.setTimeout(fn, ms));
     onExpression({ action: actionIndex("listening"), talking: false });
-    at(700, () => onExpression({ action: actionIndex("thinking"), talking: false }));
-    at(1900, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
-    at(3300, () => onExpression({ talking: false }));
-    if (scene.id === "email") at(4600, () => onExpression({ action: actionIndex("relieved"), talking: false }));
+    at(500, () => onExpression({ action: actionIndex("thinking"), talking: false }));
+    at(1350, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
+    at(2800, () => onExpression({ talking: false }));
+    if (scene.id === "email") at(4200, () => onExpression({ action: actionIndex("relieved"), talking: false }));
     if (!manual) at(DEMO_SCENE_MS, () => setSceneIndex((value) => (value + 1) % scenes.length));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [isActive, reduced, manual, scene, scenes.length, run, onExpression]);
@@ -754,6 +754,11 @@ const FaceliftServices = ({ isActive }) => {
       className="fl fl-section fl-services"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
+      onScroll={(event) => {
+        // On phones the section scrolls; a reader scrolling down should not
+        // have the service change underneath them.
+        if (event.currentTarget.scrollTop > 8) setManual(true);
+      }}
     >
       <h2 id={`${baseId}-title`} className="fl-visually-hidden">Services</h2>
       <div className="fl-wrap fl-services__grid">
