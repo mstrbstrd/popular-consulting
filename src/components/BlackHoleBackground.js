@@ -3,8 +3,11 @@
 import React from "react";
 import { LOGIN_SECTION_INDEX, LOGIN_BLACK_HOLE_ZOOM, isLoginPath } from "../utils/loginScene";
 import { createPortal } from "react-dom";
-import { hasHardwareWebGL, isMobileTier } from "../utils/deviceTier";
+import { hasHardwareWebGL, isMobileTier, TARGET_SHADER_FRAME_MS } from "../utils/deviceTier";
 import { recordGraphicsEvent } from "../utils/graphicsPolicy";
+import { visualCaptureState } from "../utils/visualCapturePolicy";
+import { visualRuntimeEvidencePolicy } from "../utils/visualRuntimeGpuEvidence";
+import { visualRuntimePolicy, VISUAL_RUNTIME_MODES } from "../utils/visualRuntimePolicy";
 import { canAttemptHighFidelityMobileGraphics } from "../utils/mobileGraphicsCapability";
 import { claimLiveBackgroundRenderer } from "../utils/rendererOwnership";
 import {
@@ -166,7 +169,7 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
   }, [exiting]);
 
   React.useEffect(() => {
-    if (!Number.isInteger(activeSection) || activeSection < 0) return;
+    if (!Number.isInteger(activeSection) || activeSection < 0 || sectionRef.current === activeSection) return;
     sectionRef.current = activeSection;
     ensureAnimatingRef.current?.();
   }, [activeSection]);
@@ -174,7 +177,7 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
   React.useEffect(() => {
     const handleSectionChange = (event) => {
       const candidate = Number(event.detail?.to ?? event.detail?.index);
-      if (!Number.isInteger(candidate) || candidate < 0) return;
+      if (!Number.isInteger(candidate) || candidate < 0 || sectionRef.current === candidate) return;
       sectionRef.current = candidate;
       ensureAnimatingRef.current?.();
     };
@@ -209,6 +212,9 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
     let animationFrame = 0;
     let resizeObserver = null;
     let pipeline = null;
+    let lastSample = null;
+    let hiddenAt = document.visibilityState === "hidden" ? performance.now() : null;
+    let pausedMs = 0;
     let releaseBackgroundOwnership = null;
     const reducedMotion = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
@@ -220,7 +226,9 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
     };
 
     const failRenderer = (reason, retryLocally = false) => {
-      if (disposed) return;
+      // A failed fence and the context-lost event can report the same loss
+      // before React mounts the replacement canvas. Consume the retry once.
+      if (disposed || !pipeline) return;
       stopAnimation();
       releaseBackgroundOwnership?.();
       releaseBackgroundOwnership = null;
@@ -255,6 +263,12 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
         BLACK_HOLE_SECTION_ZOOMS[sectionRef.current] ??
         BLACK_HOLE_SECTION_ZOOMS[0];
       const reduced = Boolean(reducedMotion?.matches);
+      // Preserve the 60 Hz response on high-refresh and multi-batch frames.
+      // A suspended tab, calibration or slow first draw must not jump the camera.
+      const frames = !pipeline.paired || lastSample === null
+        ? 1
+        : Math.min(15, Math.max(0, timestamp - lastSample) * 0.06);
+      if (!calibration) lastSample = reduced ? null : timestamp;
 
       if (reduced) {
         currentZoomRef.current = targetZoom;
@@ -265,23 +279,22 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
         currentZoomRef.current = exit.from + (farZoom - exit.from) * (1 - (1 - progress) ** 3);
       } else if (!calibration) {
         currentZoomRef.current +=
-          (targetZoom - currentZoomRef.current) * BLACK_HOLE_ZOOM_LERP_RATE;
+          (targetZoom - currentZoomRef.current) * (1 - (1 - BLACK_HOLE_ZOOM_LERP_RATE) ** frames);
       }
 
       const pointer = pointerRef.current;
       const smoothPointer = smoothPointerRef.current;
-      if (popcanRouteRef.current || !pointerReactiveRef.current) {
+      if (popcanRouteRef.current || !pointerReactiveRef.current || reduced) {
         // Tool scenes run autonomously, including the frame of a route handoff.
         pointer[0] = smoothPointer[0] = 0.5;
         pointer[1] = smoothPointer[1] = 0.35;
-      } else if (calibration || reduced) {
+      } else if (calibration) {
         smoothPointer[0] = pointer[0];
         smoothPointer[1] = pointer[1];
       } else {
-        smoothPointer[0] +=
-          (pointer[0] - smoothPointer[0]) * BLACK_HOLE_POINTER_LERP_RATE;
-        smoothPointer[1] +=
-          (pointer[1] - smoothPointer[1]) * BLACK_HOLE_POINTER_LERP_RATE;
+        const rate = 1 - (1 - BLACK_HOLE_POINTER_LERP_RATE) ** frames;
+        smoothPointer[0] += (pointer[0] - smoothPointer[0]) * rate;
+        smoothPointer[1] += (pointer[1] - smoothPointer[1]) * rate;
       }
 
       const inputPointer = resolveBlackHolePointerInput({
@@ -291,7 +304,7 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
         y: calibration ? 0.35 : smoothPointer[1],
       });
       return {
-        time: calibration || reduced ? 8 : timestamp * 0.001,
+        time: calibration || reduced ? 8 : (timestamp - pausedMs) * 0.001,
         mouseX: inputPointer.x,
         mouseY: inputPointer.y,
         zoom: currentZoomRef.current,
@@ -299,9 +312,16 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
       };
     };
 
-    pipeline = new BlackHolePipeline({ canvas, getFrameInput });
+    pipeline = new BlackHolePipeline({
+      canvas,
+      getFrameInput,
+      immersive: visualRuntimePolicy.requested === VISUAL_RUNTIME_MODES.AUTO &&
+        !visualCaptureState.active && !visualRuntimeEvidencePolicy.active,
+      recovering: hasRetriedRef.current,
+      frameIntervalMs: TARGET_SHADER_FRAME_MS,
+    });
     if (!pipeline.initialize()) {
-      failRenderer(pipeline.lastError || "initialization-failed");
+      failRenderer(pipeline.lastError || "initialization-failed", pipeline.paired);
       return undefined;
     }
     releaseBackgroundOwnership = claimLiveBackgroundRenderer(
@@ -360,11 +380,10 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
 
     const handlePointerMove = (event) => {
       if (popcanRouteRef.current) return;
-      if (!pointerReactiveRef.current) return;
+      if (!pointerReactiveRef.current || reducedMotion?.matches) return;
       pointerRef.current[0] = event.clientX / Math.max(window.innerWidth, 1);
       pointerRef.current[1] =
         1 - event.clientY / Math.max(window.innerHeight, 1);
-      if (reducedMotion?.matches) ensureAnimating();
     };
 
     // A Popcan gesture is a priority signal, not a pause. Keep completing
@@ -390,14 +409,27 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
 
     const handleVisibility = () => {
       if (document.visibilityState === "hidden") {
+        if (hiddenAt === null) hiddenAt = performance.now();
+        lastSample = null;
         clearPopcanPointers();
         stopAnimation();
-      } else ensureAnimating();
+      } else {
+        if (hiddenAt !== null && pipeline?.paired) pausedMs += performance.now() - hiddenAt;
+        hiddenAt = null;
+        ensureAnimating();
+      }
+    };
+
+    const requestFrame = () => {
+      // An invalidation during an outstanding tile batch belongs to the next frame.
+      if (pipeline) pipeline.frameDirty = true;
+      ensureAnimating();
     };
 
     const handleMotionChange = () => {
       stopAnimation();
-      ensureAnimating();
+      lastSample = null;
+      requestFrame();
     };
 
     canvas.addEventListener("webglcontextlost", handleContextLost, false);
@@ -428,7 +460,7 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
       maxPixels: pipeline.schedule.maxPixels,
       mobile,
     });
-    ensureAnimatingRef.current = ensureAnimating;
+    ensureAnimatingRef.current = requestFrame;
     ensureAnimating();
 
     return () => {
@@ -474,7 +506,6 @@ const BlackHoleBackgroundCanvas = ({ mobile = false, activeSection, exiting = fa
         inset: 0,
         width: "100%",
         height: "100%",
-        imageRendering: "pixelated",
         display: "block",
         pointerEvents: "none",
       }}

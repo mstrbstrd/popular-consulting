@@ -142,6 +142,19 @@ try {
       assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth+1'), 'Horizontal overflow');
       report.runtime = await evaluate('({ mobileLight: document.querySelector(".immersive-background").dataset.mobileLightRuntime, canvases: document.querySelectorAll(".fixed-background canvas").length })');
       if (mobile && theme === 'light') assert.equal(report.runtime.mobileLight, 'high-fidelity', 'Optimized mobile renderer was not exercised');
+      if (theme === 'dark') {
+        assert.equal(report.runtime.canvases, 1, 'Expected one shared dark canvas');
+        await wait('Number(document.querySelector(".immersive-background canvas")?.dataset.completedFrames) > 0');
+        report.runtime.dark = await evaluate(`(() => {
+          const canvas = document.querySelector('.immersive-background canvas');
+          const gl = canvas.getContext('webgl2');
+          return { mode: canvas.dataset.rayMode, width: canvas.width,
+            traceWidth: Number(canvas.dataset.traceWidth), error: gl.getError() };
+        })()`);
+        assert.equal(report.runtime.dark.mode, 'paired', 'Unexpected black-hole fallback');
+        assert.equal(report.runtime.dark.traceWidth, Math.ceil(report.runtime.dark.width / 2));
+        assert.equal(report.runtime.dark.error, 0, 'Black-hole shader reported a WebGL error');
+      }
       await capture('login');
       await evaluate(`new Promise(resolve => {
         window.__loginDocumentMarker = 'same-document';

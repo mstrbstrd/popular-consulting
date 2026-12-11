@@ -274,6 +274,12 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
           animation: fadeIn 0.9s ease-out 2.1s forwards;
         }
 
+        /* The paired pass already feathers the grid before linear upscaling. */
+        .immersive-background:has(canvas[data-ray-mode="paired"]) .glass-overlay {
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+        }
+
         .glass-gradient {
           background: linear-gradient(
             to bottom,

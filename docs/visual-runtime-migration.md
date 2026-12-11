@@ -14,11 +14,30 @@ and 24 fps Windows/mobile budgets apply before either draw. Input and resize
 events can request an immediate frame. A covered route stops drawing until
 the next reveal. The original renderer remains available for explicit
 reference comparisons, less capable phones and local fallback if the float
-target is unavailable. Dark mode and the standalone studies retain their
-own rendering policies.
+target is unavailable.
+
+The automatic dark background pairs left and right rays across the camera's
+vertical plane. This works because the camera looks at the centre and the
+disk plane is horizontal. Each pair shares the 200-step RK4 trajectory.
+Each side gets independent star, disk and Doppler shading at every crossing.
+Two half-width RGBA8 attachments hold the results. The final pass samples
+red and blue at fractional horizontal offsets and feathers the dither before
+linear upscaling. This removes the full-screen backdrop blur for this canvas.
+
+Check `data-ray-mode="paired"` and `data-trace-width` on the dark canvas.
+For drawing buffer dimensions W by H, the integration count drops from
+3 × W × H to ceil(W / 2) × H. Both sides still incur shading and presentation
+costs. The pipeline paces frame starts at the same 30/24 fps budgets as
+light mode and uses nonblocking GPU fences to tune batch sizes. A reduced
+motion section change requests one settled frame.
+
+Explicit quality overrides, reference captures, dark evidence and the
+standalone Orb use the original renderer. A local failure retries once with
+the recovery schedule, then leaves the CSS fallback in place. The separate
+Stage 4 floating-point transport experiment remains opt-in.
 
 The staged notes below describe the original comparison process. The
-complete experimental runtime remains separate from this light-only change.
+complete experimental runtime remains separate from these production passes.
 
 The query parameter `visual-runtime` defines the comparison boundary:
 

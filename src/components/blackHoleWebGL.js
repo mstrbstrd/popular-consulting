@@ -95,14 +95,9 @@ export const createVertexArray = (gl, program, buffer) => {
   return vertexArray;
 };
 
-export const createRenderTarget = (gl, width, height) => {
+const createColorTexture = (gl, width, height) => {
   const texture = gl.createTexture();
-  const framebuffer = gl.createFramebuffer();
-  if (!texture || !framebuffer) {
-    if (texture) gl.deleteTexture(texture);
-    if (framebuffer) gl.deleteFramebuffer(framebuffer);
-    return null;
-  }
+  if (!texture) return null;
 
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -121,6 +116,21 @@ export const createRenderTarget = (gl, width, height) => {
     null,
   );
 
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return texture;
+};
+
+export const createRenderTarget = (gl, width, height, paired = false) => {
+  const framebuffer = gl.createFramebuffer();
+  if (!framebuffer) return null;
+  const texture = createColorTexture(gl, width, height);
+  const rightTexture = paired ? createColorTexture(gl, width, height) : null;
+  const target = { texture, rightTexture, framebuffer, width, height };
+  if (!texture || (paired && !rightTexture)) {
+    destroyRenderTarget(gl, target);
+    return null;
+  }
+
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(
     gl.FRAMEBUFFER,
@@ -130,11 +140,13 @@ export const createRenderTarget = (gl, width, height) => {
     0,
   );
 
+  if (rightTexture) {
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, rightTexture, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  }
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.deleteFramebuffer(framebuffer);
-    gl.deleteTexture(texture);
+    destroyRenderTarget(gl, target);
     return null;
   }
 
@@ -142,15 +154,14 @@ export const createRenderTarget = (gl, width, height) => {
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.bindTexture(gl.TEXTURE_2D, null);
-
-  return { texture, framebuffer, width, height };
+  return target;
 };
 
 export const destroyRenderTarget = (gl, target) => {
   if (!gl || !target) return;
   if (target.framebuffer) gl.deleteFramebuffer(target.framebuffer);
   if (target.texture) gl.deleteTexture(target.texture);
+  if (target.rightTexture) gl.deleteTexture(target.rightTexture);
 };
 
 export const createBlackHoleContext = (canvas) => {

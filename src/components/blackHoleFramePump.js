@@ -1,5 +1,6 @@
 // Frame submission and atomic presentation for BlackHolePipeline.
 import { recordGraphicsEvent } from "../utils/graphicsPolicy";
+import { BLACK_HOLE_RENDER_SCHEDULES } from "./blackHoleSchedule";
 import {
   readVisualRuntimeEvidenceRequest,
   VISUAL_RUNTIME_EVIDENCE_DARK,
@@ -61,12 +62,30 @@ export const presentBlackHoleFrame = (pipeline) => {
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, frontTarget.texture);
   gl.uniform1i(presentFrameUniform, 0);
+  if (pipeline.paired) {
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, frontTarget.rightTexture);
+    gl.uniform1i(pipeline.presentRightUniform, 1);
+    gl.uniform1f(pipeline.presentTimeUniform, pipeline.frontSnapshot.time);
+    gl.uniform2f(pipeline.presentSizeUniform, canvas.width, canvas.height);
+  }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   gl.bindTexture(gl.TEXTURE_2D, null);
+  if (pipeline.paired) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
 };
 
 const beginFrame = (pipeline, timestamp) => {
+  if (pipeline.frameIntervalMs > 0) {
+    const interval = pipeline.frameIntervalMs;
+    const next = pipeline.nextFrameEarliestAt;
+    pipeline.nextFrameEarliestAt = next && !pipeline.frameDirty && timestamp - next < interval
+      ? next + interval : timestamp + interval;
+  }
   pipeline.frameSnapshot = pipeline.getFrameInput(timestamp, false);
+  pipeline.frameDirty = false;
   pipeline.tileCursor = 0;
   pipeline.frameInProgress = true;
 };
@@ -81,13 +100,16 @@ const completeBatch = (pipeline) => {
   pipeline.backTarget = pipeline.frontTarget;
   pipeline.frontTarget = completedTarget;
   pipeline.frontReady = true;
+  pipeline.frontSnapshot = pipeline.frameSnapshot;
   pipeline.frameInProgress = false;
   pipeline.frameSnapshot = null;
   pipeline.tileCursor = 0;
   pipeline.completedFrames += 1;
   pipeline.canvas.dataset.completedFrames = String(pipeline.completedFrames);
-  pipeline.nextFrameEarliestAt =
-    performance.now() + pipeline.schedule.minCompletedFrameIntervalMs;
+  if (!pipeline.paired) {
+    pipeline.nextFrameEarliestAt =
+      performance.now() + pipeline.schedule.minCompletedFrameIntervalMs;
+  }
   presentBlackHoleFrame(pipeline);
 
   if (pipeline.completedFrames === 1) {
@@ -138,11 +160,22 @@ const submitBatch = (pipeline, workload = {}) => {
   pipeline.pendingSync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
   if (!pipeline.pendingSync) {
+    if (pipeline.paired) return pipeline.fail("gpu-fence-unavailable");
     gl.finish();
     return completeBatch(pipeline);
   }
   return true;
 };
+
+// Only tune the immersive renderer. Wait for sustained headroom before
+// growing a batch, and back off quickly if a fence misses two refreshes.
+const adaptiveBatches = [
+  BLACK_HOLE_RENDER_SCHEDULES.safe,
+  BLACK_HOLE_RENDER_SCHEDULES.conservative,
+  BLACK_HOLE_RENDER_SCHEDULES.balanced,
+  BLACK_HOLE_RENDER_SCHEDULES.fast,
+  BLACK_HOLE_RENDER_SCHEDULES.full,
+];
 
 const pollBatch = (pipeline) => {
   if (!pipeline.pendingSync || !pipeline.gl) return true;
@@ -153,7 +186,19 @@ const pollBatch = (pipeline) => {
     status !== gl.ALREADY_SIGNALED &&
     status !== gl.CONDITION_SATISFIED
   ) {
+    if (pipeline.paired) pipeline.waitedPolls += 1;
     return true;
+  }
+  if (pipeline.paired) {
+    const index = adaptiveBatches.indexOf(pipeline.schedule);
+    pipeline.readyBatches = pipeline.waitedPolls ? 0 : pipeline.readyBatches + 1;
+    if (pipeline.waitedPolls >= 2 && index > 0) {
+      pipeline.applySchedule(adaptiveBatches[index - 1]);
+    } else if (pipeline.readyBatches >= 8 && index < adaptiveBatches.length - 1) {
+      pipeline.applySchedule(adaptiveBatches[index + 1]);
+      pipeline.readyBatches = 0;
+    }
+    pipeline.waitedPolls = 0;
   }
   return completeBatch(pipeline);
 };
@@ -168,11 +213,13 @@ export const tickBlackHolePipeline = (
   if (!pollBatch(pipeline)) return false;
   if (pipeline.pendingSync) return true;
   if (pipeline.resizeDirty && !pipeline.resize()) return false;
-  if (reducedMotion && pipeline.frontReady && !pipeline.frameInProgress) {
+  if (reducedMotion && pipeline.frontReady && !pipeline.frameInProgress && !pipeline.frameDirty) {
     return false;
   }
-  if (timestamp < pipeline.nextFrameEarliestAt) return true;
-  if (!pipeline.frameInProgress) beginFrame(pipeline, timestamp);
+  if (!pipeline.frameInProgress) {
+    if (!pipeline.frameDirty && timestamp + 0.5 < pipeline.nextFrameEarliestAt) return true;
+    beginFrame(pipeline, timestamp);
+  }
   if (!submitBatch(pipeline, workload)) return false;
   return (
     !reducedMotion ||

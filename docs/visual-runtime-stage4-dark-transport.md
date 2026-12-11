@@ -2,7 +2,7 @@
 
 ## Status
 
-This checkpoint introduces an explicit-only dark candidate. The canonical black-hole renderer remains the production default and permanent visual oracle.
+This checkpoint introduces an explicit-only dark candidate. The canonical shader remains the permanent visual oracle. The [automatic dark background](visual-runtime-migration.md#runtime-selection-contract) uses paired rays separately from this experiment.
 
 Candidate URL:
 
@@ -72,7 +72,7 @@ Pairs of normalized values are quantized to 12 bits each and packed into exactly
 
 1. `src/components/blackHoleShader.js` remains byte-identical to the Stage 0 oracle.
 2. `OPTIMIZED_VISUAL_RUNTIME_AVAILABLE` remains `false`.
-3. Normal `auto`, `reference`, and plain `optimized` routes still use the reference renderer.
+3. Normal `auto`, `reference`, and plain `optimized` routes do not activate this experimental pass.
 4. The candidate requires the existing Stage 2 one-canvas, one-context shell.
 5. Reference WebGL is suppressed before the candidate shell mounts, so the two full-screen renderers cannot compete.
 6. Light mode does not render a dark candidate frame. The transparent shell leaves the CSS fallback visible.

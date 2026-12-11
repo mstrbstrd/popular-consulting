@@ -7,26 +7,7 @@ void main(){
   gl_Position=vec4(a_pos,0.0,1.0);
 }`;
 
-export const VISUAL_RUNTIME_DARK_TRANSPORT_SHADER = `#version 300 es
-precision highp float;
-precision highp int;
-in vec2 v_uv;
-out vec4 fragColor;
-uniform float u_time;
-uniform vec2 u_res;
-uniform vec2 u_mouse;
-uniform float u_zoom;
-
-#define PI 3.14159265359
-#define TAU 6.28318530718
-#define BH_MASS 1.0
-#define SCHWARZSCHILD_R (2.0 * BH_MASS)
-#define DISK_INNER 2.8
-#define DISK_OUTER 12.0
-#define NUM_STEPS 200
-#define STEP_SIZE 0.08
-
-vec3 schwarzschildAccel(vec3 pos, vec3 vel) {
+export const DARK_GEODESIC_GLSL = `vec3 schwarzschildAccel(vec3 pos, vec3 vel) {
   float r = length(pos);
   if (r < 0.5) return vec3(0.0);
   float r2 = r * r;
@@ -53,7 +34,28 @@ void rk4Step(inout vec3 pos, inout vec3 vel, float h) {
   pos += (h/6.0) * (k1x + 2.0*k2x + 2.0*k3x + k4x);
   vel += (h/6.0) * (k1v + 2.0*k2v + 2.0*k3v + k4v);
   vel = normalize(vel);
-}
+}`;
+
+export const VISUAL_RUNTIME_DARK_TRANSPORT_SHADER = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform float u_time;
+uniform vec2 u_res;
+uniform vec2 u_mouse;
+uniform float u_zoom;
+
+#define PI 3.14159265359
+#define TAU 6.28318530718
+#define BH_MASS 1.0
+#define SCHWARZSCHILD_R (2.0 * BH_MASS)
+#define DISK_INNER 2.8
+#define DISK_OUTER 12.0
+#define NUM_STEPS 200
+#define STEP_SIZE 0.08
+
+${DARK_GEODESIC_GLSL}
 
 float pack12x2(vec2 value) {
   vec2 quantized = floor(clamp(value, 0.0, 1.0) * 4095.0 + 0.5);
@@ -154,36 +156,7 @@ void main() {
   );
 }`;
 
-export const VISUAL_RUNTIME_DARK_MATERIAL_SHADER = `#version 300 es
-precision highp float;
-precision highp int;
-in vec2 v_uv;
-out vec4 fragColor;
-uniform sampler2D u_transport;
-uniform float u_time;
-uniform vec2 u_res;
-uniform vec2 u_mouse;
-uniform float u_zoom;
-uniform float u_lightMode;
-
-#define PI 3.14159265359
-#define TAU 6.28318530718
-#define BH_MASS 1.0
-#define SCHWARZSCHILD_R (2.0 * BH_MASS)
-#define PHOTON_SPHERE_R (1.5 * SCHWARZSCHILD_R)
-#define DISK_INNER 2.8
-#define DISK_OUTER 12.0
-
-struct TransportSample {
-  vec3 exitDirection;
-  float minR;
-  float absorbed;
-  int hitCount;
-  vec2 hit0;
-  vec2 hit1;
-};
-
-float bayer4(vec2 p) {
+export const DARK_BAYER_GLSL = `float bayer4(vec2 p) {
   ivec2 ip = ivec2(mod(p, 4.0));
   int b[16] = int[16](
      0, 8, 2,10,
@@ -192,9 +165,9 @@ float bayer4(vec2 p) {
     15, 7,13, 5
   );
   return float(b[ip.x + ip.y * 4]) / 16.0;
-}
+}`;
 
-float hash2(vec2 p) {
+export const DARK_MATERIAL_GLSL = `float hash2(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
@@ -283,7 +256,7 @@ vec3 diskColor(vec3 hitPos, vec3 camPos, float t) {
   float turb = fbm(vec3(hitPos.xz * 0.8, t * 0.15));
   float density = 0.55 + 0.25 * spiral1 + 0.15 * spiral2 + turb * 0.3;
   density *= smoothstep(DISK_INNER, DISK_INNER + 0.8, r);
-  density *= smoothstep(DISK_OUTER, DISK_OUTER - 1.5, r);
+  density *= 1.0 - smoothstep(DISK_OUTER - 1.5, DISK_OUTER, r);
   float hue = angle / TAU + 0.5;
   hue += r * 0.05 + t * 0.08;
   hue += (totalShift - 1.0) * 0.3;
@@ -296,7 +269,40 @@ vec3 diskColor(vec3 hitPos, vec3 camPos, float t) {
   col += plasmaCol * iscoGlow;
   col *= density * beaming * (0.5 + temperature * 1.2);
   return col;
-}
+}`;
+
+export const VISUAL_RUNTIME_DARK_MATERIAL_SHADER = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_transport;
+uniform float u_time;
+uniform vec2 u_res;
+uniform vec2 u_mouse;
+uniform float u_zoom;
+uniform float u_lightMode;
+
+#define PI 3.14159265359
+#define TAU 6.28318530718
+#define BH_MASS 1.0
+#define SCHWARZSCHILD_R (2.0 * BH_MASS)
+#define PHOTON_SPHERE_R (1.5 * SCHWARZSCHILD_R)
+#define DISK_INNER 2.8
+#define DISK_OUTER 12.0
+
+struct TransportSample {
+  vec3 exitDirection;
+  float minR;
+  float absorbed;
+  int hitCount;
+  vec2 hit0;
+  vec2 hit1;
+};
+
+${DARK_BAYER_GLSL}
+
+${DARK_MATERIAL_GLSL}
 
 vec2 unpack12x2(float packedValue) {
   float y = floor(packedValue / 4096.0);
