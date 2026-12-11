@@ -65,9 +65,10 @@ describe("stage-three optimized light architecture", () => {
     expect(passSource.match(/gl\.drawArrays\(/g)).toHaveLength(2);
   });
 
-  test("retains the authored state constants rather than time-normalizing them", () => {
+  test("retains the authored rates for captures and uses elapsed time in the shared background", () => {
     expect(stateSource).toContain("parameterLerp: 0.025");
     expect(stateSource).toContain("shapeBlendStep: 0.011");
+    expect(stateSource).toContain("immersiveLight ? elapsedSeconds * 60 : 1");
     expect(stateSource).toContain("revealDurationMs: 2500");
     expect(stateSource).toContain("Math.min(");
     expect(stateSource).toContain("1 / 15");

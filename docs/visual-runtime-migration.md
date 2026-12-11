@@ -8,12 +8,25 @@ The current implementation remains the visual oracle. Optimization work must cha
 
 ## Runtime selection contract
 
+The shared light background now uses the production glyph-grid pass on
+desktops and eligible phones in automatic mode. The existing 30 fps desktop
+and 24 fps Windows/mobile budgets apply before either draw. Input and resize
+events can request an immediate frame. A covered route stops drawing until
+the next reveal. The original renderer remains available for explicit
+reference comparisons, less capable phones and local fallback if the float
+target is unavailable. Dark mode and the standalone studies retain their
+own rendering policies.
+
+The staged notes below describe the original comparison process. The
+complete experimental runtime remains separate from this light-only change.
+
 The query parameter `visual-runtime` defines the comparison boundary:
 
 - `?visual-runtime=reference` always selects the existing renderer.
 - `?visual-runtime=optimized` selects the complete optimized renderer only after it is explicitly marked available.
 - Missing or invalid values resolve through `auto`.
-- Until both optimized theme pipelines pass their gates, every production mode fails closed to `reference`.
+- The complete experimental runtime stays disabled by default. Inspect the
+  canvas renderer ID for the active production light pass.
 
 `window.__visualRuntimeReport()` returns the resolved policy, route, theme, live background ownership, drawing-buffer information, shell state, and candidate-pipeline diagnostics.
 

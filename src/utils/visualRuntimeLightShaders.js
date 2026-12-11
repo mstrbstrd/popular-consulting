@@ -15,6 +15,7 @@ in vec2 v_uv;
 out vec4 fragColor;
 uniform float u_time;
 uniform float u_warp;
+uniform bool u_immersive;
 uniform vec2 u_res;
 uniform ivec2 u_fieldSize;
 uniform int u_shapeA;
@@ -62,10 +63,10 @@ float sceneMandala(vec2 uv,float t){
   float a=atan(p.y,p.x),r=length(p);
   float v=.5+.25*sin(a*6.+t)+.25*cos(r*20.-t*3.);
   v+=.15*sin(a*12.-t*2.)*cos(r*10.+t);
-  v*=smoothstep(.5,.1,r);
+  v*=1.-smoothstep(.1,.5,r);
   return clamp(v,0.,1.);
 }
-float sceneRipples(vec2 uv,float t){
+float sceneRipples(vec2 uv,vec2 rippleUv,float t){
   float aspect=u_res.x/u_res.y;
   vec2 auv=vec2((uv.x-.5)*aspect,uv.y-.5);
   float v=0.;
@@ -87,13 +88,12 @@ float sceneRipples(vec2 uv,float t){
     vec2 center=u_ripples[i].xy;
     float birth=u_ripples[i].z;
     float age=t-birth;
-    if(age<0.||age>10.)continue;
-    vec2 ac_=vec2((center.x-.5)*aspect,center.y-.5);
-    float dist=length(auv-ac_);
+    if(age<=0.||age>10.)continue;
+    float dist=length((rippleUv-center)*vec2(aspect,1.));
     float wf=.4*age;
     float wave=sin(dist*40.-.4*age*40.);
     float amp=.35*wave/(1.+dist*8.)
-      *smoothstep(wf+.02,wf-.04,dist)
+      *(1.-smoothstep(wf-.04,wf+.02,dist))
       *smoothstep(0.,wf*.3,dist)
       *exp(-.6*age)
       *smoothstep(0.,.03,dist);
@@ -104,17 +104,17 @@ float sceneRipples(vec2 uv,float t){
 
 ${LOGIN_APERTURE_GLSL}
 
-float sceneByShape(vec2 uv,float t,int shape){
+float sceneByShape(vec2 uv,vec2 rippleUv,float t,int shape){
   if(shape==8)return sceneLoginAperture(uv,t);
   if(shape==0)return scenePlasma(uv,t);
   if(shape==3)return sceneWaves(uv,t);
   if(shape==4)return sceneMandala(uv,t);
-  return sceneRipples(uv,t);
+  return sceneRipples(uv,rippleUv,t);
 }
-float getScene(vec2 uv,float t){
-  float a=sceneByShape(uv,t,u_shapeA);
+float getScene(vec2 uv,vec2 rippleUv,float t){
+  float a=sceneByShape(uv,rippleUv,t,u_shapeA);
   if(u_shapeMix<.001)return a;
-  float b=sceneByShape(uv,t,u_shapeB);
+  float b=sceneByShape(uv,rippleUv,t,u_shapeB);
   return mix(a,b,clamp(u_shapeMix,0.,1.));
 }
 vec2 warpUv(vec2 uv){
@@ -129,11 +129,14 @@ void main(){
   vec2 cellID=floor(gl_FragCoord.xy);
   vec2 cellCenter=(cellID+.5)/fieldSize;
   vec2 cellWarped=warpUv(cellCenter);
-  vec2 eps=1./fieldSize;
-  float current=getScene(cellWarped,u_time);
-  float right=getScene(cellWarped+vec2(eps.x,0.),u_time);
-  float up=getScene(cellWarped+vec2(0.,eps.y),u_time);
-  float previous=getScene(cellWarped,u_time-.04);
+  // Warp the ambient pattern, but centre interactive rings on the tap.
+  vec2 rippleUv=u_immersive?cellCenter:cellWarped;
+  vec2 dx=vec2(1./fieldSize.x,0.);
+  vec2 dy=vec2(0.,1./fieldSize.y);
+  float current=getScene(cellWarped,rippleUv,u_time);
+  float right=getScene(cellWarped+dx,rippleUv+dx,u_time);
+  float up=getScene(cellWarped+dy,rippleUv+dy,u_time);
+  float previous=getScene(cellWarped,rippleUv,u_time-.04);
   fragColor=vec4(current,right,up,previous);
 }`;
 
@@ -149,7 +152,7 @@ uniform float u_time;
 uniform float u_hueOffset;
 uniform float u_contrast;
 uniform float u_shapeMix;
-uniform float u_rainbowSpeed;
+uniform bool u_immersive;
 uniform float u_reveal;
 uniform float u_latticeNight;
 uniform int u_charCount;
@@ -283,7 +286,10 @@ void main(){
     :getRainbow(v_uv,cellID,bv,totalFlow,grad);
   ivec2 ic2=ivec2(mod(floor(v_uv*u_res/2.),vec2(4.)));
   float dither=float(bayer4[ic2.y*4+ic2.x])/16.;
-  alpha=alpha*step(dither*.4+.2,alpha);
+  // Keep the Bayer grid crisp. Ease only the narrow band where a glyph
+  // would otherwise switch on or off in a single frame.
+  float edge=dither*.4+.2;
+  alpha*=u_immersive?smoothstep(edge-.055,edge+.055,alpha):step(edge,alpha);
   vec3 col=mix(bgc,charCol,alpha);
   float glow=smoothstep(.1,.5,bv)*alpha*(nocturne ? .15 : .08);
   vec3 glowCol=nocturne?charCol:getRainbow(v_uv,cellID,1.,totalFlow,grad);

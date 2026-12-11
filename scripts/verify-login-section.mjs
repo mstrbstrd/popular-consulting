@@ -162,6 +162,28 @@ try {
       assert.equal(await evaluate('document.querySelector(".section-container.active").dataset.section'), '4');
       assert.ok(await evaluate('!document.querySelector("main").hasAttribute("inert")'), 'Navigation left main locked');
       await capture('returned');
+      if (theme === 'light') {
+        // A restored context needs a new float attachment and valid handles.
+        // Keep the actual canvas so a fallback remount cannot pass this check.
+        assert.equal(report.runtime.canvases, 1, 'Expected one shared light canvas');
+        await evaluate(`{
+          const canvas = document.querySelector('.immersive-background canvas');
+          const gl = canvas.getContext('webgl2');
+          const loss = gl.getExtension('WEBGL_lose_context');
+          window.lightCheck = { canvas, gl, loss };
+          loss.loseContext();
+        }`);
+        await wait('lightCheck.canvas.dataset.visualRuntimeShellState === "context-lost"');
+        await evaluate(`{
+          lightCheck.frames = Number(lightCheck.canvas.dataset.completedFrames);
+          lightCheck.loss.restoreContext();
+        }`);
+        await wait('Number(lightCheck.canvas.dataset.completedFrames) > lightCheck.frames + 1');
+        assert.ok(await evaluate(`lightCheck.canvas === document.querySelector('.immersive-background canvas')
+          && lightCheck.canvas.dataset.visualRuntimeLightPipeline === 'running'
+          && lightCheck.gl.getError() === lightCheck.gl.NO_ERROR`), 'Failed to recover the light shader');
+        report.runtime.restored = true;
+      }
     } catch (error) {
       report.failures.push(error.message);
       report.body = await evaluate('document.body.innerText').catch(() => 'unavailable');

@@ -28,7 +28,7 @@ describe("capability-aware mobile light theme", () => {
     ).toBe(true);
     expect(parallaxSource).toContain("<ProductionThemeCanvas");
     expect(parallaxSource).toContain("highFidelityLight");
-    expect(parallaxSource).toContain('runtimeScope="mobile-index"');
+    expect(parallaxSource).toContain('runtimeScope={isMobileTier ? "mobile-index" : "desktop-index"}');
     expect(productionThemeSource).toContain(
       "mobile: isMobileTier && !highFidelityLight",
     );
@@ -36,7 +36,7 @@ describe("capability-aware mobile light theme", () => {
 
   test("keeps one renderer and falls back to the compatibility dither locally", () => {
     expect(parallaxSource).toContain("const shouldUseLegacyDither =");
-    expect(parallaxSource).toContain("!shouldUseMobileLight");
+    expect(parallaxSource).toContain("!shouldUseLightField");
     expect(parallaxSource).toContain('if (state === "fallback")');
     expect(parallaxSource).toContain(
       'data-mobile-light-runtime={mobileLightRuntimeState}',

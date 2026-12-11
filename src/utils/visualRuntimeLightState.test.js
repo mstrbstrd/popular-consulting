@@ -10,6 +10,27 @@ import {
 } from "./visualRuntimeLightState";
 
 describe("optimized light animation state", () => {
+  test.each([10, 24, 30, 60, 120])("preserves section timing at %i fps in the shared background", fps => {
+    const state = createVisualRuntimeLightAnimationState();
+    const frame = { deltaMs: 1000 / fps, section: 1, immersiveLight: true, reducedMotion: false };
+    for (let i = 0; i < fps; i += 1) advanceVisualRuntimeLightAnimation(state, frame);
+    expect(state.params.shapeMix).toBeCloseTo(0.66, 8);
+    expect(state.params.speed).toBeCloseTo(0.32 + 0.38 * Math.pow(0.975, 60), 8);
+    for (let i = 0; i < Math.ceil(fps * 0.55); i += 1) advanceVisualRuntimeLightAnimation(state, frame);
+    expect(state.params).toMatchObject({ shapeA: 3, shapeB: 3, shapeMix: 0 });
+  });
+
+  test("reversing a section transition preserves the blend on the return frame", () => {
+    const state = createVisualRuntimeLightAnimationState();
+    const frame = { immersiveLight: true, reducedMotion: false };
+    for (let i = 0; i < 12; i += 1) {
+      advanceVisualRuntimeLightAnimation(state, { ...frame, section: 1, deltaMs: 1000 / 30 });
+    }
+    const mix = state.params.shapeMix;
+    advanceVisualRuntimeLightAnimation(state, { ...frame, section: 0, deltaMs: 0 });
+    expect(state.params).toMatchObject({ shapeA: 3, shapeB: 6, shapeMix: 1 - mix });
+  });
+
   test("reverses the current reveal without a flash, holds its endpoint, and resumes after cancellation", () => {
     const state = createVisualRuntimeLightAnimationState();
     state.reveal = 0.8;

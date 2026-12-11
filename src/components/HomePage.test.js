@@ -12,7 +12,7 @@ jest.mock('./NavMenu', () => function MockNav() {
 });
 jest.mock('../components/BlackHoleBackground', () => ({ isDark }) => isDark ? <canvas data-renderer="black-hole" /> : null);
 jest.mock('./ManagedDitherBackground', () => () => <canvas data-renderer="dither" />);
-jest.mock('./ProductionThemeCanvas', () => jest.fn(({ theme, highFidelityLight }) => <canvas data-renderer="mobile-light" data-theme={theme} data-detail={highFidelityLight ? 'full' : 'compatible'} />));
+jest.mock('./ProductionThemeCanvas', () => jest.fn());
 jest.mock('../utils/deviceTier', () => ({ hasHardwareWebGL: false, isMobileTier: false }));
 jest.mock('../utils/graphicsPolicy', () => ({ GRAPHICS_MODES: { WEBGL: 'webgl' }, graphicsMode: 'auto', shouldAttemptWebGL: true }));
 
@@ -39,7 +39,7 @@ beforeEach(() => {
   mockDeviceTier.isMobileTier = false;
   mockGraphicsPolicy.shouldAttemptWebGL = true;
   jest.clearAllMocks();
-  mockProductionTheme.mockImplementation(({ theme, highFidelityLight }) => <canvas data-renderer="mobile-light" data-theme={theme} data-detail={highFidelityLight ? 'full' : 'compatible'} />);
+  mockProductionTheme.mockImplementation(({ theme, highFidelityLight, runtimeScope }) => <canvas data-renderer={runtimeScope} data-theme={theme} data-detail={highFidelityLight ? 'full' : 'compatible'} />);
   global.fetch = jest.fn(() => reply(identity()));
 });
 afterEach(() => { jest.restoreAllMocks(); delete global.fetch; window.matchMedia = originalMatchMedia; });
@@ -79,13 +79,14 @@ test('keeps the public opening background through verification and switches it w
   const previousCanvas = container.querySelector('canvas');
   fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
   expect(container.querySelectorAll('canvas')).toHaveLength(1);
-  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'dither');
+  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'desktop-index');
+  expect(container.querySelector('canvas')).toHaveAttribute('data-detail', 'full');
   expect(container.querySelector('canvas')).not.toBe(previousCanvas);
   expect(localStorage.getItem('popcon-theme')).toBe('light');
   global.fetch.mockImplementation(() => reply({ authenticated: false }));
   fireEvent.focus(window);
   await screen.findByRole('link', { name: 'Sign in' });
-  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'dither');
+  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'desktop-index');
   expect(screen.queryByRole('region', { name: 'Your tools' })).not.toBeInTheDocument();
 });
 
@@ -95,7 +96,7 @@ test('a capable phone uses the normal full-detail mobile light pass, with local 
   const { container } = renderHome();
   await enterHome();
   expect(container.querySelectorAll('canvas')).toHaveLength(1);
-  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'mobile-light');
+  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'mobile-index');
   expect(container.querySelector('canvas')).toHaveAttribute('data-detail', 'full');
   act(() => mockProductionTheme.mock.calls.at(-1)[0].onFieldStateChange('fallback'));
   expect(container.querySelectorAll('canvas')).toHaveLength(1);
@@ -220,7 +221,7 @@ test.each(['click', 'wheel', 'keyboard', 'touch'])('remembers early %s entry wit
   if (method === 'touch') fireEvent.touchEnd(intro);
   expect(screen.queryByRole('link', { name: 'Invoice Generator' })).not.toBeInTheDocument();
   expect(container.querySelector('.auth-protected-content')).toBeNull();
-  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'dither');
+  expect(container.querySelector('canvas')).toHaveAttribute('data-renderer', 'desktop-index');
   await act(async () => resolveSession({ ok: true, json: async () => identity() }));
   expect(screen.getByRole('region', { name: 'Your tools' })).toBeInTheDocument();
   expect(screen.getByRole('main')).toHaveFocus();

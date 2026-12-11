@@ -15,6 +15,7 @@ const normalizeReason = (reason) =>
 export const createVisualRuntimeScheduler = ({
   windowObject = typeof window === "undefined" ? null : window,
   documentObject = typeof document === "undefined" ? null : document,
+  frameIntervalMs = 0,
   onFrame = () => ({ continue: false }),
   onError = () => {},
   onStateChange = () => {},
@@ -37,7 +38,8 @@ export const createVisualRuntimeScheduler = ({
   const suspensions = new Set();
   let frameId = 0;
   let frameCount = 0;
-  let lastTimestamp = 0;
+  let lastTimestamp = null;
+  let nextFrameAt = 0;
   let disposed = false;
   let started = false;
   let visible = readDocumentVisible(documentObject);
@@ -102,12 +104,27 @@ export const createVisualRuntimeScheduler = ({
       return;
     }
 
+    // Gate the whole frame before layout, framebuffer clears and both draws.
+    // Carry fractional intervals across refreshes (e.g. 24 fps on 60 Hz).
+    // Explicit invalidations such as resize and pointer input stay immediate.
+    const now = Number(timestamp) || 0;
+    if (frameIntervalMs > 0) {
+      const continuous = dirtyReasons.size === 1 && dirtyReasons.has("continuous-pass");
+      if (continuous && now + 0.5 < nextFrameAt) {
+        schedule();
+        return;
+      }
+      nextFrameAt = continuous && now - nextFrameAt < frameIntervalMs
+        ? nextFrameAt + frameIntervalMs
+        : now + frameIntervalMs;
+    }
+
     const reasons = Array.from(dirtyReasons);
     dirtyReasons.clear();
-    const deltaMs = lastTimestamp
-      ? Math.max(0, Number(timestamp) - lastTimestamp)
+    const deltaMs = lastTimestamp !== null
+      ? Math.max(0, now - lastTimestamp)
       : 0;
-    lastTimestamp = Number(timestamp) || 0;
+    lastTimestamp = now;
     setState("rendering");
 
     try {
@@ -135,6 +152,7 @@ export const createVisualRuntimeScheduler = ({
     visible = readDocumentVisible(documentObject);
     if (!visible) {
       cancelScheduledFrame();
+      lastTimestamp = null;
       setState("hidden");
       return;
     }
@@ -166,6 +184,7 @@ export const createVisualRuntimeScheduler = ({
     if (disposed) return false;
     suspensions.add(normalizeReason(reason));
     cancelScheduledFrame();
+    lastTimestamp = null;
     setState("suspended");
     return true;
   };
