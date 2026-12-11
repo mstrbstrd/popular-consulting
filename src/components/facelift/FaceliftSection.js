@@ -4,14 +4,17 @@
 //
 // Composition follows the commercials: type set directly on the field, one
 // idea per section, the chromatic offset reserved for the hero line and
-// "pop!". The only renderer this page adds is the Services porthole: one
+// "pop!". The only renderer this page adds is the Services field: one
 // localized, half-resolution CreatorOSFieldCanvas (the Home Orb card's
 // pattern), paused whenever Services is not the active section.
 import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useThemeMode } from "../../contexts/ThemeContext";
 import { hasHardwareWebGL, isMobileTier } from "../../utils/deviceTier";
+import { METABLOOM_ACTION_IDS } from "../metabloomActions";
 import {
   FACELIFT_CONTACT,
+  FACELIFT_DEMO,
+  FACELIFT_FLOWS,
   FACELIFT_HERO,
   FACELIFT_SECTIONS,
   FACELIFT_SERVICES,
@@ -327,65 +330,389 @@ const FaceliftStory = ({ isActive }) => {
 };
 
 /* ── 2 · Services ─────────────────────────────────────────────────────────
-   01 / 04 to 04 / 04. The porthole is the logo's ring as a window onto a real
-   dither study; one renderer crossfades between its scenes. Every panel is
-   laid out in the same grid cell, so switching never shifts the tabs. */
-export const canRenderPortholeField = () => hasHardwareWebGL && !isMobileTier;
-const PORTHOLE_ARRIVAL_DELAY_MS = 600;
+   01 / 04 to 04 / 04, AI first. One localized field renders every service
+   and changes shape with it: Metabloom floats free beside a scripted chat
+   demo, custom software and training keep the mark's porthole, and the
+   custom flow runs as a river of water between the steps of a process. The
+   canvas is never remounted: its box stays fixed and only CSS transform and
+   masks change, so the drawing buffer is never resized while it moves. Every
+   copy panel shares one grid cell, so switching never shifts the tabs. */
+export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
+export const canRenderPortholeField = canRenderServiceField;
+const FIELD_ARRIVAL_DELAY_MS = 600;
+const SERVICE_DWELL_MS = 7000;
+const DEMO_SCENE_MS = 6000;
+const FLOW_LOOP_MS = 6400;
 
-const ServicePorthole = ({ service, isActive }) => {
-  const { isDark } = useThemeMode();
-  const [enabled] = useState(canRenderPortholeField);
-  const [armed, setArmed] = useState(false);
-  const [fieldState, setFieldState] = useState("loading");
+const actionIndex = (id) => Math.max(0, METABLOOM_ACTION_IDS.indexOf(id));
 
-  useEffect(() => {
-    if (!enabled || !isActive || armed) return undefined;
-    const timer = window.setTimeout(() => setArmed(true), PORTHOLE_ARRIVAL_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [enabled, isActive, armed]);
+/* The river: five steps on a Catmull-Rom curve in a 500-unit box. The blip's
+   keyframes are sampled at constant speed with a pause at each step, so the
+   CSS (user-unit translates, which scale with the viewBox) matches the drawn
+   curve in every browser. */
+const FLOW_POINTS = [[92, 74], [384, 132], [138, 252], [386, 334], [206, 440]];
 
-  const live = enabled && fieldState !== "fallback";
+const buildFlowGeometry = () => {
+  const p = FLOW_POINTS;
+  const at = (i) => p[Math.max(0, Math.min(p.length - 1, i))];
+  const segments = [];
+  for (let i = 0; i < p.length - 1; i += 1) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    segments.push([
+      p1,
+      [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
+      [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6],
+      p2,
+    ]);
+  }
+  const bez = ([a, b, c, d], t) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
+  };
+  const path = `M ${p[0].join(" ")} ${segments.map(([, b, c, d]) => `C ${b.join(" ")}, ${c.join(" ")}, ${d.join(" ")}`).join(" ")}`;
+  const SAMPLES = 14;
+  const runs = segments.map((seg) => {
+    const pts = Array.from({ length: SAMPLES + 1 }, (_, j) => bez(seg, j / SAMPLES));
+    let length = 0;
+    const cumulative = [0];
+    for (let j = 1; j < pts.length; j += 1) {
+      length += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+      cumulative.push(length);
+    }
+    return { pts, cumulative, length };
+  });
+  const totalLength = runs.reduce((sum, run) => sum + run.length, 0);
+  const PAUSE = 0.07; // share of the loop spent at each step
+  const FADE = 0.05; // tail of the loop where the lights reset
+  const travel = 1 - PAUSE * p.length - FADE;
+  const frames = [];
+  const arrivals = [];
+  let time = 0;
+  const pct = (t) => `${(t * 100).toFixed(2)}%`;
+  const move = ([x, y]) => `transform: translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  p.forEach((point, i) => {
+    arrivals.push(time);
+    frames.push(`${pct(time)} { ${move(point)} }`);
+    time += PAUSE;
+    frames.push(`${pct(time)} { ${move(point)} }`);
+    const run = runs[i];
+    if (!run) return;
+    run.pts.slice(1).forEach((pt, j) => {
+      frames.push(`${pct(time + (run.cumulative[j + 1] / totalLength) * travel)} { ${move(pt)} }`);
+    });
+    time += (run.length / totalLength) * travel;
+  });
+  frames.push(`100% { ${move(p[p.length - 1])} }`);
+  const lights = arrivals.map((t, i) => `@keyframes fl-flow-lit-${i} {
+  0%, ${pct(Math.max(0, t - 0.001))} { opacity: 0; }
+  ${pct(t + 0.02)}, ${pct(1 - FADE)} { opacity: 1; }
+  100% { opacity: 0; }
+}`).join("\n");
+  const css = `@keyframes fl-flow-blip {\n${frames.join("\n")}\n}\n${lights}`;
+  return { path, css };
+};
+
+const FLOW = buildFlowGeometry();
+
+const riverMask = (() => {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'><filter id='f' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='18'/></filter><path d='${FLOW.path}' fill='none' stroke='#000' stroke-width='112' stroke-linecap='round' stroke-linejoin='round' filter='url(#f)'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
+const FlowOverlay = ({ isActive, reduced }) => {
+  const [flowIndex, setFlowIndex] = useState(0);
+  const flow = FACELIFT_FLOWS[flowIndex];
+  const animate = isActive && !reduced;
+  const next = () => setFlowIndex((value) => (value + 1) % FACELIFT_FLOWS.length);
   return (
-    <div className="fl-porthole fl-reveal" style={{ "--i": 1 }} aria-hidden="true">
-      <span className="fl-porthole__ring fl-porthole__ring--blue" />
-      <span className="fl-porthole__ring fl-porthole__ring--pink" />
-      <span
-        className="fl-porthole__window"
-        data-field={live ? (armed ? fieldState : "waiting") : "fallback"}
-      >
-        <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
-        {live && armed && (
-          <span className="fl-porthole__field">
-            <Suspense fallback={null}>
-              <CreatorOSFieldCanvas
-                isDark={isDark}
-                mode={service.scene.mode}
-                metabloomSceneTransitions
-                metabloomPalette={service.scene.metabloomPalette || "spectral"}
-                tidalPalette="spectral"
-                contourPalette="spectral"
-                paused={!isActive}
-                pointerReactive={false}
-                onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
-                onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
-              />
-            </Suspense>
-          </span>
+    <div className="fl-flow">
+      <style>{FLOW.css}</style>
+      <svg className="fl-flow__svg" viewBox="0 0 500 500" aria-hidden="true">
+        <path className="fl-flow__line" d={FLOW.path} />
+        {FLOW_POINTS.map(([x, y], i) => (
+          <g key={i} className="fl-flow__node" transform={`translate(${x} ${y})`}>
+            <circle className="fl-flow__ring fl-flow__ring--blue" r="20" transform="translate(-5 5)" />
+            <circle className="fl-flow__ring fl-flow__ring--pink" r="20" transform="translate(-2.5 2.5)" />
+            <circle className="fl-flow__ring fl-flow__ring--lime" r="20" />
+            <circle
+              className="fl-flow__lit"
+              r="9"
+              style={animate ? { animation: `fl-flow-lit-${i} ${FLOW_LOOP_MS}ms linear infinite` } : undefined}
+            />
+          </g>
+        ))}
+        <g key={flowIndex} className="fl-flow__labels">
+          {FLOW_POINTS.map(([x, y], i) => (
+            <text key={i} x={x} y={y + 44} textAnchor="middle" className="fl-flow__label">
+              {flow.steps[i]}
+            </text>
+          ))}
+        </g>
+        {animate && (
+          <g
+            className="fl-flow__blip"
+            style={{ animation: `fl-flow-blip ${FLOW_LOOP_MS}ms linear infinite` }}
+            onAnimationIteration={next}
+          >
+            <rect x="-6" y="-6" width="12" height="12" rx="3" />
+          </g>
         )}
-      </span>
-      <span className="fl-porthole__ring fl-porthole__ring--lime" />
+      </svg>
+      <p className="fl-flow__caption">
+        <span className="fl-flow__eyebrow">Example flow</span>
+        <span className="fl-flow__name">{flow.name}</span>
+        <button type="button" className="fl-flow__next" onClick={next}>
+          Show another
+        </button>
+      </p>
+      <ol className="fl-visually-hidden">
+        {flow.steps.map((step) => <li key={step}>{step}</li>)}
+      </ol>
     </div>
   );
 };
 
-const SERVICE_DWELL_MS = 7000;
+const Tick = () => (
+  <span className="fl-demo__tick" aria-hidden="true">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+      <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </span>
+);
+
+const DemoCard = ({ scene }) => {
+  const { card } = scene;
+  return (
+    <div className="fl-demo__card">
+      <p className="fl-demo__card-head">
+        <span className="fl-demo__kind">{card.kind}</span>
+        <span className="fl-demo__meta">{card.meta}</span>
+      </p>
+      <p className="fl-demo__card-title">{card.title}</p>
+      {card.stories && (
+        <ul className="fl-demo__stories">
+          {card.stories.map((story, i) => (
+            <li key={story.head} className="fl-demo__story">
+              <span className={`fl-demo__thumb fl-demo__thumb--${i}`} aria-hidden="true" />
+              <span className="fl-demo__story-text">
+                <span className="fl-demo__story-head">{story.head}</span>
+                <span className="fl-demo__why"><b>Why it matters</b> {story.why}</span>
+                <span className="fl-demo__source">{story.source}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {card.lines && (
+        <div className="fl-demo__invoice">
+          {card.lines.map((line) => (
+            <p key={line.item} className="fl-demo__line">
+              <span>{line.item}</span><span className="fl-demo__mono">{line.qty}</span><span className="fl-demo__mono fl-demo__amount">{line.amount}</span>
+            </p>
+          ))}
+          <p className="fl-demo__sum"><span>Subtotal</span><span>{card.subtotal}</span></p>
+          <p className="fl-demo__sum"><span>{card.tax[0]}</span><span>{card.tax[1]}</span></p>
+          <p className="fl-demo__total"><span>Total</span><span>{card.total}</span></p>
+          <p className="fl-demo__buttons" aria-hidden="true">
+            <span className="fl-demo__btn fl-demo__btn--primary">{card.actions[0]}</span>
+            <span className="fl-demo__btn">{card.actions[1]}</span>
+          </p>
+        </div>
+      )}
+      {card.days && (
+        <div className="fl-demo__calendar">
+          <div className="fl-demo__week" aria-hidden="true">
+            {card.days.map((day, d) => (
+              <span key={day} className="fl-demo__day">
+                <span className="fl-demo__day-label">{day}</span>
+                {card.busy[d].map((busy, slot) => (
+                  <span
+                    key={slot}
+                    className={`fl-demo__slot${busy ? " is-busy" : ""}${card.pick[0] === d && card.pick[1] === slot ? " is-picked" : ""}`}
+                  />
+                ))}
+              </span>
+            ))}
+          </div>
+          <dl className="fl-demo__details">
+            {card.details.map(([term, value]) => (
+              <React.Fragment key={term}><dt>{term}</dt><dd>{value}</dd></React.Fragment>
+            ))}
+          </dl>
+          <p className="fl-demo__receipt fl-demo__late"><Tick />{card.receipt}<span className="fl-demo__undo" aria-hidden="true">{card.undo}</span></p>
+        </div>
+      )}
+      {card.fields && (
+        <div className="fl-demo__email">
+          <dl className="fl-demo__details">
+            {card.fields.map(([term, value]) => (
+              <React.Fragment key={term}><dt>{term}</dt><dd>{value}</dd></React.Fragment>
+            ))}
+          </dl>
+          <p className="fl-demo__message">{card.body}</p>
+          <p className="fl-demo__send">
+            <span className="fl-demo__btn fl-demo__btn--primary fl-demo__press" aria-hidden="true">{card.send}</span>
+            <span className="fl-demo__guard">{card.guard}</span>
+            <svg className="fl-demo__cursor" width="18" height="22" viewBox="0 0 20 24" aria-hidden="true">
+              <path d="M2 2l14 9-6.5 1.6L13 20l-3 1.4-3.3-7.4L2 18z" />
+            </svg>
+          </p>
+          <p className="fl-demo__receipt fl-demo__sent"><Tick />{card.sent}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const MetabloomDemo = ({ isActive, reduced, onExpression, onEngage }) => {
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [manual, setManual] = useState(false);
+  const [run, setRun] = useState(0);
+  const scenes = FACELIFT_DEMO.scenes;
+  const scene = scenes[sceneIndex];
+  const playing = isActive && !reduced;
+
+  useEffect(() => {
+    if (!isActive) {
+      setManual(false);
+      setSceneIndex(0);
+    }
+  }, [isActive]);
+
+  // One scene's choreography: Metabloom listens, thinks, then answers with the
+  // scene's expression while the reply and card arrive.
+  useEffect(() => {
+    if (!isActive) return undefined;
+    if (reduced) {
+      onExpression({ action: actionIndex(scene.expression), talking: false });
+      return undefined;
+    }
+    const timers = [];
+    const at = (ms, fn) => timers.push(window.setTimeout(fn, ms));
+    onExpression({ action: actionIndex("listening"), talking: false });
+    at(500, () => onExpression({ action: actionIndex("thinking"), talking: false }));
+    at(1350, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
+    at(2800, () => onExpression({ talking: false }));
+    if (scene.id === "email") at(4200, () => onExpression({ action: actionIndex("relieved"), talking: false }));
+    if (!manual) at(DEMO_SCENE_MS, () => setSceneIndex((value) => (value + 1) % scenes.length));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [isActive, reduced, manual, scene, scenes.length, run, onExpression]);
+
+  const choose = (index) => {
+    setManual(true);
+    setSceneIndex(index);
+    setRun((value) => value + 1);
+    onEngage();
+  };
+
+  return (
+    <div className="fl-demo" role="group" aria-label={FACELIFT_DEMO.label}>
+      <div className="fl-demo__chips">
+        {scenes.map((item, i) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`fl-demo__chip${i === sceneIndex ? " is-active" : ""}`}
+            aria-pressed={i === sceneIndex}
+            onClick={() => choose(i)}
+          >
+            {item.chip}
+          </button>
+        ))}
+        <span className="fl-demo__clock" aria-hidden="true">{scene.clock}</span>
+      </div>
+      <div key={`${scene.id}-${run}`} className={`fl-demo__thread${playing ? " is-playing" : ""}`}>
+        <p className="fl-demo__prompt">{scene.prompt}</p>
+        <div className="fl-demo__answer">
+          <p className="fl-demo__status" aria-hidden="true">
+            <span className="fl-demo__dots"><span /><span /><span /></span>
+            {scene.working}
+          </p>
+          <p className="fl-demo__reply">{scene.reply}</p>
+        </div>
+        <DemoCard scene={scene} />
+      </div>
+      <p className="fl-demo__note">{FACELIFT_DEMO.note}</p>
+    </div>
+  );
+};
+
+const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEngage }) => {
+  const { isDark } = useThemeMode();
+  const [enabled] = useState(canRenderServiceField);
+  const [armed, setArmed] = useState(false);
+  const [fieldState, setFieldState] = useState("loading");
+  const [shapeRun, setShapeRun] = useState(0);
+  const lastShape = useRef(service.visual);
+
+  useEffect(() => {
+    if (!enabled || !isActive || armed) return undefined;
+    const timer = window.setTimeout(() => setArmed(true), FIELD_ARRIVAL_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [enabled, isActive, armed]);
+
+  useEffect(() => {
+    if (lastShape.current === service.visual) return;
+    lastShape.current = service.visual;
+    setShapeRun((value) => value + 1);
+  }, [service.visual]);
+
+  const live = enabled && fieldState !== "fallback";
+  const avatarOn = Boolean(service.scene.avatar);
+  return (
+    <div
+      className="fl-visual fl-reveal"
+      style={{ "--i": 1, "--fl-river-mask": riverMask }}
+      data-shape={service.visual}
+    >
+      <div className="fl-visual__stage" aria-hidden="true">
+        <span className="fl-porthole__ring fl-porthole__ring--blue" />
+        <span className="fl-porthole__ring fl-porthole__ring--pink" />
+        <span
+          className="fl-visual__window"
+          data-field={live ? (armed ? fieldState : "waiting") : "fallback"}
+          style={{ animationName: shapeRun % 2 ? "fl-shape-a" : "fl-shape-b" }}
+        >
+          <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
+          {live && armed && (
+            <span className="fl-porthole__field">
+              <Suspense fallback={null}>
+                <CreatorOSFieldCanvas
+                  isDark={isDark}
+                  mode={service.scene.mode}
+                  metabloomSceneTransitions
+                  metabloomPalette={service.scene.metabloomPalette || "spectral"}
+                  tidalPalette="spectral"
+                  contourPalette="spectral"
+                  metabloomAvatarEnabled={avatarOn}
+                  metabloomAvatarAction={avatar.action}
+                  metabloomAvatarVersion={avatar.version}
+                  metabloomAvatarTalking={avatarOn && avatar.talking}
+                  paused={!isActive}
+                  pointerReactive={false}
+                  onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
+                  onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
+                />
+              </Suspense>
+            </span>
+          )}
+        </span>
+        <span className="fl-porthole__ring fl-porthole__ring--lime" />
+      </div>
+      {service.visual === "free" && (
+        <MetabloomDemo isActive={isActive} reduced={reduced} onExpression={onExpression} onEngage={onEngage} />
+      )}
+      {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
+    </div>
+  );
+};
 
 const FaceliftServices = ({ isActive }) => {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(false);
   const [held, setHeld] = useState(false);
+  const [avatar, setAvatar] = useState({ action: 0, version: 0, talking: false });
   const tabRefs = useRef([]);
   const baseId = useId();
   const service = FACELIFT_SERVICES[index];
@@ -395,6 +722,16 @@ const FaceliftServices = ({ isActive }) => {
   useEffect(() => {
     if (!isActive) setManual(false);
   }, [isActive]);
+
+  const onExpression = useCallback(({ action, talking }) => {
+    setAvatar((current) => ({
+      action: action ?? current.action,
+      version: action === undefined ? current.version : current.version + 1,
+      talking: Boolean(talking),
+    }));
+  }, []);
+
+  const onEngage = useCallback(() => setManual(true), []);
 
   const select = useCallback((next, focus = false) => {
     const wrapped = (next + total) % total;
@@ -417,6 +754,11 @@ const FaceliftServices = ({ isActive }) => {
       className="fl fl-section fl-services"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
+      onScroll={(event) => {
+        // On phones the section scrolls; a reader scrolling down should not
+        // have the service change underneath them.
+        if (event.currentTarget.scrollTop > 8) setManual(true);
+      }}
     >
       <h2 id={`${baseId}-title`} className="fl-visually-hidden">Services</h2>
       <div className="fl-wrap fl-services__grid">
@@ -492,7 +834,7 @@ const FaceliftServices = ({ isActive }) => {
                     <span
                       key={`${index}-${playing}`}
                       className="fl-seg__fill"
-                      style={{ "--dwell": `${SERVICE_DWELL_MS}ms` }}
+                      style={{ "--dwell": `${item.dwellMs || SERVICE_DWELL_MS}ms` }}
                       onAnimationEnd={() => {
                         if (playing && selected) setIndex((value) => (value + 1) % total);
                       }}
@@ -513,7 +855,14 @@ const FaceliftServices = ({ isActive }) => {
           </button>
         </div>
 
-        <ServicePorthole service={service} isActive={isActive} />
+        <ServiceVisual
+          service={service}
+          isActive={isActive}
+          reduced={reduced}
+          avatar={avatar}
+          onExpression={onExpression}
+          onEngage={onEngage}
+        />
       </div>
     </section>
   );
