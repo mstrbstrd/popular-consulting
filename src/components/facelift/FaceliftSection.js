@@ -10,7 +10,8 @@
 import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useThemeMode } from "../../contexts/ThemeContext";
 import { hasHardwareWebGL, isMobileTier } from "../../utils/deviceTier";
-import { METABLOOM_ACTION_IDS } from "../metabloomActions";
+import { METABLOOM_ACTION_IDS, getDefaultMetabloomAction, resolveMetabloomAction } from "../metabloomActions";
+import METABLOOM_PROTOCOL from "../metabloomProtocol.json";
 import { METABLOOM_SCENE_MODES } from "../metabloomSceneTransition";
 import {
   FACELIFT_ADOPTION,
@@ -343,10 +344,30 @@ const FaceliftStory = ({ isActive }) => {
 export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
 export const canRenderPortholeField = canRenderServiceField;
 const FIELD_ARRIVAL_DELAY_MS = 600;
-const SERVICE_DWELL_MS = 7000;
-const FLOW_LOOP_MS = 6400;
+// Every animation in Services runs at this pace (1.25 = 20% slower than the
+// first cut). CSS durations in the section carry the same factor.
+const SERVICES_PACE = 1.25;
+const SERVICE_DWELL_MS = Math.round(7000 * SERVICES_PACE);
+const FLOW_LOOP_MS = Math.round(6400 * SERVICES_PACE);
+const APP_ROTATION_MS = Math.round(6500 * SERVICES_PACE);
 
+// Expressions are the /orb page's emotes: each names a Metabloom action and
+// carries its own intensity and duration. Like MetabloomAvatar, the field
+// needs the action's code and colourway plus that intensity and duration; an
+// expression sent without its intensity plays at zero and shows nothing.
+const EMOTES = new Map(METABLOOM_PROTOCOL.emotes.map((emote) => [emote.id, emote]));
 const actionIndex = (id) => Math.max(0, METABLOOM_ACTION_IDS.indexOf(id));
+const avatarEmote = (id) => {
+  const emote = EMOTES.get(id) || EMOTES.get("neutral");
+  const action = resolveMetabloomAction(emote.action) || getDefaultMetabloomAction();
+  return {
+    code: actionIndex(action.id),
+    intensity: emote.intensity,
+    duration: Math.round(emote.duration * SERVICES_PACE),
+    colors: action.colors,
+  };
+};
+const emoteDuration = (id) => Math.round((EMOTES.get(id)?.duration || 1800) * SERVICES_PACE);
 
 /* The river: five steps on a Catmull-Rom curve in a 500-unit box. The blip's
    keyframes are sampled at constant speed with a pause at each step, so the
@@ -482,21 +503,20 @@ const Tick = () => (
   </span>
 );
 
-/* Demo timing, in ms from the start of a scene. The prompt is typed into the
-   composer first, so every later beat counts from when it is sent. */
-const TYPE_START_MS = 350;
-const TYPE_MS_PER_CHAR = 22;
-const sceneBeats = (scene) => {
-  const sent = TYPE_START_MS + scene.prompt.length * TYPE_MS_PER_CHAR + 250;
+/* Demo timing, in ms from the start of a scene, at the section's pace
+   (SERVICES_PACE stretches every beat). */
+const sceneBeats = () => {
+  const at = (ms) => Math.round(ms * SERVICES_PACE);
+  const sent = at(600);
   return {
     sent,
-    thinking: sent + 450,
-    reply: sent + 1300,
-    card: sent + 1800,
-    quiet: sent + 3200,
-    press: sent + 3300,
-    done: sent + 3700,
-    next: Math.max(7000, sent + 4900),
+    thinking: sent + at(450),
+    reply: sent + at(1300),
+    card: sent + at(1800),
+    quiet: sent + at(3200),
+    press: sent + at(3300),
+    done: sent + at(3700),
+    next: sent + at(5600),
   };
 };
 export const FACELIFT_DEMO_CYCLE_MS = FACELIFT_DEMO.scenes.reduce((sum, scene) => sum + sceneBeats(scene).next, 0);
@@ -572,65 +592,55 @@ const DemoCard = ({ scene, phase }) => {
   );
 };
 
-const MetabloomChat = ({ isActive, reduced, onExpression, onEngage }) => {
+const MetabloomChat = ({ isActive, reduced, onExpression }) => {
   const scenes = FACELIFT_DEMO.scenes;
   const [sceneIndex, setSceneIndex] = useState(0);
-  const [manual, setManual] = useState(false);
-  const [run, setRun] = useState(0);
   const [now, setNow] = useState(0);
   const scene = scenes[sceneIndex];
   const beats = sceneBeats(scene);
   const playing = isActive && !reduced;
 
   useEffect(() => {
-    if (!isActive) {
-      setManual(false);
-      setSceneIndex(0);
-    }
+    if (!isActive) setSceneIndex(0);
   }, [isActive]);
 
-  // One clock per scene drives the typing and every beat; Metabloom listens,
+  // One clock per scene drives every beat; Metabloom notices, listens,
   // thinks, answers with the scene's expression, and settles.
   useEffect(() => {
     if (!isActive) return undefined;
     if (reduced) {
       setNow(Number.POSITIVE_INFINITY);
-      onExpression({ action: actionIndex(scene.expression), talking: false });
+      onExpression({ emote: scene.emotes[scene.emotes.length - 1], talking: false });
       return undefined;
     }
     const timers = [];
     const at = (ms, fn) => timers.push(window.setTimeout(fn, ms));
     setNow(0);
-    onExpression({ action: actionIndex("curious"), talking: false });
     const start = performance.now();
-    const tick = window.setInterval(() => setNow(performance.now() - start), 40);
-    at(beats.sent, () => onExpression({ action: actionIndex("listening"), talking: false }));
-    at(beats.thinking, () => onExpression({ action: actionIndex("thinking"), talking: false }));
-    at(beats.reply, () => onExpression({ action: actionIndex(scene.expression), talking: true }));
+    const tick = window.setInterval(() => setNow(performance.now() - start), 50);
+    at(beats.sent, () => onExpression({ emote: "listening", talking: false }));
+    at(beats.thinking, () => onExpression({ emote: "reflective", talking: false }));
+    // The reply plays its chain of emotes, each for its own duration.
+    let offset = beats.reply;
+    scene.emotes.forEach((emote, i) => {
+      at(offset, () => onExpression({ emote, talking: i === 0 }));
+      offset += emoteDuration(emote);
+    });
     at(beats.quiet, () => onExpression({ talking: false }));
-    if (scene.id === "email") at(beats.done, () => onExpression({ action: actionIndex("relieved"), talking: false }));
+    if (scene.id === "email") at(beats.done, () => onExpression({ emote: "relieved", talking: false }));
     at(beats.next - 60, () => window.clearInterval(tick));
-    if (!manual) at(beats.next, () => setSceneIndex((value) => (value + 1) % scenes.length));
+    at(beats.next, () => setSceneIndex((value) => (value + 1) % scenes.length));
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
       window.clearInterval(tick);
     };
-  }, [isActive, reduced, manual, scene, beats.sent, beats.thinking, beats.reply, beats.quiet, beats.done, beats.next, scenes.length, run, onExpression]);
+  }, [isActive, reduced, scene, beats.sent, beats.thinking, beats.reply, beats.quiet, beats.done, beats.next, scenes.length, onExpression]);
 
-  const choose = (index) => {
-    setManual(true);
-    setSceneIndex(index);
-    setRun((value) => value + 1);
-    onEngage();
-  };
-
-  const typed = Math.max(0, Math.floor((now - TYPE_START_MS) / TYPE_MS_PER_CHAR));
-  const composing = playing && now < beats.sent;
   const show = (beat) => !playing || now >= beat;
 
   return (
     <div className="fl-chat" role="group" aria-label={FACELIFT_DEMO.label}>
-      <div key={`${scene.id}-${run}`} className="fl-chat__thread" aria-hidden={playing ? "true" : undefined}>
+      <div key={scene.id} className="fl-chat__thread" aria-hidden={playing ? "true" : undefined}>
         {show(beats.sent) && <p className="fl-chat__user fl-chat__enter">{scene.prompt}</p>}
         {playing && now >= beats.thinking && now < beats.reply && (
           <p className="fl-chat__thinking fl-chat__enter"><span /><span /><span /><span className="fl-visually-hidden">{scene.working}</span></p>
@@ -649,31 +659,12 @@ const MetabloomChat = ({ isActive, reduced, onExpression, onEngage }) => {
           </div>
         )}
       </div>
-      {playing && (
-        <p className="fl-visually-hidden">{`${scene.prompt} ${scene.reply}`}</p>
-      )}
-      <div className="fl-chat__composer" aria-hidden="true">
-        <span className={`fl-chat__input${composing ? " is-typing" : ""}`}>
-          {composing && typed > 0 ? scene.prompt.slice(0, typed) : "Ask Metabloom"}
-        </span>
-        <span className={`fl-chat__go${composing && typed >= scene.prompt.length ? " is-ready" : ""}`}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </span>
-      </div>
-      <div className="fl-chat__chips">
-        {scenes.map((item, i) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`fl-chat__chip${i === sceneIndex ? " is-active" : ""}`}
-            aria-pressed={i === sceneIndex}
-            onClick={() => choose(i)}
-          >
-            {item.chip}
-          </button>
-        ))}
-      </div>
-      <p className="fl-chat__note">{FACELIFT_DEMO.note}</p>
+      {playing && <p className="fl-visually-hidden">{`${scene.prompt} ${scene.reply}`}</p>}
+      <p className="fl-flow__caption fl-chat__caption">
+        <span className="fl-flow__eyebrow">{FACELIFT_DEMO.caption}</span>
+        <span className="fl-flow__name">{scene.title}</span>
+      </p>
+      <p className="fl-visually-hidden">{FACELIFT_DEMO.note}</p>
     </div>
   );
 };
@@ -701,7 +692,7 @@ const ExampleCaption = ({ eyebrow, name, onNext }) => (
 // Custom software: a wireframe that draws itself over the contour terrain.
 const APP_ROWS = [128, 212, 296];
 const AppOverlay = ({ isActive, reduced }) => {
-  const [appIndex, next] = useRotation(FACELIFT_APPS.length, 6500, isActive && !reduced);
+  const [appIndex, next] = useRotation(FACELIFT_APPS.length, APP_ROTATION_MS, isActive && !reduced);
   const app = FACELIFT_APPS[appIndex];
   return (
     <div className="fl-flow fl-app">
@@ -756,7 +747,7 @@ const BandOverlay = ({ isActive, reduced }) => {
 
 const fieldFamily = (mode) => (METABLOOM_SCENE_MODES.includes(mode) ? "scenes" : `mode-${mode}`);
 
-const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEngage }) => {
+const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => {
   const { isDark } = useThemeMode();
   const [enabled] = useState(canRenderServiceField);
   const [armed, setArmed] = useState(false);
@@ -813,7 +804,12 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
                   tidalPalette={service.scene.tidalPalette || "water"}
                   contourPalette={service.scene.contourPalette || "spectral"}
                   metabloomAvatarEnabled={avatarOn}
-                  metabloomAvatarAction={avatar.action}
+                  metabloomAvatarAction={avatar.action.code}
+                  metabloomAvatarIntensity={avatar.action.intensity}
+                  metabloomAvatarDuration={avatar.action.duration}
+                  metabloomAvatarColorA={avatar.action.colors[0]}
+                  metabloomAvatarColorB={avatar.action.colors[1]}
+                  metabloomAvatarColorC={avatar.action.colors[2]}
                   metabloomAvatarVersion={avatar.version}
                   metabloomAvatarTalking={avatarOn && avatar.talking}
                   paused={!isActive}
@@ -827,7 +823,7 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression, onEng
         </span>
       </div>
       {service.visual === "orb" && (
-        <MetabloomChat isActive={isActive} reduced={reduced} onExpression={onExpression} onEngage={onEngage} />
+        <MetabloomChat isActive={isActive} reduced={reduced} onExpression={onExpression} />
       )}
       {service.visual === "screen" && <AppOverlay isActive={isActive} reduced={reduced} />}
       {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
@@ -841,7 +837,7 @@ const FaceliftServices = ({ isActive }) => {
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(false);
   const [held, setHeld] = useState(false);
-  const [avatar, setAvatar] = useState({ action: 0, version: 0, talking: false });
+  const [avatar, setAvatar] = useState({ action: avatarEmote("neutral"), version: 0, talking: false });
   const tabRefs = useRef([]);
   const baseId = useId();
   const service = FACELIFT_SERVICES[index];
@@ -852,15 +848,14 @@ const FaceliftServices = ({ isActive }) => {
     if (!isActive) setManual(false);
   }, [isActive]);
 
-  const onExpression = useCallback(({ action, talking }) => {
+  const onExpression = useCallback(({ emote, talking }) => {
     setAvatar((current) => ({
-      action: action ?? current.action,
-      version: action === undefined ? current.version : current.version + 1,
+      action: emote === undefined ? current.action : avatarEmote(emote),
+      version: emote === undefined ? current.version : current.version + 1,
       talking: Boolean(talking),
     }));
   }, []);
 
-  const onEngage = useCallback(() => setManual(true), []);
 
   const select = useCallback((next, focus = false) => {
     const wrapped = (next + total) % total;
@@ -990,7 +985,6 @@ const FaceliftServices = ({ isActive }) => {
           reduced={reduced}
           avatar={avatar}
           onExpression={onExpression}
-          onEngage={onEngage}
         />
       </div>
     </section>
@@ -1113,7 +1107,28 @@ const FaceliftContact = ({ isActive }) => {
   );
 };
 
+// Phones scroll inside each section; mark a scrolled section so the scrim
+// under the floating nav appears. One capture listener serves every section.
+let scrolledListeners = 0;
+const markScrolled = (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || !target.classList.contains("fl-section")) return;
+  const scrolled = target.scrollTop > 4 ? "true" : "false";
+  if (target.dataset.scrolled !== scrolled) target.dataset.scrolled = scrolled;
+};
+const useScrolledSections = () => {
+  useEffect(() => {
+    if (scrolledListeners === 0) document.addEventListener("scroll", markScrolled, { capture: true, passive: true });
+    scrolledListeners += 1;
+    return () => {
+      scrolledListeners -= 1;
+      if (scrolledListeners === 0) document.removeEventListener("scroll", markScrolled, { capture: true });
+    };
+  }, []);
+};
+
 const FaceliftSection = ({ kind, isActive = false }) => {
+  useScrolledSections();
   if (kind === "hero") return <FaceliftHero isActive={isActive} />;
   if (kind === "story") return <FaceliftStory isActive={isActive} />;
   if (kind === "services") return <FaceliftServices isActive={isActive} />;

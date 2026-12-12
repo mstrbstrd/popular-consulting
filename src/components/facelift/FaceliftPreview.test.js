@@ -190,27 +190,43 @@ describe("facelift sections", () => {
     expect(container.querySelector(".fl-chat")).toBeNull();
   });
 
-  test("the chat types each prompt, answers on the left and hands control over on a choice", () => {
+  test("the chat replays each conversation on its own: prompts right, replies left, no input or controls", () => {
     jest.useFakeTimers();
     const { container } = render(<FaceliftSection kind="services" isActive />);
     const demo = screen.getByRole("group", { name: FACELIFT_DEMO.label });
-    const chips = within(demo).getAllByRole("button");
-    expect(chips.map((chip) => chip.textContent)).toEqual(FACELIFT_DEMO.scenes.map((scene) => scene.chip));
-    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    expect(within(demo).queryByRole("textbox")).toBeNull();
+    expect(within(demo).queryAllByRole("button")).toHaveLength(0);
+    expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[0].title);
     expect(container.querySelector(".fl-chat__user")).toBeNull();
-    act(() => { jest.advanceTimersByTime(4000); });
+    act(() => { jest.advanceTimersByTime(4500); });
     expect(container.querySelector(".fl-chat__user")).toHaveTextContent(FACELIFT_DEMO.scenes[0].prompt);
     expect(container.querySelector(".fl-chat__reply")).toHaveTextContent(FACELIFT_DEMO.scenes[0].reply);
-    act(() => { jest.advanceTimersByTime(4000); });
-    expect(chips[1]).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(chips[3]);
-    expect(chips[3]).toHaveAttribute("aria-pressed", "true");
-    act(() => { jest.advanceTimersByTime(7000); });
+    // 20% slower pace: a scene lasts 7.75 s.
+    act(() => { jest.advanceTimersByTime(3400); });
+    expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[1].title);
+    // Each scene schedules the next once it renders, so step scene by scene.
+    act(() => { jest.advanceTimersByTime(7750); });
+    act(() => { jest.advanceTimersByTime(7750); });
+    act(() => { jest.advanceTimersByTime(6000); });
+    expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[3].title);
     expect(container.querySelector(".fl-chat__reply")).toHaveTextContent("Sent from your account");
-    act(() => { jest.advanceTimersByTime(20000); });
-    expect(chips[3]).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true");
     expect(demo).toHaveTextContent(/sample data/i);
+  });
+
+  test("each reply plays a chain of real /orb emotes", () => {
+    const protocol = require("../metabloomProtocol.json");
+    const ids = new Set(protocol.emotes.map((emote) => emote.id));
+    FACELIFT_DEMO.scenes.forEach((scene) => {
+      expect(scene.emotes.length).toBeGreaterThanOrEqual(2);
+      scene.emotes.forEach((emote) => expect(ids.has(emote)).toBe(true));
+    });
+    ["listening", "reflective", "relieved"].forEach((emote) => expect(ids.has(emote)).toBe(true));
+  });
+
+  test("expressions reach the field with their intensity, duration and colourway", () => {
+    const source = fs.readFileSync(path.join(__dirname, "FaceliftSection.js"), "utf8");
+    ["metabloomAvatarIntensity", "metabloomAvatarDuration", "metabloomAvatarColorA", "metabloomAvatarVersion"]
+      .forEach((prop) => expect(source).toContain(`${prop}={`));
   });
 
   test("custom software draws an app over the contour terrain and training crosses Forward Pass", () => {
@@ -243,6 +259,17 @@ describe("facelift sections", () => {
     section.scrollTop = 120;
     fireEvent.scroll(section);
     expect(container.querySelector(".fl-seg.is-active")).not.toHaveClass("is-playing");
+  });
+
+  test("a scrolled section is marked so the nav scrim can appear", () => {
+    const { container } = render(<FaceliftSection kind="contact" isActive />);
+    const section = container.querySelector(".fl-section");
+    section.scrollTop = 40;
+    fireEvent.scroll(section);
+    expect(section).toHaveAttribute("data-scrolled", "true");
+    section.scrollTop = 0;
+    fireEvent.scroll(section);
+    expect(section).toHaveAttribute("data-scrolled", "false");
   });
 
   test("the e-commerce service links to the live storefront in a new tab", () => {

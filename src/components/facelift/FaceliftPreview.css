@@ -38,6 +38,7 @@ html.facelift-route .scroll-indicator {
   --pc-teal: #0e7584;
   --fl-text: var(--pc-ink);
   --fl-bg: var(--pc-cream);
+  --fl-scrim: rgba(254, 247, 245, 0.94);
   --fl-muted: rgba(31, 24, 24, 0.74);
   --fl-faint: rgba(31, 24, 24, 0.16);
   --fl-panel: rgba(254, 247, 245, 0.9);
@@ -61,6 +62,7 @@ html.facelift-route .scroll-indicator {
   --pc-teal: #6ad8e4;
   --fl-text: #f6f0ee;
   --fl-bg: var(--pc-night);
+  --fl-scrim: rgba(10, 9, 14, 0.92);
   --fl-muted: rgba(246, 240, 238, 0.76);
   --fl-faint: rgba(246, 240, 238, 0.2);
   --fl-panel: rgba(12, 11, 17, 0.84);
@@ -709,7 +711,7 @@ html.facelift-route .scroll-indicator {
 .fl-services__panel.is-active {
   visibility: visible;
   opacity: 1;
-  animation: fl-swap 0.6s var(--fl-ease) both;
+  animation: fl-swap 0.75s var(--fl-ease) both;
 }
 
 @keyframes fl-swap {
@@ -836,7 +838,7 @@ html.facelift-route .scroll-indicator {
   top: calc(50% - var(--size) / 2);
   width: var(--size);
   height: var(--size);
-  transition: transform 0.9s var(--fl-ease);
+  transition: transform 1.125s var(--fl-ease);
 }
 
 .fl-visual[data-shape="orb"] .fl-visual__stage {
@@ -849,7 +851,7 @@ html.facelift-route .scroll-indicator {
   overflow: hidden;
   isolation: isolate;
   background: var(--pc-cream);
-  animation-duration: 0.8s;
+  animation-duration: 1s;
   animation-timing-function: var(--fl-ease);
   animation-fill-mode: both;
 }
@@ -881,6 +883,7 @@ html.facelift-route .scroll-indicator {
 }
 
 .fl-visual[data-shape="band"] .fl-visual__window {
+  background: transparent;
   -webkit-mask-image: linear-gradient(to bottom, transparent 22%, #000 34%, #000 66%, transparent 78%), linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to bottom, transparent 22%, #000 34%, #000 66%, transparent 78%), linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
@@ -943,7 +946,7 @@ html.facelift-route .scroll-indicator {
   left: 0;
   right: 0;
   top: 0;
-  bottom: 100px;
+  bottom: 52px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -997,11 +1000,11 @@ html.facelift-route .scroll-indicator {
   height: 6px;
   border-radius: 50%;
   background: var(--pc-pink);
-  animation: fl-demo-dot 1s ease-in-out infinite;
+  animation: fl-demo-dot 1.25s ease-in-out infinite;
 }
 
-.fl-chat__thinking span:nth-child(2) { background: var(--pc-blue); animation-delay: 0.15s; }
-.fl-chat__thinking span:nth-child(3) { background: var(--pc-teal); animation-delay: 0.3s; }
+.fl-chat__thinking span:nth-child(2) { background: var(--pc-blue); animation-delay: 0.19s; }
+.fl-chat__thinking span:nth-child(3) { background: var(--pc-teal); animation-delay: 0.38s; }
 
 @keyframes fl-demo-dot {
   0%, 100% { transform: translateY(0); opacity: 0.5; }
@@ -1009,7 +1012,7 @@ html.facelift-route .scroll-indicator {
 }
 
 .fl-chat__enter {
-  animation: fl-chat-in 0.5s var(--fl-ease) both;
+  animation: fl-chat-in 0.625s var(--fl-ease) both;
 }
 
 @keyframes fl-chat-in {
@@ -1172,7 +1175,7 @@ html.facelift-route .scroll-indicator {
   background: var(--fl-text);
   color: var(--fl-bg);
   font-weight: 700;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .fl-chat__button.is-pressed {
@@ -1196,105 +1199,12 @@ html.facelift-route .scroll-indicator {
   color: var(--pc-ink);
 }
 
-.fl-chat__composer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 42px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 7px 0 18px;
-  border-radius: 999px;
-  background: var(--chat-clear);
-  box-shadow: var(--chat-rim), var(--chat-shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
-}
-
-.fl-chat__input {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--fl-muted);
-}
-
-.fl-chat__input.is-typing {
-  color: var(--fl-text);
-}
-
-.fl-chat__input.is-typing::after {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin-left: 1px;
-  vertical-align: -0.2em;
-  background: var(--pc-pink);
-  animation: fl-caret 0.9s steps(1) infinite;
-}
-
-@keyframes fl-caret { 50% { opacity: 0; } }
-
-.fl-chat__go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--fl-text) 14%, transparent);
-  color: var(--fl-text);
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.fl-chat__go.is-ready {
-  background: var(--fl-text);
-  color: var(--fl-bg);
-}
-
-.fl-chat__chips {
-  position: absolute;
-  left: 0;
-  right: 0;
+/* The caption names the sample conversation, like the other slides'
+   example captions. */
+.fl-chat__caption {
   bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.fl-chat__chip {
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font: 600 12.5px/1 var(--fl-sans);
-  color: var(--fl-muted);
-  background: var(--chat-clear);
-  box-shadow: var(--chat-rim);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  transition: color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.fl-chat__chip:hover {
-  color: var(--fl-text);
-}
-
-.fl-chat__chip.is-active {
-  color: var(--fl-text);
-  box-shadow: inset 0 0 0 2px var(--pc-lime), -2px 2px 0 var(--pc-pink), -4px 4px 0 var(--pc-blue);
-}
-
-.fl-chat__note {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font: 500 10.5px/1.4 var(--fl-mono);
-  color: var(--fl-muted);
-  text-shadow: var(--fl-halo-shadow);
+  left: 0;
+  transform: none;
 }
 
 /* ── The custom-flow river ── */
@@ -1304,7 +1214,7 @@ html.facelift-route .scroll-indicator {
   top: calc(50% - var(--size) / 2);
   width: var(--size);
   height: var(--size);
-  animation: fl-chat-in 0.7s var(--fl-ease) 0.2s both;
+  animation: fl-chat-in 0.875s var(--fl-ease) 0.25s both;
 }
 
 .fl-flow__svg {
@@ -1338,7 +1248,7 @@ html.facelift-route .scroll-indicator {
 }
 
 .fl-flow__labels {
-  animation: fl-shape-a 0.6s var(--fl-ease) both;
+  animation: fl-shape-a 0.75s var(--fl-ease) both;
 }
 
 .fl-flow__label {
@@ -1433,11 +1343,11 @@ html.facelift-route .scroll-indicator {
 
 .fl-flow__svg.is-drawing .fl-app__line {
   stroke-dasharray: 1;
-  animation: fl-app-draw 0.9s var(--fl-ease) calc(var(--d) * 0.22s) both;
+  animation: fl-app-draw 1.125s var(--fl-ease) calc(var(--d) * 0.275s) both;
 }
 
 .fl-flow__svg.is-drawing .fl-app__fade {
-  animation: fl-chat-in 0.5s var(--fl-ease) calc(var(--d) * 0.22s + 0.3s) both;
+  animation: fl-chat-in 0.625s var(--fl-ease) calc(var(--d) * 0.275s + 0.375s) both;
 }
 
 @keyframes fl-app-draw {
@@ -1478,7 +1388,7 @@ html.facelift-route .scroll-indicator {
   border-radius: 4px;
   background: var(--pc-pink);
   box-shadow: 0 0 0 5px rgba(251, 69, 145, 0.25), 0 0 18px rgba(251, 69, 145, 0.6);
-  animation: fl-band-pulse 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: fl-band-pulse 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @keyframes fl-band-pulse {
@@ -1524,8 +1434,8 @@ html.facelift-route .scroll-indicator {
 }
 
 .fl-band__step.is-animated .fl-band__num {
-  animation: fl-band-lit 6s linear infinite;
-  animation-delay: calc(0.36s + var(--i) * 1.26s);
+  animation: fl-band-lit 7.5s linear infinite;
+  animation-delay: calc(0.45s + var(--i) * 1.575s);
 }
 
 @keyframes fl-band-lit {
@@ -1896,11 +1806,67 @@ html.facelift-route .scroll-indicator {
   .fl-story,
   .fl-services,
   .fl-contact {
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: 96px 0 56px;
+  }
+
+  /* Once a section scrolls, a soft scrim sits under the floating nav so text
+     never shows above or around the pill. It takes no space in the column. */
+  .fl-story::before,
+  .fl-services::before,
+  .fl-contact::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: none;
+    height: 108px;
+    margin: -96px 0 -12px;
+    background: linear-gradient(to bottom, var(--fl-scrim) 0 70%, transparent);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .fl-section[data-scrolled="true"]::before {
+    opacity: 1;
+  }
+
+  /* The story's animation is the hook: on phones it comes first. */
+  .fl-story .fl-stage {
+    order: -1;
+    width: min(76vw, 330px);
+    justify-self: center;
+  }
+
+  /* Long links wrap as text, with the arrow following the last word. */
+  .fl-services__copy .fl-textlink {
+    display: block;
+    min-height: 0;
+    padding: 10px 0;
+    text-align: left;
+    line-height: 1.5;
+  }
+
+  .fl-services__copy .fl-textlink svg {
+    display: inline;
+    margin-left: 6px;
+    vertical-align: -3px;
+  }
+
+  .fl-proof {
+    padding: 10px 0;
+    margin: -10px 0;
+  }
+
+  .fl-legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
   }
 
   .fl-story__grid,
@@ -1964,21 +1930,46 @@ html.facelift-route .scroll-indicator {
 
   /* Phones: the chat follows the copy, so the heading is on screen first,
      and keeps the creature large at its head. */
+  /* Phones: the chat follows the copy, so the heading is on screen first.
+     Metabloom sits on top in the clear and the conversation flows beneath
+     it in a fixed-height thread, so nothing jumps between examples. */
   .fl-visual[data-shape="orb"] {
-    --size: min(80vw, 330px);
+    --size: min(70vw, 290px);
     order: 1;
-    display: block;
-    height: 580px;
+    height: auto;
     max-width: 460px;
+    margin: 0 auto;
+    gap: 0;
+    align-items: stretch;
   }
 
   .fl-visual[data-shape="orb"] .fl-visual__stage {
+    position: relative;
+    left: auto;
+    top: auto;
+    align-self: center;
+    margin-bottom: -36px;
     transform: none;
   }
 
-  .fl-chat__note {
-    display: none;
+  .fl-chat {
+    position: relative;
+    inset: auto;
   }
+
+  .fl-chat__thread {
+    position: relative;
+    inset: auto;
+    height: 400px;
+  }
+
+  .fl-chat__caption {
+    position: relative;
+    margin-top: 14px;
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
 
   .fl-seg__name {
     display: none;
