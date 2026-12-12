@@ -7,6 +7,7 @@ import {
 } from "./utils/graphicsPolicy";
 import SectionDeepLinkBridge from "./components/SectionDeepLinkBridge";
 import { LOGIN_SECTION_INDEX } from "./utils/loginScene";
+import { FACELIFT_SECTION_LABELS } from "./components/facelift/faceliftContent";
 import { useAppNavigation } from './contexts/AppNavigationContext';
 import { resolveSectionDeepLink } from './components/SectionDeepLinkBridge';
 
@@ -101,7 +102,9 @@ const SiteRouter = ({ pathname = window.location.pathname, onReady }) => {
   const sectionKey = `immersive:${view}`;
   const rememberedSection = navigation?.getToolState(sectionKey)?.section || 0;
   const requestedSection = navigation ? resolveSectionDeepLink(window.location.hash) ?? rememberedSection : 0;
-  const initialSection = requestedSection <= LOGIN_SECTION_INDEX ? requestedSection : 0;
+  // The facelift preview has seven sections of its own and no Sign in scene.
+  const lastSection = view === SITE_VIEWS.FACELIFT_PREVIEW ? FACELIFT_SECTION_LABELS.length - 1 : LOGIN_SECTION_INDEX;
+  const initialSection = requestedSection <= lastSection ? requestedSection : 0;
   React.useEffect(() => {
     if (!navigation || ![SITE_VIEWS.ORIGINAL, SITE_VIEWS.ENGINEERING].includes(view)) return undefined;
     const remember = event => {

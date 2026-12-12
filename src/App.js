@@ -22,6 +22,8 @@ import { SITE_AUDIENCES } from "./content/siteCopy";
 import {
   FACELIFT_NAV_LINKS,
   FACELIFT_SECTION_LABELS,
+  FACELIFT_SERVICES,
+  faceliftBackgroundSection,
 } from "./components/facelift/faceliftContent";
 
 const OrbSection = lazy(() => import("./components/OrbSection"));
@@ -63,7 +65,7 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
   const introRedirecting = React.useRef(false);
   const hasInitialDeepLink = React.useRef(Boolean(window.location.hash && window.location.hash !== "#section-0"));
   const presentation = resolveImmersivePresentation(immersiveMode);
-  const metadata = initialSection === LOGIN_SECTION_INDEX
+  const metadata = initialSection === LOGIN_SECTION_INDEX && !presentation.showFacelift
     ? routeMetadata.login
     : IMMERSIVE_METADATA[presentation.mode];
   const audience =
@@ -206,7 +208,9 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
   const faceliftSections = [
     <FaceliftSlot key="hero" kind="hero" />,
     <FaceliftSlot key="story" kind="story" />,
-    <FaceliftSlot key="services" kind="services" />,
+    ...FACELIFT_SERVICES.map((service, index) => (
+      <FaceliftSlot key={service.id} kind="service" serviceIndex={index} />
+    )),
     <FaceliftSlot key="contact" kind="contact" />,
   ];
 
@@ -249,6 +253,7 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
               initialSection={initialSection}
               onBeforeSectionChange={handleBeforeSectionChange}
               sectionLabels={isFacelift ? FACELIFT_SECTION_LABELS : undefined}
+              backgroundSectionFor={isFacelift ? faceliftBackgroundSection : undefined}
             >
               {mainAppSections}
             </ParallaxBackground>

@@ -13,23 +13,33 @@
 // the black hole's camera path in dark). Index 4 is reserved for Sign in.
 import { PUBLIC_LINKS } from "../../content/siteCopy";
 
+// Seven snap sections: each service has a section of its own.
 export const FACELIFT_SECTIONS = Object.freeze({
   HERO: 0,
   STORY: 1,
-  SERVICES: 2,
-  CONTACT: 3,
+  SERVICES: 2, // the first service; the others follow in order
+  CONTACT: 6,
 });
 
 export const FACELIFT_SECTION_LABELS = Object.freeze([
   "Hero",
   "How it works",
-  "Services",
+  "AI integration",
+  "Custom software",
+  "Custom flows",
+  "AI training",
   "Contact",
 ]);
 
+// The shared immersive background has four business looks (hero, about,
+// services, contact) and reserves index 4 for the Sign in scene. The four
+// service sections share the services look, so the page never reaches it.
+export const FACELIFT_BACKGROUND_SECTIONS = Object.freeze([0, 1, 2, 2, 2, 2, 3]);
+export const faceliftBackgroundSection = (index) => FACELIFT_BACKGROUND_SECTIONS[index] ?? 0;
+
 export const FACELIFT_NAV_LINKS = Object.freeze([
   Object.freeze({ label: "How it works", section: FACELIFT_SECTIONS.STORY }),
-  Object.freeze({ label: "Services", section: FACELIFT_SECTIONS.SERVICES }),
+  Object.freeze({ label: "Services", section: FACELIFT_SECTIONS.SERVICES, through: FACELIFT_SECTIONS.CONTACT - 1 }),
   Object.freeze({ label: "Work", href: PUBLIC_LINKS.work }),
   Object.freeze({ label: "Contact", section: FACELIFT_SECTIONS.CONTACT }),
 ]);

@@ -117,7 +117,10 @@ const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initi
     setIsMobileMenuOpen(false);
   };
 
-  const renderLink = ({ label, section, href }, mobile = false) => {
+  const renderLink = ({ label, section, through, href }, mobile = false) => {
+    // A link can cover a run of sections (the facelift preview's services).
+    const current = activeSection === section
+      || (Number.isInteger(through) && activeSection > section && activeSection <= through);
     const className = mobile ? "nav-overlay-link" : "nav-link";
 
     const destination = href || (standalone ? getImmersiveRouteDestination(section) : null);
@@ -142,7 +145,7 @@ const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initi
       );
     }
 
-    const activeClass = activeSection === section
+    const activeClass = current
       ? mobile
         ? " nav-overlay-link--active"
         : " nav-link--active"
@@ -151,11 +154,11 @@ const NavMenu = ({ audience = SITE_AUDIENCES.BUSINESS, standalone = false, initi
     return (
       <button
         className={`${className}${activeClass}`}
-        aria-current={activeSection === section ? "page" : undefined}
+        aria-current={current ? "page" : undefined}
         onClick={() => navigate(section)}
       >
         {label}
-        {!mobile && activeSection === section && (
+        {!mobile && current && (
           <span className="nav-dot" aria-hidden="true" />
         )}
       </button>
