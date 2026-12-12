@@ -220,7 +220,7 @@ describe("DitherCanvasPage", () => {
     expect(saveToolState).toHaveBeenCalledWith("dither", { index: 2, paused: true });
   });
 
-  test("opens as a fourteen-study scroll narrative with Second Surface first", () => {
+  test("opens as a fifteen-study scroll narrative with Second Surface first", () => {
     render(<DitherCanvasPage />);
 
     expect(
@@ -243,7 +243,7 @@ describe("DitherCanvasPage", () => {
       name: "Choose the theme beneath Second Surface",
     });
     expect(secondSurfaceSelect).toHaveValue("original-second-surface");
-    expect(within(secondSurfaceSelect).getAllByRole("option")).toHaveLength(14);
+    expect(within(secondSurfaceSelect).getAllByRole("option")).toHaveLength(15);
     expect(
       within(secondSurfaceSelect).getByRole("option", {
         name: "Default",
@@ -278,12 +278,12 @@ describe("DitherCanvasPage", () => {
       "data-reveal-underlay",
       "false",
     );
-    expect(document.querySelectorAll(".dither-scroll-step")).toHaveLength(14);
+    expect(document.querySelectorAll(".dither-scroll-step")).toHaveLength(15);
 
     const studyNavigation = screen.getByRole("navigation", {
       name: "Dither background studies",
     });
-    expect(within(studyNavigation).getAllByRole("button")).toHaveLength(14);
+    expect(within(studyNavigation).getAllByRole("button")).toHaveLength(15);
     expect(
       within(studyNavigation).getByRole("button", { name: /Second Surface/ }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -369,7 +369,7 @@ describe("DitherCanvasPage", () => {
   test("jumps directly to a distant menu choice without rendering intervening studies", () => {
     render(<DitherCanvasPage />);
 
-    const finalStudy = screen.getByRole("button", { name: /Finite Infinity/ });
+    const finalStudy = screen.getByRole("button", { name: /Halftone Sun/ });
     fireEvent.click(finalStudy);
 
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
@@ -383,13 +383,14 @@ describe("DitherCanvasPage", () => {
     expect(screen.getByRole("main")).toHaveClass("dither-transition-exiting");
 
     act(() => jest.advanceTimersByTime(420));
-    expect(screen.getByRole("heading", { name: "Finite Infinity" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Halftone Sun" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tidal Weave" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Event Horizon" })).not.toBeInTheDocument();
 
     act(() => jest.advanceTimersByTime(620));
-    expect(screen.getByRole("heading", { name: "Finite Infinity" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Halftone Sun" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveClass("dither-transition-idle");
+    expect(screen.getByTestId("creatoros-field-renderer")).toHaveAttribute("data-mode", "10");
     expect(finalStudy).toHaveAttribute("aria-pressed", "true");
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
   });
@@ -547,6 +548,14 @@ describe("DitherCanvasPage", () => {
     );
     expect(spectralOption).toHaveAttribute("aria-pressed", "false");
     expect(metalbloomOption).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("reveals Halftone Sun beneath Second Surface", () => {
+    render(<DitherCanvasPage />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Choose the theme beneath Second Surface" }),
+      { target: { value: "halftone-sun" } });
+    expect(screen.getByTestId("creatoros-field-renderer")).toHaveAttribute("data-mode", "10");
+    expect(screen.getByTestId("rupture-renderer")).toHaveAttribute("data-reveal-underlay", "true");
   });
 
   test("inspects Finite Infinity on the paused renderer and permits it as an underlay", () => {

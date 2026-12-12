@@ -316,3 +316,16 @@
   --study-body-font: "Hanken Grotesk", sans-serif;
   --study-label-font: "JetBrains Mono", monospace;
 }
+
+/* 15: heavy print headline above the screened landscape. */
+.dither-canvas-page.dither-study-halftone-sun {
+  --study-title-font: "Fraunces", Georgia, serif;
+  --study-title-size: clamp(4.6rem, 5.85vw, 8.6rem);
+  --study-title-mobile: clamp(3.6rem, 9.65vw, 5.4rem);
+  --study-title-weight: 700;
+  --study-title-tracking: -0.055em;
+  --study-title-leading: 0.96;
+  --study-title-width: 12ch;
+  --study-body-font: "Hanken Grotesk", sans-serif;
+  --study-label-font: "JetBrains Mono", monospace;
+}

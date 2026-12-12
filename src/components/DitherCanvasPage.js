@@ -214,6 +214,19 @@ const STUDIES = [
     instruction:
       "Move to stir · tap to pulse · pause to inspect · illustrative 2D flow, not the 3D solution",
   },
+  {
+    id: "halftone-sun",
+    number: "15",
+    title: "Halftone Sun",
+    type: "creatoros-field",
+    kind: "Halftone",
+    mode: 10,
+    initialState: "drifting",
+    resetLabel: "Restart",
+    description:
+      "Black ink on warm paper. A pink sun slips behind a ridge as the dots stretch and gather into folds.",
+    instruction: "Move to shift the folds · tap to send a ripple through the print",
+  },
 ];
 
 const ORIGINAL_SECOND_SURFACE = Object.freeze({
@@ -289,6 +302,7 @@ const STUDY_TRANSITIONS = {
   },
   "forward-pass": { enter: "forward-pass", exit: "forward-pass" },
   "chiral-weave": { enter: "chiral-weave", exit: "chiral-weave" },
+  "halftone-sun": { enter: "tidal-weave", exit: "tidal-weave" },
   "finite-infinity": { enter: "finite-infinity", exit: "finite-infinity" },
   "light-theme": { enter: "production-theme", exit: "production-theme" },
   "dark-theme": { enter: "production-theme", exit: "production-theme" },

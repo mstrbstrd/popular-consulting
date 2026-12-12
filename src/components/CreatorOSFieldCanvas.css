@@ -337,3 +337,17 @@
     radial-gradient(ellipse at 73% 78%, color-mix(in srgb, var(--navier-ink-2) 44%, transparent) 0, transparent 45%),
     repeating-conic-gradient(from 24deg at 28% 21%, color-mix(in srgb, var(--navier-ink-0) 14%, transparent) 0deg 40deg, color-mix(in srgb, var(--navier-ink-2) 16%, transparent) 60deg 100deg, color-mix(in srgb, var(--navier-ink-1) 19%, transparent) 110deg 160deg);
 }
+
+.creatoros-field-mode-10 .creatoros-field-canvas {
+  image-rendering: auto;
+}
+
+.creatoros-field-mode-10.is-fallback .creatoros-field-fallback {
+  filter: none;
+  background:
+    radial-gradient(ellipse 38% 54% at 66% 96%, #070609 0 96%, transparent 97%),
+    radial-gradient(ellipse 52% 61% at 5% 106%, #070609 0 96%, transparent 97%),
+    radial-gradient(circle at 79% 46%, #ff5eda 0 14vmin, transparent 14.1vmin),
+    radial-gradient(circle, #070609 26%, transparent 28%) 0 0 / 9px 9px,
+    #f4f0e7;
+}

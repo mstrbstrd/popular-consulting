@@ -1213,3 +1213,24 @@
     display: none;
   }
 }
+
+.dither-study-halftone-sun .rupture-copy {
+  box-sizing: border-box;
+  width: min(43rem, 42vw);
+  padding: 1.8rem 2rem;
+  border-radius: 2.4rem;
+  background: rgba(255, 252, 245, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.dither-study-halftone-sun[data-theme-mode="dark"] .rupture-copy {
+  background: rgba(15, 13, 19, 0.9);
+}
+
+@media (max-width: 700px) {
+  .dither-study-halftone-sun .rupture-copy {
+    width: calc(100vw - 3.6rem);
+    padding: 1.2rem 1.6rem;
+  }
+}

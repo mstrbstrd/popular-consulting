@@ -136,7 +136,7 @@ const WORK_TYPOGRAPHY_LINK =
 const DITHER_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,500&family=Fraunces:wght@800&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;800&display=swap";
 const DITHER_TYPOGRAPHY_LINK =
-  '<link rel="stylesheet" href="/dither-typography.css?v=20260915a" />';
+  '<link rel="stylesheet" href="/dither-typography.css?v=20261212a" />';
 
 const writeRoute = (routeKey, destinationDirectory) => {
   const metadata = metadataByRoute[routeKey];

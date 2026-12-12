@@ -1,3 +1,4 @@
+import { HALFTONE_SUN_SHADER } from "./HalftoneSunShader";
 import { createCouncilMotion } from "./metabloomCouncilScene";
 import React, { useEffect, useRef, useState } from "react";
 import { normalizeNavierProgress } from "./navierStokesModel";
@@ -37,7 +38,7 @@ const SEASON_GLIDE_SECONDS = 0.9;
 const normalizeSeasonColorway = value => Array.isArray(value) && value.length === 12
   && value.every(Number.isFinite) ? value : null;
 
-const MODE_COUNT = 10;
+const HALFTONE_SUN_MODE = 10;
 const REACTION_MODE = 4;
 const FIELD_SCENE_FUNCTIONS = Object.freeze([
   "sceneMetabloom",
@@ -50,6 +51,7 @@ const FIELD_SCENE_FUNCTIONS = Object.freeze([
   "sceneForwardPass",
   "sceneChiralWeave",
   "sceneNavierStokes",
+  "sceneHalftoneSun",
 ]);
 const FIELD_SAMPLE_SCENE_MARKER =
   "vec4 sampleScene(int mode, vec2 uv, float time) {";
@@ -94,7 +96,7 @@ const clamp = (value, minimum = 0, maximum = 1) =>
   Math.max(minimum, Math.min(maximum, value));
 
 const clampMode = (mode) =>
-  Math.max(0, Math.min(MODE_COUNT - 1, Number.isFinite(mode) ? mode : 0));
+  Math.max(0, Math.min(FIELD_SCENE_FUNCTIONS.length - 1, Number.isFinite(mode) ? mode : 0));
 
 const normalizeMetabloomAvatarAction = (value) => {
   const numericValue = Number(value);
@@ -127,6 +129,7 @@ const normalizeMetabloomAvatarVersion = (value) => {
 
 export const specializeCreatorOSFieldFragmentShader = (source, mode, activityScenes = false) => {
   const activeMode = clampMode(mode);
+  if (activeMode === HALFTONE_SUN_MODE) return HALFTONE_SUN_SHADER;
   const sampleStart = source.indexOf(FIELD_SAMPLE_SCENE_MARKER);
   const mainStart = source.indexOf(FIELD_MAIN_MARKER, sampleStart);
 
@@ -829,6 +832,7 @@ const CreatorOSFieldCanvas = ({
     let neutralReactionTexture;
     let resizeObserver;
     let frameCadence;
+    let printWidth = 1;
     let localTime = 0;
     let novaTime = 0;
     let novaWasPaused = pausedRef.current;
@@ -1075,6 +1079,7 @@ const CreatorOSFieldCanvas = ({
 
     const displayUniformNames = [
       "u_res",
+      "u_printWidth",
       "u_time",
       "u_light",
       "u_intro",
@@ -1194,10 +1199,15 @@ const CreatorOSFieldCanvas = ({
       // and aspect: a soft field when growing, a squashed one when shrinking.
       const width = root.clientWidth || bounds.width;
       const height = root.clientHeight || bounds.height;
+      const isPrint = modeRef.current === HALFTONE_SUN_MODE;
+      if (isPrint) {
+        const menu = page?.querySelector(".dither-study-switcher");
+        printWidth = width > 1080 && menu?.offsetLeft ? menu.offsetLeft / width : 1;
+      }
       const target = getDitherCanvasSize(
         width,
         height,
-        RENDER_SCALE,
+        isPrint ? Math.min(1, 1600 / Math.max(width, height)) : RENDER_SCALE,
       );
       navierFluid?.setAspect(target.width / Math.max(target.height, 1));
       pointerBounds.left = bounds.left;
@@ -1752,6 +1762,9 @@ const CreatorOSFieldCanvas = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(activeDisplayProgram);
       gl.uniform2f(activeDisplayUniforms.u_res, canvas.width, canvas.height);
+      if (currentMode === HALFTONE_SUN_MODE) {
+        gl.uniform1f(activeDisplayUniforms.u_printWidth, printWidth);
+      }
       gl.uniform1f(activeDisplayUniforms.u_time, localTime);
       gl.uniform1f(activeDisplayUniforms.u_light, lightRef.current);
       gl.uniform1f(

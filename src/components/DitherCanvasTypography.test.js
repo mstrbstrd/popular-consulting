@@ -116,7 +116,7 @@ describe("Generated field-lab asset isolation", () => {
     const html = readRoute("dither-canvas");
     expect(html.match(/dither-typography\.css/g)).toHaveLength(1);
     expect(html.match(/family=Cormorant\+Garamond/g)).toHaveLength(1);
-    expect(html).toContain("/dither-typography.css?v=20260915a");
+    expect(html).toContain("/dither-typography.css?v=20261212a");
     expect(html).toContain("&amp;display=swap");
     expect(html).toContain("family=Poppins");
     expect(html).toContain('content="noindex, nofollow"');

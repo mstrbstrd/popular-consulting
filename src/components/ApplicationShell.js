@@ -298,7 +298,7 @@ export default function ApplicationShell() {
 
 const scopedStyles = {
   '/engineering': '/engineering-card.css?v=20260730a', '/work': '/work-typography.css?v=20260730c',
-  '/dither-canvas': '/dither-typography.css?v=20260915a',
+  '/dither-canvas': '/dither-typography.css?v=20261212a',
 };
 function RouteAssets({ pathname }) {
   useEffect(() => {

@@ -42,7 +42,7 @@ describe("CreatorOSFieldCanvas", () => {
       "utf8",
     );
 
-    expect(source).toContain("const MODE_COUNT = 10");
+    expect(source).toContain("const HALFTONE_SUN_MODE = 10");
     expect(source).toContain("const RENDER_SCALE = 0.5");
     expect(source).toContain("const PREFERRED_FRAME_INTERVAL_MS = 1000 / 30");
     expect(source).toContain("const ACTIVE_FRAME_INTERVAL_MS =");
@@ -239,6 +239,13 @@ describe("CreatorOSFieldCanvas", () => {
     expect(css).toContain(
       ".creatoros-field-mode-1.creatoros-field-palette-spectral",
     );
+  });
+
+  test("prints Halftone Sun without overlaying a second dither grid", () => {
+    const shader = specializeCreatorOSFieldFragmentShader(CREATOROS_FIELD_FRAGMENT_SHADER, 10);
+    expect(shader).toContain("u_printWidth");
+    expect(shader).toContain("fwidth(screen)");
+    expect(shader).not.toContain("bayer8");
   });
 
   test("specializes every field study to one fixed GPU scene path", () => {
