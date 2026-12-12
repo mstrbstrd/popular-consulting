@@ -37,7 +37,7 @@ export const isContactTextEntryFocused = (
   );
 };
 
-export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSectionChange, sectionLabels = SECTION_LABELS }) => {
+export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSectionChange, sectionLabels = SECTION_LABELS, backgroundSectionFor }) => {
   const totalSections = Children.count(children) || 0;
   const initialIndex = Math.max(0, Math.min(totalSections - 1, Math.floor(Number(initialSection) || 0)));
   const { isDark } = useThemeMode();
@@ -56,7 +56,11 @@ export const ParallaxBackground = ({ children, initialSection = 0, onBeforeSecti
   const activeSectionRef = useRef(initialIndex);
   const navigation = useAppNavigation();
   const setImmersiveSection = navigation?.setImmersiveSection;
-  React.useLayoutEffect(() => { setImmersiveSection?.(activeSection); }, [activeSection, setImmersiveSection]);
+  // A route with more sections than the shared background has looks maps its
+  // sections onto them (the facelift preview's services share one look).
+  React.useLayoutEffect(() => {
+    setImmersiveSection?.(backgroundSectionFor ? backgroundSectionFor(activeSection) : activeSection);
+  }, [activeSection, setImmersiveSection, backgroundSectionFor]);
 
   useEffect(() => {
     activeSectionRef.current = activeSection;

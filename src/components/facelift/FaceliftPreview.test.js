@@ -13,8 +13,10 @@ import {
   FACELIFT_DEMO,
   FACELIFT_FLOWS,
   FACELIFT_NAV_LINKS,
+  FACELIFT_BACKGROUND_SECTIONS,
   FACELIFT_SECTION_LABELS,
   FACELIFT_SECTIONS,
+  faceliftBackgroundSection,
   FACELIFT_SERVICES,
 } from "./faceliftContent";
 import { SITE_VIEWS, resolveSiteView } from "../../SiteRouter";
@@ -45,21 +47,32 @@ describe("/faceliftpreview route", () => {
     expect(sharesImmersiveBackground("/faceliftpreview")).toBe(true);
   });
 
-  test("keeps exactly four snap sections so none lands on the Sign in scene", () => {
-    expect(FACELIFT_SECTION_LABELS).toHaveLength(4);
-    expect(Math.max(...Object.values(FACELIFT_SECTIONS))).toBeLessThan(LOGIN_SECTION_INDEX);
+  test("gives each service its own section and never shows the Sign in scene", () => {
+    // Hero, story, four services, contact.
+    expect(FACELIFT_SECTION_LABELS).toHaveLength(2 + FACELIFT_SERVICES.length + 1);
+    expect(FACELIFT_SECTIONS.CONTACT).toBe(FACELIFT_SECTION_LABELS.length - 1);
+    // The shared background maps every section onto its four business looks.
+    expect(FACELIFT_BACKGROUND_SECTIONS).toHaveLength(FACELIFT_SECTION_LABELS.length);
+    FACELIFT_SECTION_LABELS.forEach((_, index) => {
+      expect(faceliftBackgroundSection(index)).toBeLessThan(LOGIN_SECTION_INDEX);
+    });
     FACELIFT_NAV_LINKS.filter((link) => "section" in link).forEach((link) => {
       expect(link.section).toBeGreaterThan(0);
-      expect(link.section).toBeLessThan(LOGIN_SECTION_INDEX);
+      expect(link.section).toBeLessThan(FACELIFT_SECTION_LABELS.length);
+    });
+    // "Services" stays current across all four service sections.
+    expect(FACELIFT_NAV_LINKS.find((link) => link.label === "Services")).toMatchObject({
+      section: FACELIFT_SECTIONS.SERVICES,
+      through: FACELIFT_SECTIONS.SERVICES + FACELIFT_SERVICES.length - 1,
     });
   });
 
-  test("adds only the Services field renderer, lazily, paused off-section", () => {
+  test("adds only the service field renderer, lazily, mounted only while its section is active", () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(code).not.toMatch(/<canvas|getContext\(/);
     expect(code.match(/<CreatorOSFieldCanvas/g)).toHaveLength(1);
     expect(code).toMatch(/React\.lazy\(\(\) => Promise\.all\(\[\s*import\("\.\.\/CreatorOSFieldCanvas"\)/);
-    expect(code).toMatch(/paused=\{!isActive\}/);
+    expect(code).toMatch(/live && armed && isActive &&/);
     expect(code).toMatch(/pointerReactive=\{false\}/);
     // Scenes stay inside the one renderer that crossfades without a rebuild.
     // Metabloom, Tidal Weave and Contour Drift crossfade in one renderer;
@@ -160,54 +173,53 @@ describe("facelift sections", () => {
     expect(container.querySelector(".fl-story")).toHaveAttribute("data-state", "problem");
   });
 
-  test("services are keyboard-operable tabs", () => {
-    render(<FaceliftSection kind="services" isActive />);
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(FACELIFT_SERVICES.length);
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
-    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-    expect(tabs[1]).toHaveFocus();
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[1].title);
-    fireEvent.keyDown(tabs[1], { key: "End" });
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[3].title);
-    fireEvent.keyDown(tabs[3], { key: "ArrowRight" });
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(FACELIFT_SERVICES[0].title);
+  test("each service is a section of its own, with no tabs or autoplay", () => {
+    FACELIFT_SERVICES.forEach((service, index) => {
+      const { container, unmount } = render(<FaceliftSection kind="service" serviceIndex={index} isActive />);
+      expect(screen.getByRole("heading", { level: 2, name: service.title })).toBeInTheDocument();
+      expect(container.querySelector(".fl-eyebrow--count")).toHaveTextContent(`${String(index + 1).padStart(2, "0")} / 04`);
+      expect(screen.queryAllByRole("tab")).toHaveLength(0);
+      expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", service.visual);
+      unmount();
+    });
   });
 
   test("AI integration leads with Metabloom at the centre and its static scene without WebGL", () => {
     expect(FACELIFT_SERVICES[0].id).toBe("integration");
     expect(canRenderServiceField()).toBe(false);
-    const { container } = render(<FaceliftSection kind="services" isActive />);
+    const { container } = render(<FaceliftSection kind="service" serviceIndex={0} isActive />);
     expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "orb");
     expect(container.querySelector(".fl-visual__window")).toHaveAttribute("data-field", "fallback");
     expect(container.querySelector(".fl-porthole__fallback--metabloom")).toBeInTheDocument();
     // No service is framed as a porthole any more.
     expect(container.querySelector(".fl-porthole__ring")).toBeNull();
     expect(FACELIFT_SERVICES.map((service) => service.visual)).toEqual(["orb", "screen", "river", "band"]);
-    fireEvent.click(screen.getAllByRole("tab")[1]);
-    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "screen");
-    expect(container.querySelector(".fl-chat")).toBeNull();
   });
 
   test("the chat replays each conversation on its own: prompts right, replies left, no input or controls", () => {
     jest.useFakeTimers();
-    const { container } = render(<FaceliftSection kind="services" isActive />);
+    const { container } = render(<FaceliftSection kind="service" serviceIndex={0} isActive />);
     const demo = screen.getByRole("group", { name: FACELIFT_DEMO.label });
     expect(within(demo).queryByRole("textbox")).toBeNull();
     expect(within(demo).queryAllByRole("button")).toHaveLength(0);
     expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[0].title);
     expect(container.querySelector(".fl-chat__user")).toBeNull();
-    act(() => { jest.advanceTimersByTime(4500); });
+    // Replies take their time: Metabloom thinks for about 2 s before the
+    // reply, the card follows, and a scene lasts about 9.4 s.
+    act(() => { jest.advanceTimersByTime(3000); });
     expect(container.querySelector(".fl-chat__user")).toHaveTextContent(FACELIFT_DEMO.scenes[0].prompt);
+    expect(container.querySelector(".fl-chat__reply")).toBeNull();
+    act(() => { jest.advanceTimersByTime(600); });
     expect(container.querySelector(".fl-chat__reply")).toHaveTextContent(FACELIFT_DEMO.scenes[0].reply);
-    // 20% slower pace: a scene lasts 7.75 s.
-    act(() => { jest.advanceTimersByTime(3400); });
+    expect(container.querySelector(".fl-chat__card")).toBeNull();
+    act(() => { jest.advanceTimersByTime(900); });
+    expect(container.querySelector(".fl-chat__card")).not.toBeNull();
+    act(() => { jest.advanceTimersByTime(5000); });
     expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[1].title);
     // Each scene schedules the next once it renders, so step scene by scene.
-    act(() => { jest.advanceTimersByTime(7750); });
-    act(() => { jest.advanceTimersByTime(7750); });
-    act(() => { jest.advanceTimersByTime(6000); });
+    act(() => { jest.advanceTimersByTime(9375); });
+    act(() => { jest.advanceTimersByTime(9375); });
+    act(() => { jest.advanceTimersByTime(7000); });
     expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[3].title);
     expect(container.querySelector(".fl-chat__reply")).toHaveTextContent("Sent from your account");
     expect(demo).toHaveTextContent(/sample data/i);
@@ -230,35 +242,25 @@ describe("facelift sections", () => {
   });
 
   test("custom software draws an app over the contour terrain and training crosses Forward Pass", () => {
-    const { container } = render(<FaceliftSection kind="services" isActive />);
-    fireEvent.click(screen.getAllByRole("tab")[1]);
+    const { container, unmount } = render(<FaceliftSection kind="service" serviceIndex={1} isActive />);
     expect(container.querySelector(".fl-app")).toHaveTextContent(FACELIFT_APPS[0].name);
     fireEvent.click(within(container.querySelector(".fl-app")).getByRole("button", { name: /show another/i }));
     expect(container.querySelector(".fl-app")).toHaveTextContent(FACELIFT_APPS[1].name);
-    fireEvent.click(screen.getAllByRole("tab")[3]);
+    unmount();
+    render(<FaceliftSection kind="service" serviceIndex={3} isActive />);
     expect(FACELIFT_SERVICES[3].scene.mode).toBe(7);
-    expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "band");
-    FACELIFT_ADOPTION.steps.forEach((step) => expect(container.querySelector(".fl-band")).toHaveTextContent(step));
+    expect(document.querySelector(".fl-visual")).toHaveAttribute("data-shape", "band");
+    FACELIFT_ADOPTION.steps.forEach((step) => expect(document.querySelector(".fl-band")).toHaveTextContent(step));
   });
 
   test("the custom flow runs on the water study and offers other examples", () => {
-    const { container } = render(<FaceliftSection kind="services" isActive />);
-    fireEvent.click(screen.getAllByRole("tab")[2]);
+    const { container } = render(<FaceliftSection kind="service" serviceIndex={2} isActive />);
     expect(FACELIFT_SERVICES[2].scene).toMatchObject({ mode: 1, tidalPalette: "water" });
     expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "river");
     expect(container.querySelector(".fl-visual")).toHaveTextContent(FACELIFT_FLOWS[0].name);
     FACELIFT_FLOWS[0].steps.forEach((step) => expect(container.querySelector(".fl-flow")).toHaveTextContent(step));
     fireEvent.click(screen.getByRole("button", { name: /show another/i }));
     expect(container.querySelector(".fl-flow")).toHaveTextContent(FACELIFT_FLOWS[1].name);
-  });
-
-  test("scrolling the section on a phone stops the service autoplay", () => {
-    const { container } = render(<FaceliftSection kind="services" isActive />);
-    const section = container.querySelector(".fl-services");
-    expect(container.querySelector(".fl-seg.is-active")).toHaveClass("is-playing");
-    section.scrollTop = 120;
-    fireEvent.scroll(section);
-    expect(container.querySelector(".fl-seg.is-active")).not.toHaveClass("is-playing");
   });
 
   test("a scrolled section is marked so the nav scrim can appear", () => {
@@ -273,9 +275,8 @@ describe("facelift sections", () => {
   });
 
   test("the e-commerce service links to the live storefront in a new tab", () => {
-    render(<FaceliftSection kind="services" isActive />);
-    fireEvent.click(screen.getAllByRole("tab")[2]);
-    const link = within(screen.getByRole("tabpanel")).getByRole("link", { name: /live storefront/i });
+    render(<FaceliftSection kind="service" serviceIndex={2} isActive />);
+    const link = screen.getByRole("link", { name: /live storefront/i });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
@@ -297,14 +298,21 @@ describe("facelift sections", () => {
     expect(document.getElementById("contact")).toBeNull();
   });
 
-  test.each(["hero", "story", "services", "contact"])("%s section has no axe violations", async (kind) => {
+  test.each(["hero", "story", "contact"])("%s section has no axe violations", async (kind) => {
     const { container } = render(<FaceliftSection kind={kind} isActive />);
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  test.each([1, 2, 3])("services visual %i has no axe violations", async (tab) => {
-    const { container } = render(<FaceliftSection kind="services" isActive />);
-    fireEvent.click(screen.getAllByRole("tab")[tab]);
+  test.each([0, 1, 2, 3])("service section %i has no axe violations", async (index) => {
+    const { container } = render(<FaceliftSection kind="service" serviceIndex={index} isActive />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test("only the last service offers the way out to contact", () => {
+    const { unmount } = render(<FaceliftSection kind="service" serviceIndex={0} isActive />);
+    expect(screen.queryByRole("button", { name: /not sure which/i })).toBeNull();
+    unmount();
+    render(<FaceliftSection kind="service" serviceIndex={3} isActive />);
+    expect(screen.getByRole("button", { name: /not sure which/i })).toBeInTheDocument();
   });
 });

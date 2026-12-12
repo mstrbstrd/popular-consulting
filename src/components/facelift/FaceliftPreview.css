@@ -680,7 +680,7 @@ html.facelift-route .scroll-indicator {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(16px, 2.6vh, 26px);
+  gap: clamp(10px, 1.6vh, 16px);
   max-width: 600px;
 }
 
@@ -692,33 +692,6 @@ html.facelift-route .scroll-indicator {
   z-index: -1;
   background: radial-gradient(closest-side, var(--fl-fog) 0, var(--fl-fog) 58%, transparent 100%);
   pointer-events: none;
-}
-
-.fl-services__panels {
-  display: grid;
-}
-
-.fl-services__panel {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(8px, 1.4vh, 14px);
-  visibility: hidden;
-  opacity: 0;
-}
-
-.fl-services__panel.is-active {
-  visibility: visible;
-  opacity: 1;
-  animation: fl-swap 0.75s var(--fl-ease) both;
-}
-
-@keyframes fl-swap {
-  from {
-    opacity: 0;
-    transform: translateX(14px);
-  }
 }
 
 .fl-eyebrow--count {
@@ -735,88 +708,12 @@ html.facelift-route .scroll-indicator {
   color: var(--pc-pink);
 }
 
-.fl-segs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  width: 100%;
-}
-
-.fl-seg {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  text-align: left;
-  padding: 6px 0;
-  color: var(--fl-muted);
-}
-
-.fl-seg__num {
-  font: 500 11px/1 var(--fl-mono);
-  letter-spacing: 0.1em;
-}
-
-.fl-seg__name {
-  font-weight: 700;
-  font-size: 12px;
-  line-height: 1.25;
-  min-height: 2.5em;
-}
-
-.fl-seg.is-active {
-  color: var(--fl-text);
-}
-
-.fl-seg__bar {
-  position: relative;
-  display: block;
-  height: 3px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--fl-faint);
-}
-
-.fl-seg.is-done .fl-seg__bar {
-  background: var(--fl-text);
-}
-
-.fl-seg__fill {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: linear-gradient(90deg, var(--pc-blue), var(--pc-pink) 55%, var(--pc-lime));
-}
-
-.fl-seg.is-active .fl-seg__fill {
-  transform: scaleX(1);
-}
-
-.fl-seg.is-active.is-playing .fl-seg__fill {
-  animation: fl-progress var(--dwell, 7s) linear both;
-}
-
-.fl-seg.is-active.is-playing.is-held .fl-seg__fill {
-  animation-play-state: paused;
-}
-
-@keyframes fl-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-.fl-seg:hover .fl-seg__bar {
-  background: var(--fl-muted);
-}
-
 .fl-services .fl-textlink {
   font-size: 14px;
 }
 
-/* The service visual: one fixed-size stage holding the single field canvas.
-   Its box never changes size (the drawing buffer follows the layout box);
-   each service reaches its shape with transform and masks only. There is no
+/* The service visual: a fixed-size stage holding the section's field, shaped
+   by masks only (the drawing buffer follows the layout box). There is no
    porthole: the field is never framed by an object.
    - orb:    Metabloom large and central, the focal point of a condensed chat
    - screen: contour terrain filling an app window that draws itself
@@ -1971,9 +1868,6 @@ html.facelift-route .scroll-indicator {
   }
 
 
-  .fl-seg__name {
-    display: none;
-  }
 
   .fl-contact__mark {
     display: none;

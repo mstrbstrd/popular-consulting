@@ -12,7 +12,6 @@ import { useThemeMode } from "../../contexts/ThemeContext";
 import { hasHardwareWebGL, isMobileTier } from "../../utils/deviceTier";
 import { METABLOOM_ACTION_IDS, getDefaultMetabloomAction, resolveMetabloomAction } from "../metabloomActions";
 import METABLOOM_PROTOCOL from "../metabloomProtocol.json";
-import { METABLOOM_SCENE_MODES } from "../metabloomSceneTransition";
 import {
   FACELIFT_ADOPTION,
   FACELIFT_APPS,
@@ -334,20 +333,18 @@ const FaceliftStory = ({ isActive }) => {
 };
 
 /* ── 2 · Services ─────────────────────────────────────────────────────────
-   01 / 04 to 04 / 04, AI first. One localized field renders every service
-   and changes shape with it, with no porthole: Metabloom is the focal point
-   of a condensed chat, the contour terrain fills an app window that draws
-   itself, the water study runs as a river carrying a custom flow, and
-   Forward Pass runs as a band that a team's adoption crosses. The field's box
-   stays fixed and only masks change, so its drawing buffer is never resized.
-   Every copy panel shares one grid cell, so switching never shifts the tabs. */
+   Four sections, one per service, AI first. Each has its own visual, with no
+   porthole: Metabloom is the focal point of a condensed chat, the contour
+   terrain fills an app window that draws itself, the water study runs as a
+   river carrying a custom flow, and Forward Pass runs as a band that a
+   team's adoption crosses. A section's field exists only while it is active,
+   so the page never holds more than one field context. */
 export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
 export const canRenderPortholeField = canRenderServiceField;
 const FIELD_ARRIVAL_DELAY_MS = 600;
 // Every animation in Services runs at this pace (1.25 = 20% slower than the
 // first cut). CSS durations in the section carry the same factor.
 const SERVICES_PACE = 1.25;
-const SERVICE_DWELL_MS = Math.round(7000 * SERVICES_PACE);
 const FLOW_LOOP_MS = Math.round(6400 * SERVICES_PACE);
 const APP_ROTATION_MS = Math.round(6500 * SERVICES_PACE);
 
@@ -511,15 +508,14 @@ const sceneBeats = () => {
   return {
     sent,
     thinking: sent + at(450),
-    reply: sent + at(1300),
-    card: sent + at(1800),
-    quiet: sent + at(3200),
-    press: sent + at(3300),
-    done: sent + at(3700),
-    next: sent + at(5600),
+    reply: sent + at(2100),
+    card: sent + at(2800),
+    quiet: sent + at(4000),
+    press: sent + at(4250),
+    done: sent + at(4650),
+    next: sent + at(6900),
   };
 };
-export const FACELIFT_DEMO_CYCLE_MS = FACELIFT_DEMO.scenes.reduce((sum, scene) => sum + sceneBeats(scene).next, 0);
 
 // Condensed versions of the real chat cards: the same parts, fewer rows.
 const DemoCard = ({ scene, phase }) => {
@@ -745,37 +741,25 @@ const BandOverlay = ({ isActive, reduced }) => {
   );
 };
 
-const fieldFamily = (mode) => (METABLOOM_SCENE_MODES.includes(mode) ? "scenes" : `mode-${mode}`);
-
+// Each service section owns its visual, and its field exists only while the
+// section is active: leaving unmounts it (releasing its context) and the
+// next section's field arrives after a short delay, so one context at most.
 const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => {
   const { isDark } = useThemeMode();
   const [enabled] = useState(canRenderServiceField);
   const [armed, setArmed] = useState(false);
   const [fieldState, setFieldState] = useState("loading");
-  const [shapeRun, setShapeRun] = useState(0);
-  const lastShape = useRef(service.visual);
-  const family = fieldFamily(service.scene.mode);
-  const lastFamily = useRef(family);
 
   useEffect(() => {
-    if (!enabled || !isActive || armed) return undefined;
+    if (!enabled) return undefined;
+    if (!isActive) {
+      setArmed(false);
+      setFieldState((current) => (current === "fallback" ? current : "loading"));
+      return undefined;
+    }
     const timer = window.setTimeout(() => setArmed(true), FIELD_ARRIVAL_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [enabled, isActive, armed]);
-
-  useEffect(() => {
-    if (lastShape.current === service.visual) return;
-    lastShape.current = service.visual;
-    setShapeRun((value) => value + 1);
-  }, [service.visual]);
-
-  // Forward Pass is its own program: the field is replaced (one context at a
-  // time) and the static scene covers the swap until the new one presents.
-  useEffect(() => {
-    if (lastFamily.current === family) return;
-    lastFamily.current = family;
-    setFieldState((current) => (current === "fallback" ? current : "loading"));
-  }, [family]);
+  }, [enabled, isActive]);
 
   const live = enabled && fieldState !== "fallback";
   const avatarOn = Boolean(service.scene.avatar);
@@ -786,17 +770,12 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
       data-shape={service.visual}
     >
       <div className="fl-visual__stage" aria-hidden="true">
-        <span
-          className="fl-visual__window"
-          data-field={live ? (armed ? fieldState : "waiting") : "fallback"}
-          style={{ animationName: shapeRun % 2 ? "fl-shape-a" : "fl-shape-b" }}
-        >
+        <span className="fl-visual__window" data-field={live ? (armed ? fieldState : "waiting") : "fallback"}>
           <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
-          {live && armed && (
+          {live && armed && isActive && (
             <span className="fl-porthole__field">
               <Suspense fallback={null}>
                 <CreatorOSFieldCanvas
-                  key={family}
                   isDark={isDark}
                   mode={service.scene.mode}
                   metabloomSceneTransitions
@@ -812,7 +791,6 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
                   metabloomAvatarColorC={avatar.action.colors[2]}
                   metabloomAvatarVersion={avatar.version}
                   metabloomAvatarTalking={avatarOn && avatar.talking}
-                  paused={!isActive}
                   pointerReactive={false}
                   onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
                   onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
@@ -832,21 +810,13 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
   );
 };
 
-const FaceliftServices = ({ isActive }) => {
+const FaceliftService = ({ serviceIndex, isActive }) => {
   const reduced = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  const [manual, setManual] = useState(false);
-  const [held, setHeld] = useState(false);
   const [avatar, setAvatar] = useState({ action: avatarEmote("neutral"), version: 0, talking: false });
-  const tabRefs = useRef([]);
   const baseId = useId();
-  const service = FACELIFT_SERVICES[index];
+  const service = FACELIFT_SERVICES[serviceIndex];
   const total = FACELIFT_SERVICES.length;
-  const playing = isActive && !reduced && !manual;
-
-  useEffect(() => {
-    if (!isActive) setManual(false);
-  }, [isActive]);
+  const last = serviceIndex === total - 1;
 
   const onExpression = useCallback(({ emote, talking }) => {
     setAvatar((current) => ({
@@ -856,21 +826,6 @@ const FaceliftServices = ({ isActive }) => {
     }));
   }, []);
 
-
-  const select = useCallback((next, focus = false) => {
-    const wrapped = (next + total) % total;
-    setManual(true);
-    setIndex(wrapped);
-    if (focus) tabRefs.current[wrapped]?.focus();
-  }, [total]);
-
-  const onTabKeyDown = (event) => {
-    const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: total - 1 };
-    if (!(event.key in keys)) return;
-    event.preventDefault();
-    select(keys[event.key], true);
-  };
-
   const pad = (n) => String(n).padStart(2, "0");
 
   return (
@@ -878,105 +833,41 @@ const FaceliftServices = ({ isActive }) => {
       className="fl fl-section fl-services"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
-      onScroll={(event) => {
-        // On phones the section scrolls; a reader scrolling down should not
-        // have the service change underneath them.
-        if (event.currentTarget.scrollTop > 8) setManual(true);
-      }}
+      data-service={service.id}
     >
-      <h2 id={`${baseId}-title`} className="fl-visually-hidden">Services</h2>
       <div className="fl-wrap fl-services__grid">
-        <div
-          className="fl-services__copy fl-reveal"
-          style={{ "--i": 0 }}
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={() => setHeld(false)}
-          onFocus={() => setHeld(true)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false);
-          }}
-        >
-          <div className="fl-services__panels">
-            {FACELIFT_SERVICES.map((item, itemIndex) => {
-              const selected = itemIndex === index;
-              return (
-                <div
-                  key={item.id}
-                  className={`fl-services__panel${selected ? " is-active" : ""}`}
-                  role={selected ? "tabpanel" : undefined}
-                  id={selected ? `${baseId}-panel` : undefined}
-                  aria-labelledby={selected ? `${baseId}-tab-${itemIndex}` : undefined}
-                  aria-hidden={!selected}
-                  inert={selected ? undefined : ""}
-                >
-                  <p className="fl-eyebrow fl-eyebrow--count">
-                    {pad(itemIndex + 1)} / {pad(total)}
-                  </p>
-                  <h3 className="fl-heading">{item.title}</h3>
-                  <p className="fl-lede">{item.lede}</p>
-                  <p className="fl-body">{item.body}</p>
-                  <p className="fl-tags">
-                    {item.tags.map((tag, tagIndex) => (
-                      <React.Fragment key={tag}>
-                        {tagIndex > 0 && <span className="fl-tags__sep" aria-hidden="true"> / </span>}
-                        <span>{tag}</span>
-                      </React.Fragment>
-                    ))}
-                  </p>
-                  {item.link && (
-                    <a className="fl-proof" href={item.link.href} target="_blank" rel="noopener noreferrer">
-                      {item.link.label}
-                      <External />
-                      <NewTab />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="fl-segs" role="tablist" aria-label="Services">
-            {FACELIFT_SERVICES.map((item, itemIndex) => {
-              const selected = itemIndex === index;
-              return (
-                <button
-                  key={item.id}
-                  ref={(node) => { tabRefs.current[itemIndex] = node; }}
-                  type="button"
-                  role="tab"
-                  id={`${baseId}-tab-${itemIndex}`}
-                  aria-selected={selected}
-                  aria-controls={`${baseId}-panel`}
-                  tabIndex={selected ? 0 : -1}
-                  className={`fl-seg${selected ? " is-active" : ""}${itemIndex < index ? " is-done" : ""}${selected && playing ? " is-playing" : ""}${held ? " is-held" : ""}`}
-                  onClick={() => select(itemIndex)}
-                  onKeyDown={onTabKeyDown}
-                >
-                  <span className="fl-seg__num">{pad(itemIndex + 1)}</span>
-                  <span className="fl-seg__name">{item.title}</span>
-                  <span className="fl-seg__bar" aria-hidden="true">
-                    <span
-                      key={`${index}-${playing}`}
-                      className="fl-seg__fill"
-                      style={{ "--dwell": `${item.visual === "orb" ? FACELIFT_DEMO_CYCLE_MS : SERVICE_DWELL_MS}ms` }}
-                      onAnimationEnd={() => {
-                        if (playing && selected) setIndex((value) => (value + 1) % total);
-                      }}
-                    />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            className="fl-textlink"
-            onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
-          >
-            Not sure which? Describe the problem instead
-            <Arrow />
-          </button>
+        <div className="fl-services__copy fl-reveal" style={{ "--i": 0 }}>
+          <p className="fl-eyebrow fl-eyebrow--count">
+            Services · {pad(serviceIndex + 1)} / {pad(total)}
+          </p>
+          <h2 id={`${baseId}-title`} className="fl-heading">{service.title}</h2>
+          <p className="fl-lede">{service.lede}</p>
+          <p className="fl-body">{service.body}</p>
+          <p className="fl-tags">
+            {service.tags.map((tag, tagIndex) => (
+              <React.Fragment key={tag}>
+                {tagIndex > 0 && <span className="fl-tags__sep" aria-hidden="true"> / </span>}
+                <span>{tag}</span>
+              </React.Fragment>
+            ))}
+          </p>
+          {service.link && (
+            <a className="fl-proof" href={service.link.href} target="_blank" rel="noopener noreferrer">
+              {service.link.label}
+              <External />
+              <NewTab />
+            </a>
+          )}
+          {last && (
+            <button
+              type="button"
+              className="fl-textlink"
+              onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
+            >
+              Not sure which? Describe the problem instead
+              <Arrow />
+            </button>
+          )}
         </div>
 
         <ServiceVisual
@@ -1127,11 +1018,11 @@ const useScrolledSections = () => {
   }, []);
 };
 
-const FaceliftSection = ({ kind, isActive = false }) => {
+const FaceliftSection = ({ kind, serviceIndex = 0, isActive = false }) => {
   useScrolledSections();
   if (kind === "hero") return <FaceliftHero isActive={isActive} />;
   if (kind === "story") return <FaceliftStory isActive={isActive} />;
-  if (kind === "services") return <FaceliftServices isActive={isActive} />;
+  if (kind === "service") return <FaceliftService serviceIndex={serviceIndex} isActive={isActive} />;
   if (kind === "contact") return <FaceliftContact isActive={isActive} />;
   return null;
 };
