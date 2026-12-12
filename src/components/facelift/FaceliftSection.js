@@ -172,9 +172,9 @@ const SYSTEM_LAYOUT = Object.freeze({
     { x: 322, y: 190, scale: 0.86, label: [0, 4] },
   ],
   fixed: [
-    { ...RING_CENTERS.left, scale: 1.5, label: [-22, 102] },
-    { ...RING_CENTERS.top, scale: 1.5, label: [0, -100] },
-    { ...RING_CENTERS.right, scale: 1.5, label: [22, 102] },
+    { ...RING_CENTERS.left, scale: 1.5, label: [-30, 128] },
+    { ...RING_CENTERS.top, scale: 1.5, label: [0, -106] },
+    { ...RING_CENTERS.right, scale: 1.5, label: [30, 128] },
   ],
 });
 
@@ -217,7 +217,6 @@ const FaceliftStory = ({ isActive }) => {
       data-state={state}
       data-active={isActive ? "true" : "false"}
     >
-      <span className="fl-story__night" aria-hidden="true" />
       <span className="fl-story__day" aria-hidden="true" />
       <div className="fl-wrap fl-story__grid">
         <div className="fl-story__copy fl-reveal" style={{ "--i": 0 }}>

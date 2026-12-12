@@ -388,68 +388,35 @@ html.facelift-route .scroll-indicator {
   pointer-events: auto;
 }
 
-/* ── 1 · Story: lights out, then the lights come on ─────────────────────── */
+/* ── 1 · Story: the problem, then the fix ───────────────────────────────── */
 
+/* No lights-out mask: the problem and the fix play over the same page, in
+   the same palette, so only the diagram changes. */
 .fl-story {
-  --fl-text: #f6f0ee;
-  --fl-muted: rgba(246, 240, 238, 0.72);
-  --pc-teal: #6ad8e4;
-  --story-line: rgba(246, 240, 238, 0.55);
-  color: var(--fl-text);
-}
-
-.fl-story__night,
-.fl-story__day {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transition: opacity 1.3s ease 0.15s;
-}
-
-.fl-story__night {
-  background:
-    radial-gradient(ellipse at 70% 50%, rgba(28, 22, 40, 0.6), transparent 60%),
-    rgba(10, 9, 14, 0.93);
-  opacity: 1;
-}
-
-.fl-story__night::after {
-  /* the commercial's faint horizontal scan texture */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.022) 3px 4px);
-}
-
-.fl-story__day {
-  background: rgba(254, 247, 245, 0.78);
-  opacity: 0;
-}
-
-:root[data-theme="dark"] .fl-story__day {
-  background: rgba(10, 9, 14, 0.5);
-}
-
-.fl-story[data-state="fixed"] .fl-story__night {
-  opacity: 0;
-}
-
-.fl-story[data-state="fixed"] .fl-story__day {
-  opacity: 1;
-}
-
-.fl-story[data-state="fixed"] {
   --fl-text: var(--pc-ink);
   --fl-muted: rgba(31, 24, 24, 0.74);
   --pc-teal: #0e7584;
   --story-line: rgba(31, 24, 24, 0.4);
+  color: var(--fl-text);
 }
 
-:root[data-theme="dark"] .fl-story[data-state="fixed"] {
+:root[data-theme="dark"] .fl-story {
   --fl-text: #f6f0ee;
   --fl-muted: rgba(246, 240, 238, 0.76);
   --pc-teal: #6ad8e4;
   --story-line: rgba(246, 240, 238, 0.5);
+}
+
+/* A soft daylight wash keeps the copy legible over the shared background. */
+.fl-story__day {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(254, 247, 245, 0.78);
+}
+
+:root[data-theme="dark"] .fl-story__day {
+  background: rgba(10, 9, 14, 0.5);
 }
 
 .fl-story__grid {
@@ -1938,7 +1905,6 @@ html.facelift-route .scroll-indicator {
 
   .fl-visual__stage,
   .fl-contact__mark,
-  .fl-story__night,
   .fl-story__day {
     display: none;
   }
