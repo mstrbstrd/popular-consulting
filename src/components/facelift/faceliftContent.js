@@ -137,19 +137,22 @@ export const FACELIFT_FLOWS = Object.freeze([
 // Prompts are typed into the composer and land on the right; replies arrive
 // on the left with an expression, followed by a condensed version of the real
 // card (research briefing, invoice, calendar, Gmail with one-click
-// confirmation). Nothing here calls a real account.
+// confirmation). Nothing here calls a real account. `emotes` is the chain of
+// /orb emotes (metabloomProtocol.json) the avatar plays as the reply arrives.
 export const FACELIFT_DEMO = Object.freeze({
   label: "Metabloom demo",
+  caption: "Sample conversation",
   note: "Sample data. Nothing here touches a real account.",
   scenes: Object.freeze([
     Object.freeze({
       id: "brief",
+      title: "Morning brief",
       chip: "Brief",
       clock: "7:42 AM",
       prompt: "What’s new in my industry this morning?",
       working: "Reading 14 sources…",
       reply: "Three stories worth your coffee, each dated and linked to its source.",
-      expression: "curious",
+      emotes: Object.freeze(["curious", "reflective"]),
       card: Object.freeze({
         kind: "Briefing",
         meta: "As of 7:42 AM",
@@ -163,12 +166,13 @@ export const FACELIFT_DEMO = Object.freeze({
     }),
     Object.freeze({
       id: "invoice",
+      title: "Invoice in a sentence",
       chip: "Invoice",
       clock: "1:52 PM",
       prompt: "Invoice Harbour Fab for 12 hours on the bracket drawings plus the setup fee.",
       working: "Applying Harbour Fab’s rate and terms…",
       reply: "Done, using their saved rate and Net 30 terms. The total is $1,459.50.",
-      expression: "agree",
+      emotes: Object.freeze(["reassuring", "warm"]),
       card: Object.freeze({
         kind: "Invoice INV-0142",
         meta: "Due in 30 days",
@@ -185,12 +189,13 @@ export const FACELIFT_DEMO = Object.freeze({
     }),
     Object.freeze({
       id: "calendar",
+      title: "Calendar, sorted",
       chip: "Calendar",
       clock: "1:55 PM",
       prompt: "Find an hour next week for a site walkthrough with Dana and Marco.",
       working: "Checking three calendars…",
       reply: "Tuesday at 10 is the first hour all three of you are free. It’s booked, and the invites are out.",
-      expression: "happy",
+      emotes: Object.freeze(["celebratory", "warm"]),
       card: Object.freeze({
         kind: "Calendar",
         meta: "Your time zone",
@@ -209,12 +214,13 @@ export const FACELIFT_DEMO = Object.freeze({
     }),
     Object.freeze({
       id: "email",
+      title: "Email, with a safety catch",
       chip: "Email",
       clock: "1:58 PM",
       prompt: "Send Priya the invoice with a quick thank-you.",
       working: "Drafting from the invoice…",
       reply: "Here’s the draft with the PDF attached. Check it over, then send it when you’re happy.",
-      expression: "resolute",
+      emotes: Object.freeze(["reflective", "resolute"]),
       card: Object.freeze({
         kind: "Email",
         meta: "1 attachment",
