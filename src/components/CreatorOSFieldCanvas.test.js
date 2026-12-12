@@ -251,6 +251,14 @@ describe("CreatorOSFieldCanvas", () => {
     expect(shader).not.toContain("bayer8");
   });
 
+  test("packs a fifth of the lattice into a circular sun and keeps its orbits bounded", () => {
+    const { HALFTONE_SUN_VERTEX, HALFTONE_SUN_SHADER } = require("./HalftoneSunShader");
+    expect(HALFTONE_SUN_VERTEX).toContain("mod(col+offset,5.)");
+    expect(HALFTONE_SUN_VERTEX).toContain("u_grid.x*u_grid.y/5.");
+    expect(HALFTONE_SUN_VERTEX).toContain("spacing*.075*vec2(sin(phase),cos(phase*1.13))");
+    expect(HALFTONE_SUN_SHADER).toContain("length(gl_FragCoord.xy-v_sun.xy)-v_sun.z");
+  });
+
   test("specializes every field study to one fixed GPU scene path", () => {
     const sceneFunctions = [
       "sceneMetabloom",
