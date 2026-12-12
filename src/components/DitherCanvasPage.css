@@ -1215,22 +1215,46 @@
 }
 
 .dither-study-halftone-sun .rupture-copy {
-  box-sizing: border-box;
-  width: min(43rem, 42vw);
-  padding: 1.8rem 2rem;
-  border-radius: 2.4rem;
-  background: rgba(255, 252, 245, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  --print-paper: 250, 247, 239;
+  isolation: isolate;
 }
 
 .dither-study-halftone-sun[data-theme-mode="dark"] .rupture-copy {
-  background: rgba(15, 13, 19, 0.9);
+  --print-paper: 7, 8, 24;
 }
 
-@media (max-width: 700px) {
-  .dither-study-halftone-sun .rupture-copy {
-    width: calc(100vw - 3.6rem);
-    padding: 1.2rem 1.6rem;
+.dither-study-halftone-sun .rupture-copy::before {
+  content: "";
+  position: absolute;
+  inset: -5rem -3rem -5rem -6rem;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(var(--print-paper), 0.93);
+  mask-image: linear-gradient(to right, black 72%, transparent),
+    linear-gradient(to bottom, transparent, black 16% 84%, transparent);
+  mask-composite: intersect;
+  transition: background 350ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dither-study-halftone-sun .rupture-copy::before {
+    transition: none;
   }
+}
+
+.lattice-transform {
+  margin-top: 1.4rem;
+  padding: 0.9rem 1.6rem;
+  border-radius: 2rem;
+  border: 1px solid currentColor;
+  color: var(--rupture-text);
+  background: color-mix(in srgb, var(--bg-page) 78%, transparent);
+  font: 500 1.2rem "Hanken Grotesk", sans-serif;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.lattice-transform:is(:focus-visible, :hover) {
+  background: #ff87db;
+  color: #151325;
 }

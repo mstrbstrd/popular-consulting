@@ -1,4 +1,4 @@
-import { HALFTONE_SUN_SHADER } from "./HalftoneSunShader";
+import { HALFTONE_SUN_SHADER, HALFTONE_SUN_VERTEX } from "./HalftoneSunShader";
 import { createCouncilMotion } from "./metabloomCouncilScene";
 import React, { useEffect, useRef, useState } from "react";
 import { normalizeNavierProgress } from "./navierStokesModel";
@@ -252,10 +252,10 @@ const compileShader = (gl, source, type) => {
   return shader;
 };
 
-const createProgram = (gl, fragmentSource, label) => {
+const createProgram = (gl, fragmentSource, label, vertexSource = CREATOROS_FIELD_VERTEX_SHADER) => {
   const vertexShader = compileShader(
     gl,
-    CREATOROS_FIELD_VERTEX_SHADER,
+    vertexSource,
     gl.VERTEX_SHADER,
   );
   const fragmentShader = compileShader(gl, fragmentSource, gl.FRAGMENT_SHADER);
@@ -458,6 +458,7 @@ export const normalizeChiralHandedness = (value) => value === -1 ? -1 : 1;
 export const normalizeChiralStructure = (value) => value === "dna" ? "dna" : "classic";
 
 const CreatorOSFieldCanvas = ({
+  latticeFrame = null,
   chiralHandedness = 1,
   chiralStructure = "classic",
   navierProgress = -1,
@@ -833,6 +834,12 @@ const CreatorOSFieldCanvas = ({
     let resizeObserver;
     let frameCadence;
     let printWidth = 1;
+    let printColumns = 0;
+    let printRows = 0;
+    let fromLattice = false;
+    const printWaves = modeRef.current === HALFTONE_SUN_MODE
+      ? new Float32Array(4 * 3).fill(-10) : null;
+    let printLight = lightRef.current;
     let localTime = 0;
     let novaTime = 0;
     let novaWasPaused = pausedRef.current;
@@ -999,6 +1006,7 @@ const CreatorOSFieldCanvas = ({
           activityScenes,
         ),
         "CreatorOS specialized field",
+        printWaves ? HALFTONE_SUN_VERTEX : CREATOROS_FIELD_VERTEX_SHADER,
       );
       paintDisplayProgram = paintProgramsRequired
         ? createProgram(
@@ -1035,7 +1043,7 @@ const CreatorOSFieldCanvas = ({
         new Float32Array([-1, -1, 3, -1, -1, 3]),
         gl.STATIC_DRAW,
       );
-      configurePosition(gl, displayProgram, positionBuffer);
+      if (!printWaves) configurePosition(gl, displayProgram, positionBuffer);
       if (paintDisplayProgram) {
         configurePosition(gl, paintDisplayProgram, positionBuffer);
       }
@@ -1047,6 +1055,12 @@ const CreatorOSFieldCanvas = ({
       }
 
       neutralReactionTexture = createNeutralReactionTexture(gl);
+      // Reuse the otherwise idle 1px texture for this study only.
+      if (printWaves && latticeFrame && !reducedMotion && !pausedRef.current) {
+        gl.bindTexture(gl.TEXTURE_2D, neutralReactionTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, latticeFrame);
+        fromLattice = true;
+      }
       if (activeMode === 9) navierFluid = createNavierStokesFluid(gl, isMobileTier);
       if (activeMode === 9) root.dataset.navierFluid = navierFluid ? "advected" : "analytical";
       reactionTargets = reactionProgramsRequired
@@ -1080,6 +1094,10 @@ const CreatorOSFieldCanvas = ({
     const displayUniformNames = [
       "u_res",
       "u_printWidth",
+      "u_grid",
+      "u_flight",
+      "u_lattice",
+      "u_waves[0]",
       "u_time",
       "u_light",
       "u_intro",
@@ -1209,6 +1227,12 @@ const CreatorOSFieldCanvas = ({
         height,
         isPrint ? Math.min(1, 1600 / Math.max(width, height)) : RENDER_SCALE,
       );
+      if (isPrint) {
+        // Ten columns per group. Cap the total even in very tall viewports.
+        const pitch = Math.max(6, Math.sqrt(target.width * target.height / 24000));
+        printColumns = Math.max(10, Math.round(target.width / (10 * pitch)) * 10);
+        printRows = Math.max(1, Math.min(Math.floor(24000 / printColumns), Math.round(target.height / pitch)));
+      }
       navierFluid?.setAspect(target.width / Math.max(target.height, 1));
       pointerBounds.left = bounds.left;
       pointerBounds.top = bounds.top;
@@ -1238,6 +1262,7 @@ const CreatorOSFieldCanvas = ({
 
     const handlePointerMove = (event) => {
       if (!pointerReactiveRef.current) return;
+      if (printWaves && (pausedRef.current || reducedMotion || isInteractiveTarget(event.target))) return;
       const next = readPointer(event);
       if (navierFluid && !pausedRef.current && !reducedMotion && !isInteractiveTarget(event.target)) {
         const from = navierPoint(pointer.sampleX, pointer.sampleY);
@@ -1271,7 +1296,13 @@ const CreatorOSFieldCanvas = ({
     const handlePointerDown = (event) => {
       if (!pointerReactiveRef.current || isMorphogenPaintActive()) return;
 
+      if (printWaves && (pausedRef.current || reducedMotion || isInteractiveTarget(event.target))) return;
       const next = readPointer(event);
+      if (printWaves) {
+        // Keep taps newest first. Birth times use the pause-aware field clock.
+        printWaves.copyWithin(3, 0, 9);
+        printWaves.set([next.x, next.y, localTime]);
+      }
       pointer.x = next.x;
       pointer.y = next.y;
       pointer.sampleX = next.x;
@@ -1376,6 +1407,7 @@ const CreatorOSFieldCanvas = ({
       pointer.lastActivityAt = performance.now();
       navierImpulse = [0, 0];
       energy = 0;
+      printWaves?.fill(-10);
       pulseAge = PULSE_LIFETIME_SECONDS + 1;
       forceRender = true;
     };
@@ -1390,6 +1422,7 @@ const CreatorOSFieldCanvas = ({
       navierFluid?.reset(seed);
       navierImpulse = [0, 0];
       energy = 0;
+      printWaves?.fill(-10);
       pulseAge = PULSE_LIFETIME_SECONDS + 1;
       pulseOrigin.x = 0.52;
       pulseOrigin.y = 0.52;
@@ -1762,11 +1795,17 @@ const CreatorOSFieldCanvas = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(activeDisplayProgram);
       gl.uniform2f(activeDisplayUniforms.u_res, canvas.width, canvas.height);
-      if (currentMode === HALFTONE_SUN_MODE) {
+      if (printWaves) {
+        if (reducedMotion || localTime >= 2.8) fromLattice = false;
+        gl.uniform2f(activeDisplayUniforms.u_grid, printColumns, printRows);
+        gl.uniform1f(activeDisplayUniforms.u_flight, fromLattice ? localTime / 2.8 : 1);
+        gl.uniform1i(activeDisplayUniforms.u_lattice, 0);
+        gl.uniform3fv(activeDisplayUniforms["u_waves[0]"], printWaves);
         gl.uniform1f(activeDisplayUniforms.u_printWidth, printWidth);
+        if (pausedRef.current || reducedMotion) printLight = lightRef.current;
       }
       gl.uniform1f(activeDisplayUniforms.u_time, localTime);
-      gl.uniform1f(activeDisplayUniforms.u_light, lightRef.current);
+      gl.uniform1f(activeDisplayUniforms.u_light, printWaves ? printLight : lightRef.current);
       gl.uniform1f(
         activeDisplayUniforms.u_intro,
         Math.min(1, introElapsed / INTRO_DURATION_SECONDS),
@@ -1962,7 +2001,16 @@ const CreatorOSFieldCanvas = ({
         1 / reactionSize,
         1 / reactionSize,
       );
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (printWaves) {
+        gl.clearColor(0.024 + printLight * 0.932, 0.026 + printLight * 0.916, 0.084 + printLight * 0.82, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.drawArrays(gl.POINTS, 0, printColumns * printRows);
+        gl.disable(gl.BLEND);
+      } else {
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       if (!hasPresented && !gl.isContextLost()) {
         hasPresented = true;
         setPresented(true);
@@ -2083,6 +2131,7 @@ const CreatorOSFieldCanvas = ({
           INTRO_DURATION_SECONDS,
           introElapsed + delta,
         );
+        if (printWaves) printLight += (lightRef.current - printLight) * (1 - Math.exp(-delta * 7));
         simulate(delta, performance.now(), presentationDelta);
         advanceReaction();
         glideSeason(presentationDelta);
@@ -2250,7 +2299,7 @@ const CreatorOSFieldCanvas = ({
       if (reactionProgram) gl.deleteProgram(reactionProgram);
       if (paintReactionProgram) gl.deleteProgram(paintReactionProgram);
     };
-  }, [contextVersion, rendererMode, activityScenes, morphogenExperience]);
+  }, [contextVersion, rendererMode, activityScenes, morphogenExperience, latticeFrame]);
 
   return (
     <div

@@ -41,6 +41,7 @@ jest.mock("./RuptureCanvas", () => {
 jest.mock("./CreatorOSFieldCanvas", () => {
   const ReactModule = require("react");
   return ({
+    latticeFrame,
     chiralHandedness = 1,
     chiralStructure = "classic",
     navierProgress = -1,
@@ -59,6 +60,7 @@ jest.mock("./CreatorOSFieldCanvas", () => {
         type: "button",
         "data-testid": "creatoros-field-renderer",
         "data-mode": String(mode),
+        "data-transfer": String(Boolean(latticeFrame)),
         "data-chiral-handedness": String(chiralHandedness),
         "data-chiral-structure": chiralStructure,
         "data-navier-progress": String(navierProgress),
@@ -96,7 +98,7 @@ jest.mock("./CreatorOSLavaLampCanvas", () => {
 
 jest.mock("./ProductionThemeCanvas", () => {
   const ReactModule = require("react");
-  return ({ theme, latticeAppearance, onFieldStateChange, paused, resetVersion }) =>
+  return ({ theme, latticeAppearance, onFieldStateChange, paused, resetVersion, onLatticeFrame }) =>
     ReactModule.createElement(
       "button",
       {
@@ -106,7 +108,7 @@ jest.mock("./ProductionThemeCanvas", () => {
         "data-lattice-appearance": latticeAppearance,
         "data-paused": paused ? "true" : "false",
         "data-reset-version": String(resetVersion),
-        onClick: () =>
+        onClick: () => onLatticeFrame ? onLatticeFrame({ width: 640, height: 320 }) :
           onFieldStateChange?.(theme === "dark" ? "warping" : "radiating"),
       },
       `${theme} production theme renderer`,
@@ -548,6 +550,40 @@ describe("DitherCanvasPage", () => {
     );
     expect(spectralOption).toHaveAttribute("aria-pressed", "false");
     expect(metalbloomOption).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("transfers the live lattice directly into the particle study", () => {
+    render(<DitherCanvasPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Radiant Lattice" }));
+    flushScrollFrame();
+    finishStudyTransition();
+    const lattice = screen.getByTestId("production-theme-renderer");
+    fireEvent.click(screen.getByRole("button", { name: "Transform into Halftone Sun" }));
+    flushScrollFrame();
+    expect(lattice).toHaveAttribute("data-paused", "false");
+    fireEvent.click(lattice);
+    expect(lattice).toHaveAttribute("data-paused", "true");
+    act(() => jest.advanceTimersByTime(420));
+    expect(screen.queryByTestId("production-theme-renderer")).toBeNull();
+    expect(screen.getByTestId("creatoros-field-renderer")).toHaveAttribute("data-transfer", "true");
+    expect(document.querySelector(".dither-study-scene")).toHaveAttribute("data-transition", "particle-transfer");
+  });
+
+  test("Halftone Sun keeps its paused frame and renderer across palette changes", () => {
+    render(<DitherCanvasPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Halftone Sun/ }));
+    flushScrollFrame();
+    finishStudyTransition();
+    const field = screen.getByTestId("creatoros-field-renderer");
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    const version = field.getAttribute("data-reset-version");
+    for (const mode of ["dark", "light"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Use ${mode} mode` }));
+      expect(screen.getByTestId("creatoros-field-renderer")).toBe(field);
+      expect(field).toHaveAttribute("data-theme-mode", mode);
+      expect(field).toHaveAttribute("data-paused", "true");
+      expect(field).toHaveAttribute("data-reset-version", version);
+    }
   });
 
   test("reveals Halftone Sun beneath Second Surface", () => {

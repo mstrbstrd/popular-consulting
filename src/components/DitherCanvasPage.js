@@ -224,8 +224,8 @@ const STUDIES = [
     initialState: "drifting",
     resetLabel: "Restart",
     description:
-      "Black ink on warm paper. A pink sun slips behind a ridge as the dots stretch and gather into folds.",
-    instruction: "Move to shift the folds · tap to send a ripple through the print",
+      "Each grain follows its own current. Some orbit the sun while others stream across the ridges below.",
+    instruction: "Move to scatter grains · tap to send waves through the field · switch modes for night or day",
   },
 ];
 
@@ -433,6 +433,13 @@ const DitherFieldLab = () => {
     MORPHOGEN_COLOR_B_DEFAULT,
   );
   const activeStudy = STUDIES[displayStudyIndex];
+  const [latticeFrame, setLatticeFrame] = useState(null);
+  const transferring = activeStudy.id === "light-theme"
+    && STUDIES[requestedStudyIndex].id === "halftone-sun"
+    && transitionPhase === "exiting" && !paused && !reducedMotionRef.current;
+  useEffect(() => {
+    if (!transferring && activeStudy.id !== "halftone-sun") setLatticeFrame(null);
+  }, [activeStudy.id, transferring]);
   const retainedStudy = useRef(null);
   retainedStudy.current = { index: requestedStudyIndex, paused };
   const saveToolState = navigation?.saveToolState;
@@ -745,6 +752,12 @@ const DitherFieldLab = () => {
       return;
     }
 
+    // Even an early click must give the visible lattice a final render pass.
+    if (activeStudy.id === "light-theme" && STUDIES[requestedStudyIndex].id === "halftone-sun") {
+      setTransitionPhase("idle");
+      return;
+    }
+
     // If a second menu choice arrives during the incoming reveal, show the
     // latest scene directly instead of completing an obsolete entrance and
     // launching another exit. Changing the study key restarts its entrance.
@@ -755,7 +768,7 @@ const DitherFieldLab = () => {
     setTransitionStyle(STUDY_TRANSITIONS[nextStudy.id].enter);
     setDisplayStudyIndex(requestedStudyIndex);
     setFieldState(nextStudy.initialState);
-  }, [displayStudyIndex, requestedStudyIndex, transitionPhase]);
+  }, [activeStudy.id, displayStudyIndex, requestedStudyIndex, transitionPhase]);
 
   useEffect(() => {
     if (transitionPhase !== "entering") return undefined;
@@ -838,7 +851,8 @@ const DitherFieldLab = () => {
     if (study.type === "production-theme") {
       return (
         <ProductionThemeCanvas
-          paused={rendererPaused}
+          onLatticeFrame={transferring && !latticeFrame ? setLatticeFrame : null}
+          paused={transferring ? Boolean(latticeFrame) : rendererPaused}
           resetVersion={resetVersion}
           theme={study.theme}
           latticeAppearance={study.id === "light-theme" && isDark ? "night" : "day"}
@@ -858,6 +872,7 @@ const DitherFieldLab = () => {
         paused={rendererPaused}
         resetVersion={resetVersion}
         mode={study.mode}
+        latticeFrame={study.id === "halftone-sun" && !asSecondSurface ? latticeFrame : null}
         metabloomPalette={metabloomPalette}
         contourPalette={contourPalette}
         tidalPalette={tidalPalette}
@@ -943,7 +958,8 @@ const DitherFieldLab = () => {
         <div
           key={activeStudy.id}
           className={`dither-study-scene is-${transitionPhase}`}
-          data-transition={transitionStyle}
+          data-transition={transferring || (activeStudy.id === "halftone-sun" && latticeFrame && transitionPhase === "entering")
+            ? "particle-transfer" : transitionStyle}
           data-direction={transitionDirection}
           aria-hidden="true"
         >
@@ -1001,6 +1017,15 @@ const DitherFieldLab = () => {
           <h1 id="rupture-title">{activeStudy.title}</h1>
           <p className="rupture-description">{activeDescription}</p>
           <p className="rupture-instruction">{activeInstruction}</p>
+          {activeStudy.id === "light-theme" && (
+            <button
+              type="button"
+              className="lattice-transform"
+              onClick={() => scrollToStudy(STUDIES.findIndex((study) => study.id === "halftone-sun"))}
+            >
+              Transform into Halftone Sun
+            </button>
+          )}
         </section>
 
         <nav className="dither-study-switcher" aria-label="Dither background studies">

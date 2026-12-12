@@ -243,8 +243,11 @@ describe("CreatorOSFieldCanvas", () => {
 
   test("prints Halftone Sun without overlaying a second dither grid", () => {
     const shader = specializeCreatorOSFieldFragmentShader(CREATOROS_FIELD_FRAGMENT_SHADER, 10);
-    expect(shader).toContain("u_printWidth");
-    expect(shader).toContain("fwidth(screen)");
+    expect(shader).toContain("gl_PointCoord");
+    const { HALFTONE_SUN_VERTEX } = require("./HalftoneSunShader");
+    expect(HALFTONE_SUN_VERTEX).toContain("gl_VertexID");
+    expect(HALFTONE_SUN_VERTEX).toContain("textureLod(u_lattice,source");
+    expect(HALFTONE_SUN_VERTEX).toContain("gl_PointSize");
     expect(shader).not.toContain("bayer8");
   });
 

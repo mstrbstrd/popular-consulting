@@ -342,12 +342,17 @@
   image-rendering: auto;
 }
 
+[data-theme="dark"] .creatoros-field-mode-10.is-fallback {
+  --print-ink: #808aff;
+  --print-ground: #060717;
+}
+
 .creatoros-field-mode-10.is-fallback .creatoros-field-fallback {
   filter: none;
   background:
-    radial-gradient(ellipse 38% 54% at 66% 96%, #070609 0 96%, transparent 97%),
-    radial-gradient(ellipse 52% 61% at 5% 106%, #070609 0 96%, transparent 97%),
+    radial-gradient(ellipse 38% 54% at 66% 96%, var(--print-ink, #070609) 0 96%, transparent 97%),
+    radial-gradient(ellipse 52% 61% at 5% 106%, var(--print-ink, #070609) 0 96%, transparent 97%),
     radial-gradient(circle at 79% 46%, #ff5eda 0 14vmin, transparent 14.1vmin),
-    radial-gradient(circle, #070609 26%, transparent 28%) 0 0 / 9px 9px,
-    #f4f0e7;
+    radial-gradient(circle, var(--print-ink, #070609) 26%, transparent 28%) 0 0 / 9px 9px,
+    var(--print-ground, #f4f0e7);
 }

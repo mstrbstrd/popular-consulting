@@ -57,8 +57,10 @@ const ProductionThemeCanvas = ({
   claimBackgroundOwnership = true,
   onFieldStateChange = NOOP,
   pointerReactive = true,
+  onLatticeFrame = null,
   latticeAppearance = "day",
 }) => {
+  const captureRef = React.useRef(null);
   const hostRef = React.useRef(null);
   const canvasRef = React.useRef(null);
   const runtimeRef = React.useRef(null);
@@ -183,6 +185,28 @@ const ProductionThemeCanvas = ({
           onFailure: failLocally,
           windowObject: window,
         });
+        if (selectedTheme === "light") {
+          const render = guardedPass.render;
+          guardedPass.render = (...args) => {
+            const result = render(...args);
+            // Copy while the WebGL drawing buffer is still valid. No ongoing
+            // readback, preserved buffers or second live renderer are needed.
+            const capture = captureRef.current;
+            if (capture && !fallbackStarted) {
+              captureRef.current = null;
+              const frame = document.createElement("canvas");
+              const scale = Math.min(1, 640 / Math.max(canvas.width, canvas.height));
+              frame.width = Math.max(1, Math.round(canvas.width * scale));
+              frame.height = Math.max(1, Math.round(canvas.height * scale));
+              const context = frame.getContext("2d");
+              if (context) {
+                context.drawImage(canvas, 0, 0, frame.width, frame.height);
+                capture(frame);
+              }
+            }
+            return result;
+          };
+        }
         releasePass = candidateRuntime.registerPass(guardedPass);
         if (pausedRef.current) {
           candidateRuntime.scheduler?.suspend(PAUSE_REASON);
@@ -214,6 +238,12 @@ const ProductionThemeCanvas = ({
     resetVersion,
     selectedTheme,
   ]);
+
+  React.useEffect(() => {
+    captureRef.current = onLatticeFrame;
+    if (onLatticeFrame) runtimeRef.current?.invalidate("lattice-transfer");
+    return () => { captureRef.current = null; };
+  }, [onLatticeFrame]);
 
   React.useEffect(() => {
     runtimeRef.current?.setSection(normalizedSection);

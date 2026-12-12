@@ -124,3 +124,18 @@ test("changing ownership mode releases only this renderer's claim", () => {
   releaseBackground();
   expect(document.documentElement).not.toHaveAttribute(LIVE_BACKGROUND_RENDERER_ATTRIBUTE);
 });
+
+test("captures one bounded lattice frame without recreating the live renderer", () => {
+  const capture = jest.fn();
+  const drawImage = jest.fn();
+  const { rerender, container } = render(<ProductionThemeCanvas theme="light" />);
+  act(() => jest.advanceTimersByTime(60));
+  HTMLCanvasElement.prototype.getContext.mockReturnValueOnce({ drawImage });
+  rerender(<ProductionThemeCanvas theme="light" onLatticeFrame={capture} />);
+  act(() => jest.advanceTimersByTime(120));
+  expect(createVisualRuntimeLightPass).toHaveBeenCalledTimes(1);
+  expect(capture).toHaveBeenCalledTimes(1);
+  const frame = capture.mock.calls[0][0];
+  expect(Math.max(frame.width, frame.height)).toBeLessThanOrEqual(640);
+  expect(drawImage).toHaveBeenCalledWith(container.querySelector("canvas"), 0, 0, frame.width, frame.height);
+});

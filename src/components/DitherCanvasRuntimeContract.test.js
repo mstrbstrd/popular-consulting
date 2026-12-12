@@ -182,7 +182,7 @@ describe("Dither Field Lab runtime invariants", () => {
     expect(field).toContain("paintDisplayProgram = paintProgramsRequired");
     expect(field).toContain("paintReactionProgram = paintProgramsRequired");
     expect(field).toContain('const rendererMode = activityScenes ? "metabloom-scenes" : mode');
-    expect(field).toContain("[contextVersion, rendererMode, activityScenes, morphogenExperience]");
+    expect(field).toContain("[contextVersion, rendererMode, activityScenes, morphogenExperience, latticeFrame]");
   });
 
   test("full-screen compositor promotion exists only during transitions", () => {
