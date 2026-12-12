@@ -48,6 +48,51 @@ const createEnvironment = ({ reducedMotion = false } = {}) => {
 };
 
 describe("visual runtime scheduler", () => {
+  test.each([[60, 24], [120, 24], [60, 30], [144, 30]])(
+    "paces continuous work on a %i Hz display at %i fps without drift",
+    (refreshRate, fps) => {
+      const environment = createEnvironment();
+      const onFrame = jest.fn(() => ({ continue: true }));
+      const scheduler = createVisualRuntimeScheduler({
+        ...environment, onFrame, frameIntervalMs: 1000 / fps,
+      });
+      scheduler.start();
+      scheduler.invalidate("mount");
+      for (let index = 0; index <= 2 * refreshRate; index += 1) {
+        environment.flushFrame(Math.round(index * 10000 / refreshRate) / 10);
+      }
+      expect(onFrame).toHaveBeenCalledTimes(1 + 2 * fps);
+      expect(onFrame.mock.calls.reduce((ms, [frame]) => ms + frame.deltaMs, 0)).toBeCloseTo(2000);
+      expect(environment.pendingFrames()).toBe(1);
+      scheduler.dispose();
+      expect(environment.pendingFrames()).toBe(0);
+    },
+  );
+
+  test("presents input immediately, then resumes without replaying hidden frames", () => {
+    const environment = createEnvironment();
+    const onFrame = jest.fn(() => ({ continue: true }));
+    const scheduler = createVisualRuntimeScheduler({
+      ...environment, onFrame, frameIntervalMs: 1000 / 24,
+    });
+    scheduler.start();
+    scheduler.invalidate("mount");
+    environment.flushFrame(0);
+    environment.flushFrame(8);
+    expect(onFrame).toHaveBeenCalledTimes(1);
+    scheduler.invalidate("light-ripple");
+    environment.flushFrame(16);
+    expect(onFrame).toHaveBeenLastCalledWith(expect.objectContaining({ deltaMs: 16 }));
+    environment.setVisible(false);
+    expect(environment.pendingFrames()).toBe(0);
+    environment.setVisible(true);
+    environment.flushFrame(5000);
+    environment.flushFrame(5016);
+    expect(onFrame).toHaveBeenCalledTimes(3);
+    expect(onFrame).toHaveBeenLastCalledWith(expect.objectContaining({ deltaMs: 0 }));
+    scheduler.dispose();
+  });
+
   test("coalesces invalidations into one frame and returns to idle", () => {
     const environment = createEnvironment();
     const onFrame = jest.fn(() => ({ continue: false }));

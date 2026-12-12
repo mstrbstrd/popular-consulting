@@ -48,7 +48,7 @@ const cleanupVisualRuntimeGpuEvidence =
 // own two live full-screen contexts.
 initVisualRuntimeShellPolicy();
 
-// Stage three's light candidate remains explicit-only. Capture initialization
+// The separate light comparison harness remains explicit-only. Capture initialization
 // pins the requested theme and uses the existing section-dot contract before
 // the shell renders its deterministic comparison frame.
 const cleanupVisualRuntimeLightPolicy = initVisualRuntimeLightPolicy();

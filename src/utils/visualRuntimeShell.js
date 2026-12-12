@@ -42,6 +42,7 @@ export class VisualRuntimeShell {
     rendererId = VISUAL_RUNTIME_SHELL_RENDERER_ID,
     maxDevicePixelRatio = 1.5,
     maxPixels = 1_000_000,
+    frameIntervalMs = 0,
     claimOwnership = claimLiveBackgroundRenderer,
   } = {}) {
     if (!windowObject || !documentObject || !host || !canvas) {
@@ -58,6 +59,7 @@ export class VisualRuntimeShell {
       normalizePassId(rendererId) || VISUAL_RUNTIME_SHELL_RENDERER_ID;
     this.maxDevicePixelRatio = maxDevicePixelRatio;
     this.maxPixels = maxPixels;
+    this.frameIntervalMs = frameIntervalMs;
     this.claimOwnership = claimOwnership;
     this.releaseOwnership = null;
     this.gl = null;
@@ -145,6 +147,7 @@ export class VisualRuntimeShell {
       this.releaseOwnership = this.claimOwnership(this.rendererId);
       this.renderTargetPool = new VisualRuntimeRenderTargetPool(this.gl);
       this.scheduler = createVisualRuntimeScheduler({
+        frameIntervalMs: this.frameIntervalMs,
         windowObject: this.windowObject,
         documentObject: this.documentObject,
         onFrame: (frame) => this.renderFrame(frame),

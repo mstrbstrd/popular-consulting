@@ -65,7 +65,7 @@ describe("persistent dark-mode black-hole invariants", () => {
       .toEqual({ x: 0.12, y: 0.91 });
     expect(componentSource).toContain("if (popcanRouteRef.current) return;");
     expect(componentSource).toContain("popcan: popcanRouteRef.current");
-    expect(componentSource).toContain("time: calibration || reduced ? 8 : timestamp * 0.001");
+    expect(componentSource).toContain("time: calibration || reduced ? 8 : (timestamp - pausedMs) * 0.001");
   });
 
   test("Popcan drawing prioritizes the 2D canvas without pausing WebGL or leaking listeners", () => {

@@ -4,7 +4,7 @@
 
 The dark transport and material candidate is implemented, but it remains explicit-only. This checkpoint adds repeatable evidence collection. It does not enable the candidate for normal visitors and it does not treat hosted, software-rendered, or virtualized GPU output as rollout evidence.
 
-The production default remains the canonical black-hole renderer.
+The evidence baseline remains the canonical black-hole renderer. The [paired-ray background](visual-runtime-migration.md#runtime-selection-contract) is excluded from this experiment.
 
 ## Physical evidence command
 

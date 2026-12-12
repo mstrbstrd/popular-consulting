@@ -190,6 +190,7 @@ export const advanceVisualRuntimeLightAnimation = (
     timestamp = 0,
     section = 0,
     mobile = false,
+    immersiveLight = false,
     reducedMotion = readReducedMotion(),
   } = {},
 ) => {
@@ -229,7 +230,12 @@ export const advanceVisualRuntimeLightAnimation = (
     return state;
   }
 
-  const lerp = VISUAL_RUNTIME_LIGHT_FIXED.parameterLerp;
+  const elapsedSeconds = Math.max(0, Number(deltaMs) || 0) / 1000;
+  const deltaSeconds = Math.min(elapsedSeconds, 1 / 15);
+  // The shared background has a device-specific cadence. Preserve the
+  // authored 60 Hz motion even when fewer frames are presented.
+  const steps = immersiveLight ? elapsedSeconds * 60 : 1;
+  const lerp = 1 - Math.pow(1 - VISUAL_RUNTIME_LIGHT_FIXED.parameterLerp, steps);
 
   params.speed += (target.speed - params.speed) * lerp;
   params.contrast += (target.contrast - params.contrast) * lerp;
@@ -237,7 +243,12 @@ export const advanceVisualRuntimeLightAnimation = (
   params.rainbowSpeed +=
     (target.rainbowSpeed - params.rainbowSpeed) * lerp;
 
-  if (params.shapeB !== target.shape) {
+  if (immersiveLight && params.shapeA === target.shape && params.shapeB !== target.shape) {
+    // Reverse the same pair without snapping to the dominant scene.
+    params.shapeA = params.shapeB;
+    params.shapeB = target.shape;
+    params.shapeMix = 1 - params.shapeMix;
+  } else if (params.shapeB !== target.shape) {
     params.shapeA = params.shapeMix > 0.5
       ? params.shapeB
       : params.shapeA;
@@ -246,7 +257,7 @@ export const advanceVisualRuntimeLightAnimation = (
   }
   if (params.shapeA !== params.shapeB) {
     params.shapeMix = Math.min(
-      params.shapeMix + VISUAL_RUNTIME_LIGHT_FIXED.shapeBlendStep,
+      params.shapeMix + VISUAL_RUNTIME_LIGHT_FIXED.shapeBlendStep * steps,
       1,
     );
     if (params.shapeMix >= 1) {
@@ -255,10 +266,6 @@ export const advanceVisualRuntimeLightAnimation = (
     }
   }
 
-  const deltaSeconds = Math.min(
-    Math.max(0, Number(deltaMs) || 0) / 1000,
-    1 / 15,
-  );
   state.timeSeconds += deltaSeconds * params.speed;
   state.hueOffset =
     (state.hueOffset +

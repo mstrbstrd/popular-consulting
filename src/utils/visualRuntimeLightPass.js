@@ -130,6 +130,7 @@ export const createVisualRuntimeLightPass = ({
   windowObject = typeof window === "undefined" ? null : window,
   documentObject = typeof document === "undefined" ? null : document,
   mobile = false,
+  immersiveLight = false,
   captureState = null,
   pointerReactive = () => true,
   latticeAppearance = () => "day",
@@ -140,12 +141,6 @@ export const createVisualRuntimeLightPass = ({
       "optimized light pass requires a context, host, canvas, and browser runtime",
     );
   }
-  if (!gl.getExtension("EXT_color_buffer_float")) {
-    throw new Error(
-      "optimized light pass requires EXT_color_buffer_float",
-    );
-  }
-
   const animation = createVisualRuntimeLightAnimationState();
   const cellSize = resolveVisualRuntimeLightCellSize({ mobile });
   const ripples = [];
@@ -203,13 +198,7 @@ export const createVisualRuntimeLightPass = ({
   let drawCalls = 0;
   let lastSceneSampleRatio = 0;
 
-  const disposeGpuResources = () => {
-    if (fieldProgram) gl.deleteProgram(fieldProgram);
-    if (compositeProgram) gl.deleteProgram(compositeProgram);
-    if (vertexBuffer) gl.deleteBuffer(vertexBuffer);
-    if (vertexArray) gl.deleteVertexArray(vertexArray);
-    if (atlas?.texture) gl.deleteTexture(atlas.texture);
-
+  const clearGpuHandles = () => {
     fieldProgram = null;
     compositeProgram = null;
     fieldUniforms = null;
@@ -220,8 +209,22 @@ export const createVisualRuntimeLightPass = ({
     atlas = null;
   };
 
+  const disposeGpuResources = () => {
+    if (fieldProgram) gl.deleteProgram(fieldProgram);
+    if (compositeProgram) gl.deleteProgram(compositeProgram);
+    if (vertexBuffer) gl.deleteBuffer(vertexBuffer);
+    if (vertexArray) gl.deleteVertexArray(vertexArray);
+    if (atlas?.texture) gl.deleteTexture(atlas.texture);
+    clearGpuHandles();
+  };
+
   const initializeGpuResources = () => {
-    disposeGpuResources();
+    // Restored contexts invalidate every previous handle and extension.
+    // Deleting old programs in the new context raises INVALID_OPERATION.
+    clearGpuHandles();
+    if (!gl.getExtension("EXT_color_buffer_float")) {
+      throw new Error("optimized light pass requires EXT_color_buffer_float");
+    }
     fieldProgram = createProgram(
       gl,
       VISUAL_RUNTIME_LIGHT_FIELD_SHADER,
@@ -241,6 +244,7 @@ export const createVisualRuntimeLightPass = ({
       "u_shapeB",
       "u_shapeMix",
       "u_rippleCount",
+      "u_immersive",
     ]);
     rippleUniforms = Array.from({ length: 12 }, (_, index) =>
       gl.getUniformLocation(fieldProgram, `u_ripples[${index}]`),
@@ -254,7 +258,7 @@ export const createVisualRuntimeLightPass = ({
       "u_hueOffset",
       "u_contrast",
       "u_shapeMix",
-      "u_rainbowSpeed",
+      "u_immersive",
       "u_reveal",
       "u_latticeNight",
       "u_charCount",
@@ -279,39 +283,44 @@ export const createVisualRuntimeLightPass = ({
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     atlas = createAtlasTexture(gl, documentObject);
+    gl.useProgram(fieldProgram);
+    gl.uniform1i(fieldUniforms.u_immersive, immersiveLight ? 1 : 0);
+    gl.useProgram(compositeProgram);
+    gl.uniform1i(compositeUniforms.u_immersive, immersiveLight ? 1 : 0);
+    gl.uniform1i(compositeUniforms.u_field, 0);
+    gl.uniform1i(compositeUniforms.u_atlas, 1);
+    gl.uniform1i(compositeUniforms.u_charCount, CHARSET.length);
+    gl.uniform1i(compositeUniforms.u_atlasCols, atlas.atlasCols);
+    gl.uniform1i(compositeUniforms.u_atlasRows, atlas.atlasRows);
   };
 
   const ensureFieldTarget = (renderTargets) => {
     if (!renderTargets) {
       throw new Error("optimized light field target pool is unavailable");
     }
-    const nextFieldSize = resolveVisualRuntimeLightFieldSize({
+    fieldSize = resolveVisualRuntimeLightFieldSize({
       width: canvas.width,
       height: canvas.height,
       cellSize,
     });
-    const poolChanged = fieldTargetPool !== renderTargets;
-    const sizeChanged =
-      !fieldSize ||
-      fieldSize.width !== nextFieldSize.width ||
-      fieldSize.height !== nextFieldSize.height;
-
-    if (poolChanged) {
-      fieldTarget = null;
-      fieldTargetPool = renderTargets;
-    }
-    if (!fieldTarget || sizeChanged) {
-      fieldTarget = renderTargets.acquire(FIELD_TARGET_KEY, {
-        width: nextFieldSize.width,
-        height: nextFieldSize.height,
-        internalFormat: gl.RGBA32F,
-        format: gl.RGBA,
-        type: gl.FLOAT,
-        minFilter: gl.NEAREST,
-        magFilter: gl.NEAREST,
-      });
-      fieldSize = nextFieldSize;
-    }
+    fieldTargetPool = renderTargets;
+    fieldTarget = renderTargets.acquire(FIELD_TARGET_KEY, {
+      width: fieldSize.width,
+      height: fieldSize.height,
+      internalFormat: gl.RGBA32F,
+      format: gl.RGBA,
+      type: gl.FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
+    lastSceneSampleRatio = resolveVisualRuntimeLightSceneSampleBudget({
+      width: canvas.width,
+      height: canvas.height,
+      fieldWidth: fieldSize.width,
+      fieldHeight: fieldSize.height,
+    }).reduction;
+    host.dataset.visualRuntimeLightFieldWidth = String(fieldSize.width);
+    host.dataset.visualRuntimeLightFieldHeight = String(fieldSize.height);
     return fieldTarget;
   };
 
@@ -373,6 +382,14 @@ export const createVisualRuntimeLightPass = ({
     invalidate("light-ripple");
   };
 
+  // A failed setup must leave the fallback free to own all reveal hooks.
+  try {
+    initializeGpuResources();
+  } catch (error) {
+    disposeGpuResources();
+    throw error;
+  }
+
   registerGlobal("__ditherRaiseCanvas", raiseCanvas);
   registerGlobal("__ditherLowerCanvas", lowerCanvas);
   registerGlobal("__ditherRevealIn", revealIn);
@@ -382,24 +399,20 @@ export const createVisualRuntimeLightPass = ({
   registerGlobal("__addDitherRipple", addRipple);
 
   const updatePipelineAttributes = (state) => {
-    host.dataset.visualRuntimeLightPipeline = state;
-    canvas.dataset.visualRuntimeLightPipeline = state;
-    if (fieldSize) {
-      host.dataset.visualRuntimeLightFieldWidth = String(fieldSize.width);
-      host.dataset.visualRuntimeLightFieldHeight = String(fieldSize.height);
+    if (host.dataset.visualRuntimeLightPipeline !== state) {
+      host.dataset.visualRuntimeLightPipeline = state;
+      canvas.dataset.visualRuntimeLightPipeline = state;
+      host.dataset.visualRuntimeLightPresented = String(presentedFrames > 0);
     }
     host.dataset.visualRuntimeLightFrameCount = String(presentedFrames);
-    host.dataset.visualRuntimeLightPresented = String(
-      presentedFrames > 0,
-    );
   };
 
-  initializeGpuResources();
   updatePipelineAttributes("ready");
 
   const render = ({
     timestamp,
     deltaMs,
+    reducedMotion,
     theme,
     section,
     renderTargets,
@@ -419,6 +432,8 @@ export const createVisualRuntimeLightPass = ({
         deltaMs,
         section,
         mobile,
+        immersiveLight,
+        reducedMotion,
       });
       for (let index = ripples.length - 1; index >= 0; index -= 1) {
         if (animation.timeSeconds - ripples[index].birth >= 10) {
@@ -432,7 +447,10 @@ export const createVisualRuntimeLightPass = ({
       callback?.();
     }
 
-    const target = ensureFieldTarget(renderTargets);
+    // The shell calls resize on drawing-buffer changes and context recovery.
+    const target = fieldTarget && fieldTargetPool === renderTargets
+      ? fieldTarget
+      : ensureFieldTarget(renderTargets);
     const time = animation.timeSeconds % 1000;
     const params = animation.params;
 
@@ -457,7 +475,7 @@ export const createVisualRuntimeLightPass = ({
         rippleUniforms[index],
         ripple.x,
         ripple.y,
-        ripple.birth % 1000,
+        time - (animation.timeSeconds - ripple.birth),
       );
     });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -467,10 +485,8 @@ export const createVisualRuntimeLightPass = ({
     gl.useProgram(compositeProgram);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, target.texture);
-    gl.uniform1i(compositeUniforms.u_field, 0);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, atlas.texture);
-    gl.uniform1i(compositeUniforms.u_atlas, 1);
     gl.uniform2f(compositeUniforms.u_res, canvas.width, canvas.height);
     gl.uniform2i(
       compositeUniforms.u_fieldSize,
@@ -484,31 +500,18 @@ export const createVisualRuntimeLightPass = ({
     );
     gl.uniform1f(compositeUniforms.u_contrast, params.contrast);
     gl.uniform1f(compositeUniforms.u_shapeMix, params.shapeMix);
-    gl.uniform1f(
-      compositeUniforms.u_rainbowSpeed,
-      params.rainbowSpeed,
-    );
     gl.uniform1f(compositeUniforms.u_reveal, animation.reveal);
     gl.uniform1f(compositeUniforms.u_latticeNight, latticeAppearance() === "night" ? 1 : 0);
-    gl.uniform1i(compositeUniforms.u_charCount, CHARSET.length);
-    gl.uniform1i(compositeUniforms.u_atlasCols, atlas.atlasCols);
-    gl.uniform1i(compositeUniforms.u_atlasRows, atlas.atlasRows);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null);
     presentedFrames += 1;
     drawCalls += 2;
-    lastSceneSampleRatio = resolveVisualRuntimeLightSceneSampleBudget({
-      width: canvas.width,
-      height: canvas.height,
-      fieldWidth: fieldSize.width,
-      fieldHeight: fieldSize.height,
-    }).reduction;
     updatePipelineAttributes(
       pinnedCapture ? "captured" : "running",
     );
-    return { continue: !pinnedCapture };
+    return { continue: !pinnedCapture && !animation.revealHidden };
   };
 
   return {

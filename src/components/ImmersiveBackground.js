@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { hasHardwareWebGL, isMobileTier } from '../utils/deviceTier';
 import { shouldAttemptWebGL } from '../utils/graphicsPolicy';
+import { visualCaptureState } from '../utils/visualCapturePolicy';
+import { visualRuntimePolicy, VISUAL_RUNTIME_MODES } from '../utils/visualRuntimePolicy';
 import { shouldUseHighFidelityMobileLight } from '../utils/mobileGraphicsCapability';
 import { LOGIN_SECTION_INDEX, LOGIN_DITHER_SECTION } from '../utils/loginScene';
 import ManagedDitherBackground from './ManagedDitherBackground';
@@ -57,7 +59,7 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
     if (transitionPhase === 'covering' && !reduced) window.__ditherRevealOut?.(null, { durationMs: 650, fromCurrent: !wasExiting, hold: true });
     else if (wasExiting && !isExiting) window.__ditherRevealIn?.({ durationMs: reduced ? 1 : 650, fromCurrent: true });
   }, [isDark, transitionPhase]);
-  const [mobileLightRuntimeFailed, setMobileLightRuntimeFailed] = useState(false);
+  const [lightRuntimeFailed, setLightRuntimeFailed] = useState(false);
   const [forcedColors, setForcedColors] = useState(() => Boolean(window.matchMedia?.('(forced-colors: active)')?.matches));
   useEffect(() => {
     const query = window.matchMedia?.('(forced-colors: active)');
@@ -79,23 +81,26 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
     navigatorObject:
       typeof navigator === "undefined" ? null : navigator,
   });
-  const shouldUseMobileLight =
+  // Sample the field once per glyph. Keep explicit comparisons on their
+  // original renderers, including the legacy Login/Orb section mapping.
+  const shouldUseLightField =
     shouldUseDither &&
-    mobileLightEligible &&
-    !mobileLightRuntimeFailed;
-  const shouldUseLegacyDither =
-    shouldUseDither && !shouldUseMobileLight;
-  const mobileLightRuntimeState = shouldUseMobileLight
+    visualRuntimePolicy.requested === VISUAL_RUNTIME_MODES.AUTO &&
+    !visualCaptureState.active &&
+    (!isMobileTier || mobileLightEligible) &&
+    !lightRuntimeFailed;
+  const shouldUseLegacyDither = shouldUseDither && !shouldUseLightField;
+  const mobileLightRuntimeState = isMobileTier && shouldUseLightField
     ? "high-fidelity"
     : shouldUseDither && isMobileTier
-      ? mobileLightRuntimeFailed
+      ? lightRuntimeFailed
         ? "compatibility-fallback"
         : "compatibility"
       : "inactive";
   const fallbackColors = isDark ? CSS_SECTION_DARK : CSS_SECTION_LIGHT;
 
-  const handleMobileLightStateChange = React.useCallback((state) => {
-    if (state === "fallback") setMobileLightRuntimeFailed(true);
+  const handleLightStateChange = React.useCallback((state) => {
+    if (state === "fallback") setLightRuntimeFailed(true);
   }, []);
 
   return <>
@@ -142,14 +147,15 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
           </div>
         )}
 
-        {shouldUseMobileLight && (
-          <div className="background-mobile-light-live">
+        {shouldUseLightField && (
+          <div className="background-dither-live">
             <ProductionThemeCanvas
               theme="light"
               activeSection={activeSection}
               highFidelityLight
-              runtimeScope="mobile-index"
-              onFieldStateChange={handleMobileLightStateChange}
+              immersiveLight
+              runtimeScope={isMobileTier ? "mobile-index" : "desktop-index"}
+              onFieldStateChange={handleLightStateChange}
               pointerReactive={pointerReactive}
             />
           </div>
@@ -177,7 +183,6 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
         .fixed-background,
         .background-css-fallback,
         .background-dither-live,
-        .background-mobile-light-live,
         .background-popcan-lattice-live,
         .glass-overlay,
         .glass-gradient {
@@ -245,7 +250,6 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
         }
 
         .background-dither-live,
-        .background-mobile-light-live,
         .background-popcan-lattice-live {
           pointer-events: none;
         }
@@ -262,12 +266,18 @@ export default function ImmersiveBackground({ activeSection = 0, pathname = wind
 
         .glass-overlay {
           z-index: 3;
-          backdrop-filter: blur(2px) saturate(100%);
-          -webkit-backdrop-filter: blur(2px) saturate(100%);
+          -webkit-backdrop-filter: blur(${shouldUseLightField ? "1.5px" : "2px"});
+          backdrop-filter: blur(${shouldUseLightField ? "1.5px" : "2px"});
           pointer-events: none;
           overflow: hidden;
           opacity: 0;
           animation: fadeIn 0.9s ease-out 2.1s forwards;
+        }
+
+        /* The paired pass already feathers the grid before linear upscaling. */
+        .immersive-background:has(canvas[data-ray-mode="paired"]) .glass-overlay {
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
         }
 
         .glass-gradient {

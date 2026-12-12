@@ -2,7 +2,7 @@
 
 ## Status
 
-The optimized dark transport and material candidate remains explicit-only. Normal visitors continue to receive the canonical black-hole renderer.
+The optimized dark transport and material candidate remains explicit-only. The [automatic dark background](visual-runtime-migration.md#runtime-selection-contract) uses a separate paired-ray path.
 
 GitHub-hosted macOS runners expose a virtualized graphics device. Retained evidence identified:
 

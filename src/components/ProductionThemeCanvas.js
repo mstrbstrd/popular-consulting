@@ -52,6 +52,7 @@ const ProductionThemeCanvas = ({
   resetVersion = 0,
   activeSection = 0,
   highFidelityLight = false,
+  immersiveLight = false,
   runtimeScope = "dither-canvas",
   claimBackgroundOwnership = true,
   onFieldStateChange = NOOP,
@@ -139,6 +140,7 @@ const ProductionThemeCanvas = ({
         host,
         canvas,
         rendererId,
+        frameIntervalMs: immersiveLight ? shaderRuntimeProfile.frameIntervalMs : 0,
         // Embedded studies share the shader without owning document scrolling.
         claimOwnership: claimBackgroundOwnership ? undefined : NOOP,
         maxDevicePixelRatio:
@@ -171,6 +173,7 @@ const ProductionThemeCanvas = ({
                 host,
                 canvas,
                 mobile: isMobileTier && !highFidelityLight,
+                immersiveLight,
                 pointerReactive: () => pointerReactiveRef.current,
                 latticeAppearance: () => latticeAppearanceRef.current,
                 invalidate: (reason) => candidateRuntime.invalidate(reason),
@@ -205,6 +208,7 @@ const ProductionThemeCanvas = ({
   }, [
     claimBackgroundOwnership,
     highFidelityLight,
+    immersiveLight,
     onFieldStateChange,
     rendererId,
     resetVersion,

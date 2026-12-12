@@ -5,6 +5,7 @@ import {
   tickBlackHolePipeline,
 } from "./blackHoleFramePump";
 import {
+  BLACK_HOLE_RENDER_SCHEDULES,
   BLACK_HOLE_SCHEDULE_SESSION_KEY,
   chooseBlackHoleRenderSchedule,
   createBlackHoleTiles,
@@ -18,6 +19,10 @@ import {
   PRESENT_FRAGMENT_SHADER,
   PRESENT_VERTEX_SHADER,
 } from "./blackHoleShader";
+import {
+  BLACK_HOLE_COMPOSITE_SHADER,
+  BLACK_HOLE_PAIRED_SHADER,
+} from "./blackHoleImmersiveShaders";
 import {
   createBlackHoleContext,
   createProgram,
@@ -39,7 +44,7 @@ const clearTarget = (gl, target) => {
 };
 
 export class BlackHolePipeline {
-  constructor({ canvas, getFrameInput }) {
+  constructor({ canvas, getFrameInput, immersive = false, recovering = false, frameIntervalMs = 0 }) {
     this.canvas = canvas;
     this.getFrameInput = getFrameInput;
     this.gl = null;
@@ -54,6 +59,8 @@ export class BlackHolePipeline {
     this.tiles = [];
     this.tileCursor = 0;
     this.frameSnapshot = null;
+    this.frontSnapshot = null;
+    this.frameDirty = true;
     this.pendingSync = null;
     this.pendingCompletesFrame = false;
     this.frameInProgress = false;
@@ -64,10 +71,17 @@ export class BlackHolePipeline {
 
     const search = typeof window !== "undefined" ? window.location.search : "";
     this.forcedScheduleId = readBlackHoleScheduleOverride(search);
-    this.schedule = resolveBlackHoleRenderSchedule({
+    this.schedule = recovering ? BLACK_HOLE_RENDER_SCHEDULES.recovery : resolveBlackHoleRenderSchedule({
       search,
       storedSchedule: safeSessionGet(BLACK_HOLE_SCHEDULE_SESSION_KEY),
     });
+    this.paired = immersive && !this.forcedScheduleId && this.schedule.id !== "recovery";
+    this.frameIntervalMs = this.paired ? frameIntervalMs : 0;
+    // Learn from real, non-blocking batch fences. Never use these timings to
+    // select a schedule for the more expensive reference or standalone scenes.
+    if (this.paired) this.schedule = BLACK_HOLE_RENDER_SCHEDULES.balanced;
+    this.readyBatches = 0;
+    this.waitedPolls = 0;
   }
 
   initialize() {
@@ -77,14 +91,14 @@ export class BlackHolePipeline {
     const gl = this.gl;
     this.sceneProgram = createProgram(
       gl,
-      BLACK_HOLE_VERTEX_SHADER,
-      BLACK_HOLE_FRAGMENT_SHADER,
+      this.paired ? PRESENT_VERTEX_SHADER : BLACK_HOLE_VERTEX_SHADER,
+      this.paired ? BLACK_HOLE_PAIRED_SHADER : BLACK_HOLE_FRAGMENT_SHADER,
       "scene",
     );
     this.presentProgram = createProgram(
       gl,
       PRESENT_VERTEX_SHADER,
-      PRESENT_FRAGMENT_SHADER,
+      this.paired ? BLACK_HOLE_COMPOSITE_SHADER : PRESENT_FRAGMENT_SHADER,
       "present",
     );
     if (!this.sceneProgram || !this.presentProgram) {
@@ -115,6 +129,13 @@ export class BlackHolePipeline {
       lightMode: gl.getUniformLocation(this.sceneProgram, "u_lightMode"),
     };
     this.presentFrameUniform = gl.getUniformLocation(this.presentProgram, "u_frame");
+    if (this.paired) {
+      this.presentRightUniform = gl.getUniformLocation(this.presentProgram, "u_right");
+      this.presentTimeUniform = gl.getUniformLocation(this.presentProgram, "u_time");
+      this.presentSizeUniform = gl.getUniformLocation(this.presentProgram, "u_res");
+    }
+    this.canvas.dataset.rayMode = this.paired ? "paired" : "reference";
+    this.canvas.style.imageRendering = this.paired ? "auto" : "pixelated";
     this.updateDataset();
     return true;
   }
@@ -141,7 +162,7 @@ export class BlackHolePipeline {
       this.resizeDirty = true;
     }
     this.updateDataset();
-    if (!this.forcedScheduleId && nextSchedule.id !== "calibration") {
+    if (!this.paired && !this.forcedScheduleId && nextSchedule.id !== "calibration") {
       safeSessionSet(
         BLACK_HOLE_SCHEDULE_SESSION_KEY,
         JSON.stringify({ id: nextSchedule.id }),
@@ -186,23 +207,35 @@ export class BlackHolePipeline {
     }
 
     const gl = this.gl;
+    if (this.paired) {
+      this.readyBatches = 0;
+      this.waitedPolls = 0;
+      if (target.width * target.height > this.canvas.width * this.canvas.height &&
+          this.schedule.tilesPerBatch > BLACK_HOLE_RENDER_SCHEDULES.balanced.tilesPerBatch) {
+        this.applySchedule(BLACK_HOLE_RENDER_SCHEDULES.balanced);
+      }
+    }
     destroyRenderTarget(gl, this.frontTarget);
     destroyRenderTarget(gl, this.backTarget);
     this.canvas.width = target.width;
     this.canvas.height = target.height;
-    this.frontTarget = createRenderTarget(gl, target.width, target.height);
-    this.backTarget = createRenderTarget(gl, target.width, target.height);
+    const traceWidth = this.paired ? Math.ceil(target.width / 2) : target.width;
+    this.frontTarget = createRenderTarget(gl, traceWidth, target.height, this.paired);
+    this.backTarget = createRenderTarget(gl, traceWidth, target.height, this.paired);
     if (!this.frontTarget || !this.backTarget) {
       return this.fail("render-target-unavailable");
     }
 
-    this.tiles = createBlackHoleTiles(target.width, target.height);
+    this.tiles = createBlackHoleTiles(traceWidth, target.height);
     this.tileCursor = 0;
     this.frameSnapshot = null;
     this.frameInProgress = false;
     this.frontReady = false;
+    this.frontSnapshot = null;
+    this.nextFrameEarliestAt = 0;
     this.resizeDirty = false;
     this.canvas.dataset.renderWidth = String(target.width);
+    this.canvas.dataset.traceWidth = String(traceWidth);
     this.canvas.dataset.renderHeight = String(target.height);
     this.canvas.dataset.tileCount = String(this.tiles.length);
     clearTarget(gl, this.frontTarget);
@@ -215,8 +248,12 @@ export class BlackHolePipeline {
 
   setSceneUniforms(input, tile) {
     const gl = this.gl;
+    if (this.paired && tile !== this.tiles[0]) return;
     gl.uniform1f(this.sceneUniforms.time, input.time);
     gl.uniform2f(this.sceneUniforms.resolution, this.canvas.width, this.canvas.height);
+    gl.uniform2f(this.sceneUniforms.mouse, input.mouseX, input.mouseY);
+    gl.uniform1f(this.sceneUniforms.zoom, input.zoom);
+    if (this.paired) return;
     gl.uniform4f(
       this.sceneUniforms.tileRect,
       tile.x,
@@ -224,8 +261,6 @@ export class BlackHolePipeline {
       tile.width,
       tile.height,
     );
-    gl.uniform2f(this.sceneUniforms.mouse, input.mouseX, input.mouseY);
-    gl.uniform1f(this.sceneUniforms.zoom, input.zoom);
     gl.uniform1f(this.sceneUniforms.lightMode, input.lightMode);
   }
 
