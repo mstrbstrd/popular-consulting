@@ -44,7 +44,7 @@ void main() {
   v_sun = vec4(0.);
   if (sun) {
     // Rotate a tightly packed sunflower lattice. Bound the differential
-    // motion to a fraction of a grain so adjacent orbits never drift apart.
+    // motion to a fraction of a grain to keep the disc intact while revealing fine gaps.
     float i = row*(u_grid.x/5.) + floor(col/5.);
     float count = u_grid.x*u_grid.y/5.;
     float r = sqrt((i+.5)/count);
@@ -59,8 +59,8 @@ void main() {
     v_sun = vec4(center.x*u_printWidth*u_res.x,(1.-center.y)*u_res.y,radius*u_res.y,1.);
     x = center.x + solar.x*radius/width;
     y = center.y + solar.y*radius;
-    size = radius*u_res.y*spacing*(2.15+.09*a);
-    float hot = clamp(.46-.48*solar.y+.15*(1.-r)+.01*sin(phase)+.016*(c-.5),0.,1.);
+    size = radius*u_res.y*spacing*(1.43+.16*a+.10*portrait);
+    float hot = clamp(.46-.48*solar.y+.15*(1.-r)+.022*sin(phase)+.048*(c-.5),0.,1.);
     ink = mix(mix(vec3(1.,.105,.46),vec3(1.,.89,.48),hot),
               mix(vec3(.99,.29,.78),vec3(1.,.43,.87),hot),u_light);
 
