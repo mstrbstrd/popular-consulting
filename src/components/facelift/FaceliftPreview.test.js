@@ -190,7 +190,8 @@ describe("facelift sections", () => {
     const { container } = render(<FaceliftSection kind="service" serviceIndex={0} isActive />);
     expect(container.querySelector(".fl-visual")).toHaveAttribute("data-shape", "orb");
     expect(container.querySelector(".fl-visual__window")).toHaveAttribute("data-field", "fallback");
-    expect(container.querySelector(".fl-porthole__fallback--metabloom")).toBeInTheDocument();
+    // No placeholder creature: nothing stands in for the real Metabloom.
+    expect(container.querySelector(".fl-porthole__fallback")).toBeNull();
     // No service is framed as a porthole any more.
     expect(container.querySelector(".fl-porthole__ring")).toBeNull();
     expect(FACELIFT_SERVICES.map((service) => service.visual)).toEqual(["orb", "screen", "river", "band"]);
@@ -261,6 +262,16 @@ describe("facelift sections", () => {
     FACELIFT_FLOWS[0].steps.forEach((step) => expect(container.querySelector(".fl-flow")).toHaveTextContent(step));
     fireEvent.click(screen.getByRole("button", { name: /show another/i }));
     expect(container.querySelector(".fl-flow")).toHaveTextContent(FACELIFT_FLOWS[1].name);
+  });
+
+  test("the custom flow's water fills the whole section, behind the copy", () => {
+    const { container } = render(<FaceliftSection kind="service" serviceIndex={2} isActive />);
+    expect(FACELIFT_SERVICES[2]).toMatchObject({ id: "flow", bleed: true });
+    expect(container.querySelector(".fl-services")).toHaveAttribute("data-bleed", "true");
+    expect(container.querySelector(".fl-bleed .fl-porthole__fallback--tidal")).toBeInTheDocument();
+    // The visual keeps only the flow; the field is not duplicated inside it.
+    expect(container.querySelector(".fl-visual .fl-visual__stage")).toBeNull();
+    expect(container.querySelectorAll(".fl-visual__stage")).toHaveLength(1);
   });
 
   test("a scrolled section is marked so the nav scrim can appear", () => {

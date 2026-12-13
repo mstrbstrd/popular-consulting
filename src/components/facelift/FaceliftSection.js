@@ -754,7 +754,9 @@ const BandOverlay = ({ isActive, reduced }) => {
 // Each service section owns its visual, and its field exists only while the
 // section is active: leaving unmounts it (releasing its context) and the
 // next section's field arrives after a short delay, so one context at most.
-const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => {
+// The section's field: shaped by masks inside the service visual, or, for a
+// full-bleed service, filling the whole section behind the copy.
+const ServiceField = ({ service, isActive, avatar }) => {
   const { isDark } = useThemeMode();
   const [enabled] = useState(canRenderServiceField);
   const [armed, setArmed] = useState(false);
@@ -774,51 +776,57 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
   const live = enabled && fieldState !== "fallback";
   const avatarOn = Boolean(service.scene.avatar);
   return (
-    <div
-      className="fl-visual fl-reveal"
-      style={{ "--i": 1, "--fl-river-mask": riverMask, "--fl-screen-mask": screenMask }}
-      data-shape={service.visual}
-    >
-      <div className="fl-visual__stage" aria-hidden="true">
-        <span className="fl-visual__window" data-field={live ? (armed ? fieldState : "waiting") : "fallback"}>
+    <div className="fl-visual__stage" aria-hidden="true">
+      <span className="fl-visual__window" data-field={live ? (armed ? fieldState : "waiting") : "fallback"}>
+        {service.fallback && (
           <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
-          {live && armed && isActive && (
-            <span className="fl-porthole__field">
-              <Suspense fallback={null}>
-                <CreatorOSFieldCanvas
-                  isDark={isDark}
-                  mode={service.scene.mode}
-                  metabloomSceneTransitions
-                  metabloomPalette={service.scene.metabloomPalette || "spectral"}
-                  tidalPalette={service.scene.tidalPalette || "water"}
-                  contourPalette={service.scene.contourPalette || "spectral"}
-                  metabloomAvatarEnabled={avatarOn}
-                  metabloomAvatarAction={avatar.action.code}
-                  metabloomAvatarIntensity={avatar.action.intensity}
-                  metabloomAvatarDuration={avatar.action.duration}
-                  metabloomAvatarColorA={avatar.action.colors[0]}
-                  metabloomAvatarColorB={avatar.action.colors[1]}
-                  metabloomAvatarColorC={avatar.action.colors[2]}
-                  metabloomAvatarVersion={avatar.version}
-                  metabloomAvatarTalking={avatarOn && avatar.talking}
-                  pointerReactive={false}
-                  onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
-                  onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
-                />
-              </Suspense>
-            </span>
-          )}
-        </span>
-      </div>
-      {service.visual === "orb" && (
-        <MetabloomChat isActive={isActive} reduced={reduced} onExpression={onExpression} />
-      )}
-      {service.visual === "screen" && <AppOverlay isActive={isActive} reduced={reduced} />}
-      {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
-      {service.visual === "band" && <BandOverlay isActive={isActive} reduced={reduced} />}
+        )}
+        {live && armed && isActive && (
+          <span className="fl-porthole__field">
+            <Suspense fallback={null}>
+              <CreatorOSFieldCanvas
+                isDark={isDark}
+                mode={service.scene.mode}
+                metabloomSceneTransitions
+                metabloomPalette={service.scene.metabloomPalette || "spectral"}
+                tidalPalette={service.scene.tidalPalette || "water"}
+                contourPalette={service.scene.contourPalette || "spectral"}
+                metabloomAvatarEnabled={avatarOn}
+                metabloomAvatarAction={avatar.action.code}
+                metabloomAvatarIntensity={avatar.action.intensity}
+                metabloomAvatarDuration={avatar.action.duration}
+                metabloomAvatarColorA={avatar.action.colors[0]}
+                metabloomAvatarColorB={avatar.action.colors[1]}
+                metabloomAvatarColorC={avatar.action.colors[2]}
+                metabloomAvatarVersion={avatar.version}
+                metabloomAvatarTalking={avatarOn && avatar.talking}
+                pointerReactive={false}
+                onReady={() => setFieldState((current) => (current === "fallback" ? current : "ready"))}
+                onFieldStateChange={(next) => { if (next === "fallback") setFieldState("fallback"); }}
+              />
+            </Suspense>
+          </span>
+        )}
+      </span>
     </div>
   );
 };
+
+const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => (
+  <div
+    className="fl-visual fl-reveal"
+    style={{ "--i": 1, "--fl-river-mask": riverMask, "--fl-screen-mask": screenMask }}
+    data-shape={service.visual}
+  >
+    {!service.bleed && <ServiceField service={service} isActive={isActive} avatar={avatar} />}
+    {service.visual === "orb" && (
+      <MetabloomChat isActive={isActive} reduced={reduced} onExpression={onExpression} />
+    )}
+    {service.visual === "screen" && <AppOverlay isActive={isActive} reduced={reduced} />}
+    {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
+    {service.visual === "band" && <BandOverlay isActive={isActive} reduced={reduced} />}
+  </div>
+);
 
 /* Phones: no avatar and no fields. Each service gets one clear, static
    illustration: a finished chat exchange, the app wireframe, or a list of
@@ -924,7 +932,13 @@ const FaceliftService = ({ serviceIndex, isActive, simple }) => {
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
       data-service={service.id}
+      data-bleed={service.bleed && !simple ? "true" : undefined}
     >
+      {service.bleed && !simple && (
+        <div className="fl-bleed">
+          <ServiceField service={service} isActive={isActive} avatar={avatar} />
+        </div>
+      )}
       <div className="fl-wrap fl-services__grid">
         <div className="fl-services__copy fl-reveal" style={{ "--i": 0 }}>
           <p className="fl-eyebrow fl-eyebrow--count">

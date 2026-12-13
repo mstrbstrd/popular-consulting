@@ -83,7 +83,8 @@ export const FACELIFT_SERVICES = Object.freeze([
     tags: Object.freeze(["Assistants", "Documents", "Scheduling", "Email"]),
     scene: Object.freeze({ mode: 0, metabloomPalette: "spectral", avatar: true }),
     visual: "orb",
-    fallback: "metabloom",
+    // No stand-in: the space stays empty until the real Metabloom arrives.
+    fallback: null,
   }),
   Object.freeze({
     id: "software",
@@ -102,6 +103,8 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "Storefronts, checkout and payments, or any process that crosses systems. We map how work actually moves through your business, then build the flow that carries it from first click to accounting and delivery.",
     tags: Object.freeze(["Storefronts", "Payments", "Back-office sync", "Fulfillment"]),
     scene: Object.freeze({ mode: 1, tidalPalette: "water" }),
+    // The water fills the whole section, behind the copy and the flow.
+    bleed: true,
     visual: "river",
     fallback: "tidal",
     link: Object.freeze({ label: "See a live storefront", href: PUBLIC_LINKS.liveStorefront.href }),
