@@ -18,11 +18,18 @@
   width: var(--metabloom-companion-orb-size); height: var(--metabloom-companion-orb-size);
   z-index: 51; overflow: visible; pointer-events: none;
   /* The creature is sized by, and roams within, its canvas; its dither halo
-     reached the square edge and was cut flat. Feather it radially (as Home's
-     Orb card does) so the halo dissolves before the edge. CSS only: the field,
-     its context and its shader are unchanged. */
-  -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+     reached the square edge and was cut flat. Soften only the outer 6% of
+     each side so the halo never ends in a hard line. Never a radial fade:
+     that faded the creature's own rim. CSS only: the field, its context and
+     its shader are unchanged. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-composite: intersect;
 }
 /* Hovering the dock's toggle (chat icon or Orb) lifts the creature a little:
    a one-off transition on the same canvas, never a per-frame transform. */
