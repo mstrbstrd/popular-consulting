@@ -196,7 +196,10 @@ describe('docked overlay refinement', () => {
   test('opening moves the Orb behind the transcript by geometry, and feathers its canvas edge', () => {
     const host = read('MetabloomAssistantHost.css');
     const panel = read('MetabloomCompanionPanel.css');
-    expect(host).toMatch(/\[data-assistant-presentation="docked"\] \.metabloom-chat__field \{[^}]*mask-image: radial-gradient\(closest-side, #000 74%, transparent 100%\);/);
+    // Only the canvas edge is softened; the creature itself never fades.
+    const docked = host.match(/\[data-assistant-presentation="docked"\] \.metabloom-chat__field \{([^}]*)\}/)[1];
+    expect(docked).toMatch(/mask-image:\s*linear-gradient\(to right, transparent 0, #000 6%, #000 94%, transparent 100%\)/);
+    expect(docked).not.toMatch(/radial-gradient/);
     const open = host.match(/\[data-assistant-presentation="docked"\]\[data-assistant-open="true"\] \.metabloom-chat__field \{([^}]*)\}/)[1];
     // Between the panel's glass (::before, z -1) and the chat interface (z 1).
     expect(open).toContain('z-index: 0;');
