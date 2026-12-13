@@ -85,7 +85,17 @@ M 133.75 100 A 33.75 33.75 0 1 1 66.25 100 A 33.75 33.75 0 1 1 133.75 100 Z`;
    The field and the flipping mark open alone, as they always have; the line
    arrives after the mark. Clicks and taps anywhere but a control ripple the
    live field. */
-const FaceliftHero = ({ isActive }) => {
+// The brand mark as a flat, static badge (phones, where the animated logo is
+// not used): lime face with the commercial's pink and blue offsets.
+const StaticMark = () => (
+  <svg className="fl-static-mark" viewBox="20 20 160 150" aria-hidden="true">
+    <path d={LOGO_PATH} fill="var(--pc-blue)" fillRule="evenodd" transform="translate(-6 6)" />
+    <path d={LOGO_PATH} fill="var(--pc-pink)" fillRule="evenodd" transform="translate(-3 3)" />
+    <path d={LOGO_PATH} fill="var(--pc-lime)" fillRule="evenodd" />
+  </svg>
+);
+
+const FaceliftHero = ({ isActive, simple }) => {
   const touchStart = useRef(null);
   const [firstEntry, setFirstEntry] = useState(true);
   useEffect(() => {
@@ -121,6 +131,7 @@ const FaceliftHero = ({ isActive }) => {
       onTouchEnd={onTouchEnd}
     >
       <div className="fl-hero__copy">
+        {simple && <StaticMark />}
         <h1 id="fl-hero-title" className="fl-display fl-chroma fl-reveal" style={{ "--i": 0 }}>
           {FACELIFT_HERO.title}
         </h1>
@@ -809,7 +820,87 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
   );
 };
 
-const FaceliftService = ({ serviceIndex, isActive }) => {
+/* Phones: no avatar and no fields. Each service gets one clear, static
+   illustration: a finished chat exchange, the app wireframe, or a list of
+   steps. Nothing animates or takes input. */
+const SimpleSteps = ({ eyebrow, name, steps, start, end }) => (
+  <figure className="fl-simple fl-simple--steps">
+    <figcaption className="fl-simple__caption">
+      <span className="fl-flow__eyebrow">{eyebrow}</span>
+      {name && <span className="fl-flow__name">{name}</span>}
+    </figcaption>
+    {start && <p className="fl-simple__end">{start}</p>}
+    <ol className="fl-simple__steps">
+      {steps.map((step, i) => (
+        <li key={step}>
+          <span className="fl-simple__ring" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+          <span>{step}</span>
+        </li>
+      ))}
+    </ol>
+    {end && <p className="fl-simple__end">{end}</p>}
+  </figure>
+);
+
+const SimpleChat = () => {
+  const scene = FACELIFT_DEMO.scenes.find((item) => item.id === "invoice") || FACELIFT_DEMO.scenes[0];
+  return (
+    <figure className="fl-simple fl-simple--chat fl-chat">
+      <div className="fl-simple__thread">
+        <p className="fl-chat__user">{scene.prompt}</p>
+        <div className="fl-chat__reply">
+          <p>{scene.reply}</p>
+          <DemoCard scene={scene} phase="idle" />
+        </div>
+      </div>
+      <figcaption className="fl-simple__caption">
+        <span className="fl-flow__eyebrow">{FACELIFT_DEMO.caption}</span>
+        <span className="fl-flow__name">{scene.title}</span>
+      </figcaption>
+    </figure>
+  );
+};
+
+const SimpleApp = () => {
+  const app = FACELIFT_APPS[0];
+  return (
+    <figure className="fl-simple fl-simple--app">
+      <div className="fl-simple__window">
+        <p className="fl-simple__bar">
+          <span className="fl-simple__dots" aria-hidden="true"><i /><i /><i /></span>
+          {app.name}
+        </p>
+        <div className="fl-simple__body">
+          <ul className="fl-simple__nav">{app.nav.map((item) => <li key={item}>{item}</li>)}</ul>
+          <ul className="fl-simple__cards">{app.cards.map((card) => <li key={card}>{card}</li>)}</ul>
+        </div>
+      </div>
+      <figcaption className="fl-simple__caption">
+        <span className="fl-flow__eyebrow">Example build</span>
+        <span className="fl-flow__name">{app.name}</span>
+      </figcaption>
+    </figure>
+  );
+};
+
+const SimpleServiceVisual = ({ service }) => {
+  if (service.visual === "orb") return <SimpleChat />;
+  if (service.visual === "screen") return <SimpleApp />;
+  if (service.visual === "river") {
+    const flow = FACELIFT_FLOWS[0];
+    return <SimpleSteps eyebrow="Example flow" name={flow.name} steps={flow.steps} />;
+  }
+  return (
+    <SimpleSteps
+      eyebrow={FACELIFT_ADOPTION.caption}
+      steps={FACELIFT_ADOPTION.steps}
+      start={FACELIFT_ADOPTION.start}
+      end={FACELIFT_ADOPTION.end}
+    />
+  );
+};
+
+const FaceliftService = ({ serviceIndex, isActive, simple }) => {
   const reduced = useReducedMotion();
   const [avatar, setAvatar] = useState({ action: avatarEmote("neutral"), version: 0, talking: false });
   const baseId = useId();
@@ -869,13 +960,17 @@ const FaceliftService = ({ serviceIndex, isActive }) => {
           )}
         </div>
 
-        <ServiceVisual
-          service={service}
-          isActive={isActive}
-          reduced={reduced}
-          avatar={avatar}
-          onExpression={onExpression}
-        />
+        {simple ? (
+          <SimpleServiceVisual service={service} />
+        ) : (
+          <ServiceVisual
+            service={service}
+            isActive={isActive}
+            reduced={reduced}
+            avatar={avatar}
+            onExpression={onExpression}
+          />
+        )}
       </div>
     </section>
   );
@@ -1017,11 +1112,11 @@ const useScrolledSections = () => {
   }, []);
 };
 
-const FaceliftSection = ({ kind, serviceIndex = 0, isActive = false }) => {
+const FaceliftSection = ({ kind, serviceIndex = 0, isActive = false, simple = false }) => {
   useScrolledSections();
-  if (kind === "hero") return <FaceliftHero isActive={isActive} />;
+  if (kind === "hero") return <FaceliftHero isActive={isActive} simple={simple} />;
   if (kind === "story") return <FaceliftStory isActive={isActive} />;
-  if (kind === "service") return <FaceliftService serviceIndex={serviceIndex} isActive={isActive} />;
+  if (kind === "service") return <FaceliftService serviceIndex={serviceIndex} isActive={isActive} simple={simple} />;
   if (kind === "contact") return <FaceliftContact isActive={isActive} />;
   return null;
 };

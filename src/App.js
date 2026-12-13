@@ -1,5 +1,5 @@
 // App.js
-import React, { useState, lazy, Suspense } from "react";
+import React, { useEffect, useState, lazy, Suspense } from "react";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { navigateInApp } from './contexts/AppNavigationContext';
 import { useAuth } from "./contexts/AuthContext";
@@ -11,6 +11,7 @@ import DitherHero from "./components/DitherHero";
 import HeroLogo from "./components/HeroLogo";
 import ProfessionalHero from "./components/ProfessionalHero";
 import ParallaxBackground from "./components/ParallaxBackground";
+import FaceliftFlowPage from "./components/facelift/FaceliftFlowPage";
 import {
   IMMERSIVE_MODES,
   resolveImmersivePresentation,
@@ -30,6 +31,30 @@ const OrbSection = lazy(() => import("./components/OrbSection"));
 const LoadingOverlay = lazy(() => import("./components/LoadingOverlay"));
 const LoginSection = lazy(() => import("./components/AuthPage"));
 const FaceliftSection = lazy(() => import("./components/facelift/FaceliftSection"));
+
+// Phones get the facelift preview as one normally scrolling page (see
+// FaceliftFlowPage); the snap experience is for larger screens.
+const FACELIFT_PHONE_QUERY = "(max-width: 900px)";
+const matchesPhone = () => Boolean(window.matchMedia?.(FACELIFT_PHONE_QUERY).matches);
+const useFaceliftPhoneLayout = (enabled) => {
+  const [phone, setPhone] = useState(() => enabled && matchesPhone());
+  useEffect(() => {
+    if (!enabled || !window.matchMedia) return undefined;
+    const query = window.matchMedia(FACELIFT_PHONE_QUERY);
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, [enabled]);
+  return enabled && phone;
+};
+
+const faceliftSectionProps = (index) => {
+  if (index === 0) return { kind: "hero" };
+  if (index === 1) return { kind: "story" };
+  if (index === FACELIFT_SECTION_LABELS.length - 1) return { kind: "contact" };
+  return { kind: "service", serviceIndex: index - 2 };
+};
 
 // Section shells for /faceliftpreview. ParallaxBackground clones each child
 // with isActive, so the slot forwards it into the lazily loaded section.
@@ -74,6 +99,7 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
       : SITE_AUDIENCES.BUSINESS;
 
   const isFacelift = presentation.showFacelift;
+  const faceliftPhone = useFaceliftPhoneLayout(isFacelift);
   React.useLayoutEffect(() => {
     if (!isFacelift) return undefined;
     document.documentElement.classList.add("facelift-route");
@@ -243,20 +269,29 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
             links={isFacelift ? FACELIFT_NAV_LINKS : null}
           />
 
-          {presentation.showAnimatedLogo && (isFacelift
+          {presentation.showAnimatedLogo && !faceliftPhone && (isFacelift
             ? <HeroLogo showWelcome={false} anchorTop="var(--facelift-logo-top, 31%)" className="fl-logo" />
             : <HeroLogo />)}
 
           <main id="main-content" aria-label={mainLabel}>
             {presentation.showProfessionalHero && <ProfessionalHero />}
-            <ParallaxBackground
-              initialSection={initialSection}
-              onBeforeSectionChange={handleBeforeSectionChange}
-              sectionLabels={isFacelift ? FACELIFT_SECTION_LABELS : undefined}
-              backgroundSectionFor={isFacelift ? faceliftBackgroundSection : undefined}
-            >
-              {mainAppSections}
-            </ParallaxBackground>
+            {faceliftPhone ? (
+              <FaceliftFlowPage
+                initialSection={initialSection}
+                renderSection={(index, isActive) => (
+                  <FaceliftSlot {...faceliftSectionProps(index)} isActive={isActive} simple />
+                )}
+              />
+            ) : (
+              <ParallaxBackground
+                initialSection={initialSection}
+                onBeforeSectionChange={handleBeforeSectionChange}
+                sectionLabels={isFacelift ? FACELIFT_SECTION_LABELS : undefined}
+                backgroundSectionFor={isFacelift ? faceliftBackgroundSection : undefined}
+              >
+                {mainAppSections}
+              </ParallaxBackground>
+            )}
           </main>
 
           {isFacelift && (
