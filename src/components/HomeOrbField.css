@@ -13,16 +13,11 @@
   transform: translateY(14px) scale(0.88);
   transition: opacity 900ms ease, transform 1400ms cubic-bezier(.16, 1, .3, 1);
   /* /orb's field fills the viewport, so its dither halo never meets an edge. In
-     a card it would stop at the canvas rectangle, so soften only the outer 6%
-     of each side. Never a radial fade: that faded the creature's own rim. */
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
-  mask-composite: intersect;
+     a card it would stop at the canvas rectangle (and its faint ground would
+     show the rectangle), so mask it to an ellipse that starts at 80%, past
+     the creature's body as it roams: only the halo softens, never its rim. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
 }
 .home-orb-field-live[data-ready='true'] { opacity: 1; transform: none; }
 

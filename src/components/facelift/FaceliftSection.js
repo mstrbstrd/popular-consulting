@@ -351,7 +351,10 @@ const FaceliftStory = ({ isActive }) => {
    so the page never holds more than one field context. */
 export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
 export const canRenderPortholeField = canRenderServiceField;
-const FIELD_ARRIVAL_DELAY_MS = 600;
+// A section's field arrives after the previous section's has faded out and
+// unmounted, so the page never holds two field contexts.
+const FIELD_ARRIVAL_DELAY_MS = 900;
+const FIELD_LEAVE_MS = 700;
 // Every animation in Services runs at this pace (1.25 = 20% slower than the
 // first cut). CSS durations in the section carry the same factor.
 const SERVICES_PACE = 1.25;
@@ -762,26 +765,29 @@ const ServiceField = ({ service, isActive, avatar }) => {
   const [armed, setArmed] = useState(false);
   const [fieldState, setFieldState] = useState("loading");
 
+  // Arriving: mount after a delay and fade in once the field presents.
+  // Leaving: fade out with the section, then unmount (releasing the context).
   useEffect(() => {
     if (!enabled) return undefined;
-    if (!isActive) {
-      setArmed(false);
-      setFieldState((current) => (current === "fallback" ? current : "loading"));
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setArmed(true), FIELD_ARRIVAL_DELAY_MS);
+    const timer = isActive
+      ? window.setTimeout(() => setArmed(true), FIELD_ARRIVAL_DELAY_MS)
+      : window.setTimeout(() => {
+        setArmed(false);
+        setFieldState((current) => (current === "fallback" ? current : "loading"));
+      }, FIELD_LEAVE_MS);
     return () => window.clearTimeout(timer);
   }, [enabled, isActive]);
 
   const live = enabled && fieldState !== "fallback";
   const avatarOn = Boolean(service.scene.avatar);
+  const shown = live && armed && isActive && fieldState === "ready";
   return (
     <div className="fl-visual__stage" aria-hidden="true">
-      <span className="fl-visual__window" data-field={live ? (armed ? fieldState : "waiting") : "fallback"}>
+      <span className="fl-visual__window" data-field={live ? (shown ? "ready" : "waiting") : "fallback"}>
         {service.fallback && (
           <span className={`fl-porthole__fallback fl-porthole__fallback--${service.fallback}`} />
         )}
-        {live && armed && isActive && (
+        {live && armed && (
           <span className="fl-porthole__field">
             <Suspense fallback={null}>
               <CreatorOSFieldCanvas

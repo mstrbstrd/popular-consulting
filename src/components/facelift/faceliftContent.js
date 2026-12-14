@@ -82,6 +82,9 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "Briefings, invoices, scheduling and email, done in chat and written back to your real systems. Every change shows its work, and nothing goes out without your say.",
     tags: Object.freeze(["Assistants", "Documents", "Scheduling", "Email"]),
     scene: Object.freeze({ mode: 0, metabloomPalette: "spectral", avatar: true }),
+    // The field fills the section, as /orb fills the screen, so the creature
+    // never sits in a box or meets a canvas edge.
+    bleed: true,
     visual: "orb",
     // No stand-in: the space stays empty until the real Metabloom arrives.
     fallback: null,
