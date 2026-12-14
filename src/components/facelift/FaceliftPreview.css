@@ -2233,7 +2233,10 @@ html.facelift-route .scroll-indicator {
   width: 144%;
 }
 
-.fl-services[data-service="integration"] .fl-bleed .fl-visual__window {
+/* The field shell's own backing (#080809 / #fff8f7, for the studies) would
+   hide the background too. */
+.fl-services[data-service="integration"] .fl-bleed .fl-visual__window,
+.fl-services[data-service="integration"] .fl-bleed .creatoros-field-shell {
   background: transparent;
 }
 

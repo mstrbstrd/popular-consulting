@@ -269,6 +269,7 @@ describe("facelift sections", () => {
     expect(code).toMatch(/clearGround=\{avatarOn\}/);
     const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
     expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed::after \{\s*content: none;/);
+    expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed \.creatoros-field-shell \{\s*background: transparent;/);
   });
 
   test("the custom flow's water fills the whole section, behind the copy", () => {
