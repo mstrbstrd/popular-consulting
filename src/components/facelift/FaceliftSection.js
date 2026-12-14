@@ -353,8 +353,8 @@ export const canRenderServiceField = () => hasHardwareWebGL && !isMobileTier;
 export const canRenderPortholeField = canRenderServiceField;
 // A section's field arrives after the previous section's has faded out and
 // unmounted, so the page never holds two field contexts.
-const FIELD_ARRIVAL_DELAY_MS = 900;
-const FIELD_LEAVE_MS = 700;
+const FIELD_ARRIVAL_DELAY_MS = 550;
+const FIELD_LEAVE_MS = 450;
 // Every animation in Services runs at this pace (1.25 = 20% slower than the
 // first cut). CSS durations in the section carry the same factor.
 const SERVICES_PACE = 1.25;
@@ -757,31 +757,21 @@ const AppOverlay = ({ isActive, reduced }) => {
   );
 };
 
-// AI strategy & training: a pulse crosses the Forward Pass band and lights
-// each stage of adoption.
-const BandOverlay = ({ isActive, reduced }) => {
-  const animate = isActive && !reduced;
-  return (
-    <div className="fl-flow fl-band">
-      <span className="fl-band__end fl-band__end--start">{FACELIFT_ADOPTION.start}</span>
-      <span className="fl-band__end fl-band__end--end">{FACELIFT_ADOPTION.end}</span>
-      {animate && <span className="fl-band__pulse" aria-hidden="true" />}
-      <ol className="fl-band__steps">
-        {FACELIFT_ADOPTION.steps.map((step, i) => (
-          <li key={step} className={`fl-band__step${animate ? " is-animated" : ""}`} style={{ "--i": i }}>
-            <span className="fl-band__num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-            {step}
-          </li>
-        ))}
-      </ol>
-      <p className="fl-flow__caption"><span className="fl-flow__eyebrow">{FACELIFT_ADOPTION.caption}</span></p>
-    </div>
-  );
-};
+// AI strategy & training: text over the Forward Pass band. The network
+// itself is the motion; the overlay only names the stages of adoption.
+const BandOverlay = () => (
+  <div className="fl-flow fl-band">
+    <span className="fl-band__end fl-band__end--start">{FACELIFT_ADOPTION.start}</span>
+    <span className="fl-band__end fl-band__end--end">{FACELIFT_ADOPTION.end}</span>
+    <ol className="fl-band__steps">
+      {FACELIFT_ADOPTION.steps.map((step) => (
+        <li key={step} className="fl-band__step">{step}</li>
+      ))}
+    </ol>
+    <p className="fl-flow__caption"><span className="fl-flow__eyebrow">{FACELIFT_ADOPTION.caption}</span></p>
+  </div>
+);
 
-// Each service section owns its visual, and its field exists only while the
-// section is active: leaving unmounts it (releasing its context) and the
-// next section's field arrives after a short delay, so one context at most.
 // The section's field: shaped by masks inside the service visual, or, for a
 // full-bleed service, filling the whole section behind the copy.
 const ServiceField = ({ service, isActive, avatar }) => {
@@ -824,6 +814,7 @@ const ServiceField = ({ service, isActive, avatar }) => {
                 contourPalette={service.scene.contourPalette || "spectral"}
                 metabloomAvatarEnabled={avatarOn}
                 clearGround={avatarOn || Boolean(service.clearGround)}
+                skipIntro={Boolean(service.skipIntro)}
                 metabloomAvatarAction={avatar.action.code}
                 metabloomAvatarIntensity={avatar.action.intensity}
                 metabloomAvatarDuration={avatar.action.duration}
@@ -856,7 +847,7 @@ const ServiceVisual = ({ service, isActive, reduced, avatar, onExpression }) => 
     )}
     {service.visual === "screen" && <AppOverlay isActive={isActive} reduced={reduced} />}
     {service.visual === "river" && <FlowOverlay isActive={isActive} reduced={reduced} />}
-    {service.visual === "band" && <BandOverlay isActive={isActive} reduced={reduced} />}
+    {service.visual === "band" && <BandOverlay />}
   </div>
 );
 

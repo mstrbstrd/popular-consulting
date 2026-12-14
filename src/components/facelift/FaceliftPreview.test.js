@@ -259,6 +259,8 @@ describe("facelift sections", () => {
     expect(FACELIFT_SERVICES[3].scene.mode).toBe(7);
     expect(document.querySelector(".fl-visual")).toHaveAttribute("data-shape", "band");
     FACELIFT_ADOPTION.steps.forEach((step) => expect(document.querySelector(".fl-band")).toHaveTextContent(step));
+    // Text only over the band: no gliding dot and no animated step markers.
+    expect(document.querySelector(".fl-band__pulse, .fl-band__num")).toBeNull();
   });
 
   test("the custom flow runs on the water study and offers other examples", () => {
@@ -275,7 +277,8 @@ describe("facelift sections", () => {
     const code = fs.readFileSync(path.join(__dirname, "FaceliftSection.js"), "utf8");
     const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
     expect(code).toMatch(/clearGround=\{avatarOn \|\| Boolean\(service\.clearGround\)\}/);
-    expect(FACELIFT_SERVICES[3]).toMatchObject({ id: "training", bleed: true, clearGround: true });
+    expect(FACELIFT_SERVICES[3]).toMatchObject({ id: "training", bleed: true, clearGround: true, skipIntro: true });
+    expect(code).toMatch(/skipIntro=\{Boolean\(service\.skipIntro\)\}/);
     expect(css).toMatch(/\[data-service="training"\] \.fl-bleed \.creatoros-field-shell \{\s*background: transparent;/);
     expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed::after \{\s*content: none;/);
     expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed \.creatoros-field-shell \{\s*background: transparent;/);

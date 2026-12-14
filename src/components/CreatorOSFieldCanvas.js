@@ -498,6 +498,7 @@ const CreatorOSFieldCanvas = ({
   seasonColorway = null,
   tidalPalette = "water",
   clearGround = false,
+  skipIntro = false,
 }) => {
   const activityScenes = metabloomSceneTransitions && METABLOOM_SCENE_MODES.includes(clampMode(mode));
   const rendererMode = activityScenes ? "metabloom-scenes" : mode;
@@ -511,6 +512,10 @@ const CreatorOSFieldCanvas = ({
   // Laid over another scene: keep empty pixels fully transparent.
   const clearGroundRef = useRef(clearGround);
   clearGroundRef.current = clearGround;
+  // Start fully formed instead of blooming in over the intro (a field shown
+  // as soon as its section arrives).
+  const skipIntroRef = useRef(skipIntro);
+  skipIntroRef.current = skipIntro;
   const modeRef = useRef(clampMode(mode));
   const underHoodPhaseRef = useRef(metabloomUnderHoodPhase);
   const metabloomPaletteRef = useRef(
@@ -847,7 +852,7 @@ const CreatorOSFieldCanvas = ({
     let localTime = 0;
     let novaTime = 0;
     let novaWasPaused = pausedRef.current;
-    let introElapsed = 0;
+    let introElapsed = skipIntroRef.current ? INTRO_DURATION_SECONDS : 0;
     let seed = Math.random();
     let energy = 0;
     let pulseAge = PULSE_LIFETIME_SECONDS + 1;
@@ -1422,7 +1427,7 @@ const CreatorOSFieldCanvas = ({
       localTime = 0;
       novaTime = 0;
       novaWasPaused = pausedRef.current;
-      introElapsed = reducedMotion ? INTRO_DURATION_SECONDS : 0;
+      introElapsed = reducedMotion || skipIntroRef.current ? INTRO_DURATION_SECONDS : 0;
       seed = Math.random();
       navierFluid?.reset(seed);
       navierImpulse = [0, 0];

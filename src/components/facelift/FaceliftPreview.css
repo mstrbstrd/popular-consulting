@@ -768,7 +768,7 @@ html.facelift-route .scroll-indicator {
 .fl-porthole__field {
   position: absolute;
   inset: 0;
-  transition: opacity 1.4s var(--fl-ease);
+  transition: opacity 0.9s var(--fl-ease);
 }
 
 .fl-porthole__field {
@@ -1257,26 +1257,6 @@ html.facelift-route .scroll-indicator {
 .fl-band__end--start { left: 6%; }
 .fl-band__end--end { right: 6%; }
 
-.fl-band__pulse {
-  position: absolute;
-  top: 50%;
-  left: 6%;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 4px;
-  background: var(--pc-pink);
-  box-shadow: 0 0 0 5px rgba(251, 69, 145, 0.25), 0 0 18px rgba(251, 69, 145, 0.6);
-  animation: fl-band-pulse 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-@keyframes fl-band-pulse {
-  0% { left: 6%; opacity: 0; }
-  6% { opacity: 1; }
-  90% { left: 94%; opacity: 1; }
-  100% { left: 94%; opacity: 0; }
-}
-
 .fl-band__steps {
   position: absolute;
   left: 4%;
@@ -1296,31 +1276,6 @@ html.facelift-route .scroll-indicator {
   display: grid;
   justify-items: center;
   gap: 8px;
-}
-
-.fl-band__num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 5px solid var(--pc-lime);
-  box-shadow: -2px 2px 0 var(--pc-pink), -4px 4px 0 var(--pc-blue);
-  background: var(--fl-bg);
-  font: 500 0px/1 var(--fl-mono);
-}
-
-.fl-band__step.is-animated .fl-band__num {
-  animation: fl-band-lit 7.5s linear infinite;
-  animation-delay: calc(0.45s + var(--i) * 1.575s);
-}
-
-@keyframes fl-band-lit {
-  0%, 100% { background: var(--fl-bg); }
-  4%, 55% { background: var(--pc-pink); }
-  62% { background: var(--fl-bg); }
 }
 
 /* Static fallbacks (no hardware WebGL, phones, CSS policy). */
