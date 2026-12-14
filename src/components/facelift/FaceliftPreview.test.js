@@ -261,6 +261,9 @@ describe("facelift sections", () => {
     FACELIFT_ADOPTION.steps.forEach((step) => expect(document.querySelector(".fl-band")).toHaveTextContent(step));
     // Text only over the band: no gliding dot and no animated step markers.
     expect(document.querySelector(".fl-band__pulse, .fl-band__num")).toBeNull();
+    // Only the four steps: no start/end labels and no caption over the network.
+    expect(document.querySelector(".fl-band__end, .fl-band .fl-flow__caption")).toBeNull();
+    expect(document.querySelector(".fl-band")).not.toHaveTextContent(FACELIFT_ADOPTION.caption);
   });
 
   test("the custom flow runs on the water study and offers other examples", () => {
