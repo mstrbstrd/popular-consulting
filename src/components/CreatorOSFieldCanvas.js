@@ -497,6 +497,7 @@ const CreatorOSFieldCanvas = ({
   resetVersion = 0,
   seasonColorway = null,
   tidalPalette = "water",
+  clearGround = false,
 }) => {
   const activityScenes = metabloomSceneTransitions && METABLOOM_SCENE_MODES.includes(clampMode(mode));
   const rendererMode = activityScenes ? "metabloom-scenes" : mode;
@@ -507,6 +508,9 @@ const CreatorOSFieldCanvas = ({
   pointerReactiveRef.current = pointerReactive;
   const resetPointerInputRef = useRef(() => {});
   const lightRef = useRef(isDark ? 0 : 1);
+  // Laid over another scene: keep empty pixels fully transparent.
+  const clearGroundRef = useRef(clearGround);
+  clearGroundRef.current = clearGround;
   const modeRef = useRef(clampMode(mode));
   const underHoodPhaseRef = useRef(metabloomUnderHoodPhase);
   const metabloomPaletteRef = useRef(
@@ -1100,6 +1104,7 @@ const CreatorOSFieldCanvas = ({
       "u_waves[0]",
       "u_time",
       "u_light",
+      "u_clearGround",
       "u_intro",
       "u_energy",
       "u_seed",
@@ -1806,6 +1811,7 @@ const CreatorOSFieldCanvas = ({
       }
       gl.uniform1f(activeDisplayUniforms.u_time, localTime);
       gl.uniform1f(activeDisplayUniforms.u_light, printWaves ? printLight : lightRef.current);
+      gl.uniform1f(activeDisplayUniforms.u_clearGround, clearGroundRef.current ? 1 : 0);
       gl.uniform1f(
         activeDisplayUniforms.u_intro,
         Math.min(1, introElapsed / INTRO_DURATION_SECONDS),
