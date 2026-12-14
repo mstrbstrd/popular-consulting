@@ -119,6 +119,10 @@ export const FACELIFT_SERVICES = Object.freeze([
     body: "We start with the work your team already does, find where AI genuinely helps, and train people on their own workflows and data boundaries.",
     tags: Object.freeze(["Workflow review", "Risk & data", "Hands-on training"]),
     scene: Object.freeze({ mode: 7 }),
+    // Forward Pass is a large band across the section with a clear ground,
+    // so the background shows through around the network.
+    bleed: true,
+    clearGround: true,
     visual: "band",
     fallback: "forward",
   }),

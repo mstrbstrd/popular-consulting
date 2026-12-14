@@ -204,6 +204,13 @@ describe("facelift sections", () => {
     expect(within(demo).queryByRole("textbox")).toBeNull();
     expect(within(demo).queryAllByRole("button")).toHaveLength(0);
     expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[0].title);
+    // The visit opens with Metabloom's greeting and an empty chat, so the
+    // visitor can take in the section before the first message is sent.
+    expect(container.querySelector(".fl-chat__caption")).toHaveClass("is-waiting");
+    act(() => { jest.advanceTimersByTime(5900); });
+    expect(container.querySelector(".fl-chat__user")).toBeNull();
+    act(() => { jest.advanceTimersByTime(200); });
+    expect(container.querySelector(".fl-chat__caption")).not.toHaveClass("is-waiting");
     expect(container.querySelector(".fl-chat__user")).toBeNull();
     // Replies take their time: Metabloom thinks for about 2 s before the
     // reply, the card follows, and a scene lasts about 9.4 s.
@@ -266,8 +273,10 @@ describe("facelift sections", () => {
 
   test("Metabloom is a standalone layer with a clear ground over the section's background", () => {
     const code = fs.readFileSync(path.join(__dirname, "FaceliftSection.js"), "utf8");
-    expect(code).toMatch(/clearGround=\{avatarOn\}/);
     const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
+    expect(code).toMatch(/clearGround=\{avatarOn \|\| Boolean\(service\.clearGround\)\}/);
+    expect(FACELIFT_SERVICES[3]).toMatchObject({ id: "training", bleed: true, clearGround: true });
+    expect(css).toMatch(/\[data-service="training"\] \.fl-bleed \.creatoros-field-shell \{\s*background: transparent;/);
     expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed::after \{\s*content: none;/);
     expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed \.creatoros-field-shell \{\s*background: transparent;/);
   });
