@@ -601,22 +601,47 @@ const DemoCard = ({ scene, phase }) => {
   );
 };
 
+// Each visit opens with a greeting: once the creature has arrived it does
+// the /orb "warm" emote (welcome), then the chat stays empty for a moment so
+// the visitor can take in the section before the first message is sent.
+const GREETING_MS = 2000;
+const GREETING_TALK_MS = 1200;
+const DEMO_START_MS = 6000;
+
 const MetabloomChat = ({ isActive, reduced, onExpression }) => {
   const scenes = FACELIFT_DEMO.scenes;
   const [sceneIndex, setSceneIndex] = useState(0);
+  const [greeting, setGreeting] = useState(true);
   const [now, setNow] = useState(0);
   const scene = scenes[sceneIndex];
   const beats = sceneBeats(scene);
   const playing = isActive && !reduced;
 
   useEffect(() => {
-    if (!isActive) setSceneIndex(0);
+    if (!isActive) {
+      setSceneIndex(0);
+      setGreeting(true);
+    }
   }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive || !greeting) return undefined;
+    if (reduced) {
+      setGreeting(false);
+      return undefined;
+    }
+    const timers = [
+      window.setTimeout(() => onExpression({ emote: "warm", talking: true }), GREETING_MS),
+      window.setTimeout(() => onExpression({ talking: false }), GREETING_MS + GREETING_TALK_MS),
+      window.setTimeout(() => setGreeting(false), DEMO_START_MS),
+    ];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [isActive, greeting, reduced, onExpression]);
 
   // One clock per scene drives every beat; Metabloom notices, listens,
   // thinks, answers with the scene's expression, and settles.
   useEffect(() => {
-    if (!isActive) return undefined;
+    if (!isActive || greeting) return undefined;
     if (reduced) {
       setNow(Number.POSITIVE_INFINITY);
       onExpression({ emote: scene.emotes[scene.emotes.length - 1], talking: false });
@@ -643,15 +668,15 @@ const MetabloomChat = ({ isActive, reduced, onExpression }) => {
       timers.forEach((timer) => window.clearTimeout(timer));
       window.clearInterval(tick);
     };
-  }, [isActive, reduced, scene, beats.sent, beats.thinking, beats.reply, beats.quiet, beats.done, beats.next, scenes.length, onExpression]);
+  }, [isActive, greeting, reduced, scene, beats.sent, beats.thinking, beats.reply, beats.quiet, beats.done, beats.next, scenes.length, onExpression]);
 
-  const show = (beat) => !playing || now >= beat;
+  const show = (beat) => !(playing && greeting) && (!playing || now >= beat);
 
   return (
     <div className="fl-chat" role="group" aria-label={FACELIFT_DEMO.label}>
       <div key={scene.id} className="fl-chat__thread" aria-hidden={playing ? "true" : undefined}>
         {show(beats.sent) && <p className="fl-chat__user fl-chat__enter">{scene.prompt}</p>}
-        {playing && now >= beats.thinking && now < beats.reply && (
+        {playing && !greeting && now >= beats.thinking && now < beats.reply && (
           <p className="fl-chat__thinking fl-chat__enter"><span /><span /><span /><span className="fl-visually-hidden">{scene.working}</span></p>
         )}
         {show(beats.reply) && (
@@ -669,7 +694,7 @@ const MetabloomChat = ({ isActive, reduced, onExpression }) => {
         )}
       </div>
       {playing && <p className="fl-visually-hidden">{`${scene.prompt} ${scene.reply}`}</p>}
-      <p className="fl-flow__caption fl-chat__caption">
+      <p className={`fl-flow__caption fl-chat__caption${playing && greeting ? " is-waiting" : ""}`}>
         <span className="fl-flow__eyebrow">{FACELIFT_DEMO.caption}</span>
         <span className="fl-flow__name">{scene.title}</span>
       </p>
@@ -798,7 +823,7 @@ const ServiceField = ({ service, isActive, avatar }) => {
                 tidalPalette={service.scene.tidalPalette || "water"}
                 contourPalette={service.scene.contourPalette || "spectral"}
                 metabloomAvatarEnabled={avatarOn}
-                clearGround={avatarOn}
+                clearGround={avatarOn || Boolean(service.clearGround)}
                 metabloomAvatarAction={avatar.action.code}
                 metabloomAvatarIntensity={avatar.action.intensity}
                 metabloomAvatarDuration={avatar.action.duration}

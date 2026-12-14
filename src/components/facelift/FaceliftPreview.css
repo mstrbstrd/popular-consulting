@@ -2243,3 +2243,58 @@ html.facelift-route .scroll-indicator {
 .fl-services[data-service="integration"] .fl-bleed::after {
   content: none;
 }
+
+/* During the greeting the chat is empty; the caption joins when it starts. */
+.fl-chat__caption {
+  transition: opacity 0.8s var(--fl-ease);
+}
+
+.fl-chat__caption.is-waiting {
+  opacity: 0;
+}
+
+/* AI training: Forward Pass as a large band. The field covers the right two
+   thirds of the section (so all four chambers stay in view), fades in from
+   the copy side, and draws with a clear ground and no shell backing: the
+   section's background shows through around the network. */
+.fl-services[data-service="training"] .fl-bleed .fl-visual__stage {
+  left: 34%;
+  width: 66%;
+}
+
+.fl-services[data-service="training"] .fl-bleed .fl-visual__window,
+.fl-services[data-service="training"] .fl-bleed .creatoros-field-shell {
+  background: transparent;
+}
+
+.fl-services[data-service="training"] .fl-bleed .fl-visual__window {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 16%, #000 96%, transparent 100%),
+    linear-gradient(to bottom, transparent 12%, #000 26%, #000 74%, transparent 88%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 16%, #000 96%, transparent 100%),
+    linear-gradient(to bottom, transparent 12%, #000 26%, #000 74%, transparent 88%);
+  mask-composite: intersect;
+}
+
+.fl-services[data-service="training"] .fl-bleed::after {
+  content: none;
+}
+
+/* The steps spread across the whole visual column to match the larger band. */
+.fl-services[data-service="training"] .fl-band {
+  left: -6%;
+  width: 112%;
+  top: 0;
+  height: 100%;
+}
+
+.fl-services[data-service="training"] .fl-band__steps {
+  top: 76%;
+  font-size: 15px;
+}
+
+.fl-services[data-service="training"] .fl-band__end {
+  top: 20%;
+}
