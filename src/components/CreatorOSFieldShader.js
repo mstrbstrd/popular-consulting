@@ -426,6 +426,7 @@ out vec4 fragColor;
 uniform vec2 u_res;
 uniform float u_time;
 uniform float u_light;
+uniform float u_clearGround;
 uniform float u_intro;
 uniform float u_energy;
 uniform float u_seed;
@@ -2318,6 +2319,10 @@ void main() {
   color = floor(color * levels + 0.5) / levels;
   float alpha = clamp(colorSample.a + dither / levels, 0.0, 1.0);
   alpha = floor(alpha * levels + 0.5) / levels;
+  // Ordered dithering lifts empty pixels to a faint checker ground. A field
+  // laid over another scene (u_clearGround) keeps empty pixels transparent;
+  // the creature, its rim and its halo dither exactly as before.
+  alpha *= 1.0 - step(0.5, u_clearGround) * (1.0 - step(0.012, colorSample.a));
 
   fragColor = vec4(color * alpha, alpha);
 }`;
@@ -2331,6 +2336,7 @@ out vec4 fragColor;
 uniform vec2 u_res;
 uniform float u_time;
 uniform float u_light;
+uniform float u_clearGround;
 uniform float u_intro;
 uniform float u_energy;
 uniform float u_seed;
@@ -4208,6 +4214,10 @@ void main() {
   color = floor(color * levels + 0.5) / levels;
   float alpha = clamp(colorSample.a + dither / levels, 0.0, 1.0);
   alpha = floor(alpha * levels + 0.5) / levels;
+  // Ordered dithering lifts empty pixels to a faint checker ground. A field
+  // laid over another scene (u_clearGround) keeps empty pixels transparent;
+  // the creature, its rim and its halo dither exactly as before.
+  alpha *= 1.0 - step(0.5, u_clearGround) * (1.0 - step(0.012, colorSample.a));
 
   fragColor = vec4(color * alpha, alpha);
 }`;

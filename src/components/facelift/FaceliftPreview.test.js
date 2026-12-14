@@ -264,6 +264,13 @@ describe("facelift sections", () => {
     expect(container.querySelector(".fl-flow")).toHaveTextContent(FACELIFT_FLOWS[1].name);
   });
 
+  test("Metabloom is a standalone layer with a clear ground over the section's background", () => {
+    const code = fs.readFileSync(path.join(__dirname, "FaceliftSection.js"), "utf8");
+    expect(code).toMatch(/clearGround=\{avatarOn\}/);
+    const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
+    expect(css).toMatch(/\[data-service="integration"\] \.fl-bleed::after \{\s*content: none;/);
+  });
+
   test("the custom flow's water fills the whole section, behind the copy", () => {
     const { container } = render(<FaceliftSection kind="service" serviceIndex={2} isActive />);
     expect(FACELIFT_SERVICES[2]).toMatchObject({ id: "flow", bleed: true });

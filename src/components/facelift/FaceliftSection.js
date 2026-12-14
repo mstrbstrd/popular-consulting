@@ -798,6 +798,7 @@ const ServiceField = ({ service, isActive, avatar }) => {
                 tidalPalette={service.scene.tidalPalette || "water"}
                 contourPalette={service.scene.contourPalette || "spectral"}
                 metabloomAvatarEnabled={avatarOn}
+                clearGround={avatarOn}
                 metabloomAvatarAction={avatar.action.code}
                 metabloomAvatarIntensity={avatar.action.intensity}
                 metabloomAvatarDuration={avatar.action.duration}

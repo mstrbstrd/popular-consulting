@@ -2224,14 +2224,19 @@ html.facelift-route .scroll-indicator {
   text-shadow: none;
 }
 
-/* AI: the creature fills its section like /orb fills the screen. The canvas
-   is widened past the right edge so the creature (centred in its canvas)
-   sits on the right, and every canvas edge is the section's own edge: no
-   box, nothing clipped, no fade on the creature. */
+/* AI: Metabloom is a standalone layer over the section's own background
+   (the black hole in dark mode). Its canvas spans the section, widened past
+   the right edge so the centred creature sits on the right, and draws with a
+   clear ground: only the creature and its halo have any alpha, so there is
+   no box, no wash and no clip, and the background shows through. */
 .fl-services[data-service="integration"] .fl-bleed .fl-visual__stage {
   width: 144%;
 }
 
+.fl-services[data-service="integration"] .fl-bleed .fl-visual__window {
+  background: transparent;
+}
+
 .fl-services[data-service="integration"] .fl-bleed::after {
-  background: linear-gradient(90deg, var(--fl-bleed-wash) 0, color-mix(in srgb, var(--fl-bleed-wash) 70%, transparent) 26%, transparent 50%);
+  content: none;
 }
