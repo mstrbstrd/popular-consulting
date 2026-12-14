@@ -123,6 +123,8 @@ export const FACELIFT_SERVICES = Object.freeze([
     // so the background shows through around the network.
     bleed: true,
     clearGround: true,
+    // The network appears fully formed as the section arrives.
+    skipIntro: true,
     visual: "band",
     fallback: "forward",
   }),
