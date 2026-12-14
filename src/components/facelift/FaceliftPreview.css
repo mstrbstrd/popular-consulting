@@ -1239,24 +1239,6 @@ html.facelift-route .scroll-indicator {
   font-size: 14px;
 }
 
-.fl-band .fl-flow__caption {
-  top: 13%;
-  bottom: auto;
-}
-
-.fl-band__end {
-  position: absolute;
-  top: 25%;
-  font: 500 11px/1 var(--fl-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--fl-muted);
-  text-shadow: var(--fl-halo-shadow);
-}
-
-.fl-band__end--start { left: 6%; }
-.fl-band__end--end { right: 6%; }
-
 .fl-band__steps {
   position: absolute;
   left: 4%;
@@ -1744,10 +1726,6 @@ html.facelift-route .scroll-indicator {
     font-size: 12px;
   }
 
-  .fl-band__end {
-    display: none;
-  }
-
   .fl-app__title { font-size: 24px; }
   .fl-app__nav { font-size: 15px; }
   .fl-app__card-text { font-size: 20px; }
@@ -2208,13 +2186,12 @@ html.facelift-route .scroll-indicator {
   opacity: 0;
 }
 
-/* AI training: Forward Pass as a large band. The field covers the right two
-   thirds of the section (so all four chambers stay in view), fades in from
-   the copy side, and draws with a clear ground and no shell backing: the
-   section's background shows through around the network. */
+/* AI training: Forward Pass behind the whole section, centred, with a clear
+   ground and no shell backing: the section's background shows through around
+   the network, and every edge fades so the band never reads as a box. */
 .fl-services[data-service="training"] .fl-bleed .fl-visual__stage {
-  left: 34%;
-  width: 66%;
+  left: 0;
+  width: 100%;
 }
 
 .fl-services[data-service="training"] .fl-bleed .fl-visual__window,
@@ -2224,12 +2201,12 @@ html.facelift-route .scroll-indicator {
 
 .fl-services[data-service="training"] .fl-bleed .fl-visual__window {
   -webkit-mask-image:
-    linear-gradient(to right, transparent 0, #000 16%, #000 96%, transparent 100%),
-    linear-gradient(to bottom, transparent 12%, #000 26%, #000 74%, transparent 88%);
+    linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, transparent 10%, #000 26%, #000 74%, transparent 90%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to right, transparent 0, #000 16%, #000 96%, transparent 100%),
-    linear-gradient(to bottom, transparent 12%, #000 26%, #000 74%, transparent 88%);
+    linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%),
+    linear-gradient(to bottom, transparent 10%, #000 26%, #000 74%, transparent 90%);
   mask-composite: intersect;
 }
 
@@ -2245,11 +2222,11 @@ html.facelift-route .scroll-indicator {
   height: 100%;
 }
 
+/* The steps sit on the section's vertical centre, where the network is
+   centred. The visual column is centred in the padded content box instead,
+   so lift them by half the difference between the top and bottom padding. */
 .fl-services[data-service="training"] .fl-band__steps {
-  top: 76%;
+  top: calc(50% - (clamp(92px, 14vh, 124px) - clamp(22px, 5vh, 56px)) / 2);
+  transform: translateY(-50%);
   font-size: 15px;
-}
-
-.fl-services[data-service="training"] .fl-band__end {
-  top: 20%;
 }

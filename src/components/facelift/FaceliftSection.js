@@ -761,14 +761,11 @@ const AppOverlay = ({ isActive, reduced }) => {
 // itself is the motion; the overlay only names the stages of adoption.
 const BandOverlay = () => (
   <div className="fl-flow fl-band">
-    <span className="fl-band__end fl-band__end--start">{FACELIFT_ADOPTION.start}</span>
-    <span className="fl-band__end fl-band__end--end">{FACELIFT_ADOPTION.end}</span>
     <ol className="fl-band__steps">
       {FACELIFT_ADOPTION.steps.map((step) => (
         <li key={step} className="fl-band__step">{step}</li>
       ))}
     </ol>
-    <p className="fl-flow__caption"><span className="fl-flow__eyebrow">{FACELIFT_ADOPTION.caption}</span></p>
   </div>
 );
 
