@@ -81,6 +81,11 @@ import { parseGmailProposal, parseGmailReceipt } from './metabloomGmailProtocol'
 import "./OrbEmoteDemos.css";
 
 // Native chat invoices (v2) are on unless the build switches them off.
+// The docked companion draws its scene zoomed out by this factor on a canvas
+// this much larger (MetabloomAssistantHost.css: 136%), so the creature keeps
+// its size and gains clear room on every side.
+export const COMPANION_AVATAR_FRAME = 1.36;
+
 const invoicesV2Client = () => process.env.REACT_APP_METABLOOM_INVOICES_V2 !== '0';
 const DEFAULT_ACTION_RECORD = getDefaultMetabloomAction();
 const DEFAULT_ACTION = DEFAULT_ACTION_RECORD.id;
@@ -3092,6 +3097,9 @@ const OrbSection = ({
           // The docked companion floats over other pages: no dither ground,
           // so the creature never sits in a visible square.
           clearGround={Boolean(companion && !companion.full)}
+          // Drawn zoomed out on a canvas this much taller (MetabloomAssistantHost.css),
+          // so Nova, which sits low by design, never meets the canvas edge.
+          frame={companion && !companion.full ? COMPANION_AVATAR_FRAME : 1}
           duration={actionDuration}
           intensity={actionIntensity}
           isActive={isActive}

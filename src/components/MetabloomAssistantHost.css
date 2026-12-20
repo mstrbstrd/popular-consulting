@@ -20,11 +20,15 @@
 }
 /* No mask: the creature is never faded or boxed. The field draws a clear
    ground here (OrbSection passes clearGround to the docked companion), and the
-   canvas is wider than the dock so the creature, sized by the canvas height,
-   roams sideways without its halo meeting an edge. The extra width stays
-   inside the dock's inset, so it is never cut by the viewport. */
+   canvas is larger than the dock so the creature roams without its halo
+   meeting an edge. The extra size stays inside the dock's insets, so it is
+   never cut by the viewport. */
 .metabloom-assistant-host[data-assistant-presentation="docked"] .metabloom-chat__field .metabloom-avatar {
   left: -16%; width: 132%;
+  /* 136% tall to match OrbSection's COMPANION_AVATAR_FRAME (1.36): the scene
+     is drawn that much zoomed out, so the creature keeps its size and Nova,
+     which sits low by design, has room below it instead of a flat cut. */
+  top: -18%; height: 136%;
 }
 /* Hovering the dock's toggle (chat icon or Orb) lifts the creature a little:
    a one-off transition on the same canvas, never a per-frame transform. */

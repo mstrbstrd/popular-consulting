@@ -40,6 +40,7 @@ const MetabloomAvatar = ({
   action = "reform",
   actionVersion = 0,
   clearGround = false,
+  frame = 1,
   duration,
   intensity,
   isActive = true,
@@ -137,6 +138,7 @@ const MetabloomAvatar = ({
     >
       <CreatorOSFieldCanvas
         clearGround={clearGround}
+        avatarFrame={frame}
         metabloomCouncil={council}
         metabloomCouncilSpeaker={councilSpeaker}
         metabloomCouncilEmotes={councilEmotes}

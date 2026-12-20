@@ -427,6 +427,7 @@ uniform vec2 u_res;
 uniform float u_time;
 uniform float u_light;
 uniform float u_clearGround;
+uniform float u_avatarFrame;
 uniform float u_intro;
 uniform float u_energy;
 uniform float u_seed;
@@ -703,6 +704,9 @@ vec4 metabloomProviderMaterial(vec4 material, float hue, vec3 colorA, vec3 color
 
 vec4 sceneMetabloom(vec2 uv, float time) {
   vec2 scale = aspectScale();
+  // Framing only (1 = as authored): a larger canvas shows the same creature
+  // with room around it. Unset reads 0, which max() keeps at 1.
+  uv = 0.5 + (uv - 0.5) * max(u_avatarFrame, 1.0);
   uv = pointerFlow(uv, 0.075);
   float council = smoothstep(0.0, 1.0, sat(u_councilLayout));
   int councilSeat = 1;

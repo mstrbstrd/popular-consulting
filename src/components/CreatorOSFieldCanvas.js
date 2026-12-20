@@ -498,6 +498,7 @@ const CreatorOSFieldCanvas = ({
   seasonColorway = null,
   tidalPalette = "water",
   clearGround = false,
+  avatarFrame = 1,
   skipIntro = false,
 }) => {
   const activityScenes = metabloomSceneTransitions && METABLOOM_SCENE_MODES.includes(clampMode(mode));
@@ -512,6 +513,11 @@ const CreatorOSFieldCanvas = ({
   // Laid over another scene: keep empty pixels fully transparent.
   const clearGroundRef = useRef(clearGround);
   clearGroundRef.current = clearGround;
+  // Framing only: draws the Metabloom scene zoomed out by this factor, so a
+  // canvas that is that much larger shows the creature at the same size with
+  // clear room on every side. 1 leaves the scene exactly as authored.
+  const avatarFrameRef = useRef(avatarFrame);
+  avatarFrameRef.current = avatarFrame;
   // Start fully formed instead of blooming in over the intro (a field shown
   // as soon as its section arrives).
   const skipIntroRef = useRef(skipIntro);
@@ -1110,6 +1116,7 @@ const CreatorOSFieldCanvas = ({
       "u_time",
       "u_light",
       "u_clearGround",
+      "u_avatarFrame",
       "u_intro",
       "u_energy",
       "u_seed",
@@ -1817,6 +1824,7 @@ const CreatorOSFieldCanvas = ({
       gl.uniform1f(activeDisplayUniforms.u_time, localTime);
       gl.uniform1f(activeDisplayUniforms.u_light, printWaves ? printLight : lightRef.current);
       gl.uniform1f(activeDisplayUniforms.u_clearGround, clearGroundRef.current ? 1 : 0);
+      gl.uniform1f(activeDisplayUniforms.u_avatarFrame, Math.max(1, Number(avatarFrameRef.current) || 1));
       gl.uniform1f(
         activeDisplayUniforms.u_intro,
         Math.min(1, introElapsed / INTRO_DURATION_SECONDS),

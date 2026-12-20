@@ -202,6 +202,9 @@ describe('docked overlay refinement', () => {
     expect(host).toMatch(/\[data-assistant-presentation="docked"\] \.metabloom-chat__field \.metabloom-avatar \{[^}]*width: 132%;/);
     expect(host).toMatch(/\[data-assistant-open="true"\] \.metabloom-chat__field \.metabloom-avatar \{[^}]*width: var\(--metabloom-companion-panel-width\);/);
     expect(read('OrbSection.js')).toContain('clearGround={Boolean(companion && !companion.full)}');
+    // The scene is drawn zoomed out by the same factor the canvas is enlarged.
+    expect(read('OrbSection.js')).toContain('export const COMPANION_AVATAR_FRAME = 1.36;');
+    expect(host).toMatch(/\.metabloom-chat__field \.metabloom-avatar \{[^}]*top: -18%; height: 136%;/);
     const open = host.match(/\[data-assistant-presentation="docked"\]\[data-assistant-open="true"\] \.metabloom-chat__field \{([^}]*)\}/)[1];
     // Between the panel's glass (::before, z -1) and the chat interface (z 1).
     expect(open).toContain('z-index: 0;');
