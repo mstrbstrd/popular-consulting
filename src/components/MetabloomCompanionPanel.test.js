@@ -196,9 +196,12 @@ describe('docked overlay refinement', () => {
   test('opening moves the Orb behind the transcript by geometry, and feathers its canvas edge', () => {
     const host = read('MetabloomAssistantHost.css');
     const panel = read('MetabloomCompanionPanel.css');
-    // A round mask hides the square canvas; it starts past the creature's
-    // body (80% of the radius), so only the halo softens, never its rim.
-    expect(host).toMatch(/\[data-assistant-presentation="docked"\] \.metabloom-chat__field \{[^}]*mask-image: radial-gradient\(closest-side, #000 80%, transparent 100%\);/);
+    // No mask fades or boxes the creature: the canvas draws a clear ground and
+    // is wider than the dock (and spans the panel when open) so it can roam.
+    expect(host).not.toMatch(/\.metabloom-chat__field \{[^}]*mask-image/);
+    expect(host).toMatch(/\[data-assistant-presentation="docked"\] \.metabloom-chat__field \.metabloom-avatar \{[^}]*width: 132%;/);
+    expect(host).toMatch(/\[data-assistant-open="true"\] \.metabloom-chat__field \.metabloom-avatar \{[^}]*width: var\(--metabloom-companion-panel-width\);/);
+    expect(read('OrbSection.js')).toContain('clearGround={Boolean(companion && !companion.full)}');
     const open = host.match(/\[data-assistant-presentation="docked"\]\[data-assistant-open="true"\] \.metabloom-chat__field \{([^}]*)\}/)[1];
     // Between the panel's glass (::before, z -1) and the chat interface (z 1).
     expect(open).toContain('z-index: 0;');
