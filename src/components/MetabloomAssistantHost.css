@@ -17,14 +17,14 @@
   bottom: calc(var(--metabloom-companion-bottom-inset) + var(--metabloom-companion-keyboard-offset, 0px));
   width: var(--metabloom-companion-orb-size); height: var(--metabloom-companion-orb-size);
   z-index: 51; overflow: visible; pointer-events: none;
-  /* The creature is sized by, and roams within, its canvas; its dither halo
-     reached the square edge and was cut flat, and the field's faint ground
-     showed the square itself. A round mask hides both; it starts at 80% of
-     the radius, past the creature's body even as it roams (about 73%), so
-     only the halo softens, never the creature's rim. CSS only: the field,
-     its context and its shader are unchanged. */
-  -webkit-mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 80%, transparent 100%);
+}
+/* No mask: the creature is never faded or boxed. The field draws a clear
+   ground here (OrbSection passes clearGround to the docked companion), and the
+   canvas is wider than the dock so the creature, sized by the canvas height,
+   roams sideways without its halo meeting an edge. The extra width stays
+   inside the dock's inset, so it is never cut by the viewport. */
+.metabloom-assistant-host[data-assistant-presentation="docked"] .metabloom-chat__field .metabloom-avatar {
+  left: -16%; width: 132%;
 }
 /* Hovering the dock's toggle (chat icon or Orb) lifts the creature a little:
    a one-off transition on the same canvas, never a per-frame transform. */
@@ -41,13 +41,19 @@
    between the panel's glass (::before, z -1) and the chat interface (z 1), so
    replies float over it. The canvas is never remounted or re-parented. */
 .metabloom-assistant-host[data-assistant-presentation="docked"][data-assistant-open="true"] .metabloom-chat__field {
-  --metabloom-companion-stage: min(calc(var(--metabloom-companion-panel-width) - 24px), 360px,
+  --metabloom-companion-stage: min(calc(var(--metabloom-companion-panel-width) * 0.8), 360px,
     calc(var(--metabloom-companion-sheet-height) - var(--metabloom-companion-header-height) - var(--metabloom-companion-composer-room)));
   z-index: 0;
   width: var(--metabloom-companion-stage); height: var(--metabloom-companion-stage);
   right: calc(var(--metabloom-companion-inset) + (var(--metabloom-companion-panel-width) - var(--metabloom-companion-stage)) / 2);
   bottom: calc(var(--metabloom-companion-sheet-bottom) + var(--metabloom-companion-composer-room)
     + (var(--metabloom-companion-sheet-height) - var(--metabloom-companion-header-height) - var(--metabloom-companion-composer-room) - var(--metabloom-companion-stage)) / 2);
+}
+/* Open, the canvas spans the panel's full width (the stage is at most 80% of
+   it), so the creature roams across the transcript with room on both sides. */
+.metabloom-assistant-host[data-assistant-presentation="docked"][data-assistant-open="true"] .metabloom-chat__field .metabloom-avatar {
+  left: calc((var(--metabloom-companion-stage) - var(--metabloom-companion-panel-width)) / 2);
+  width: var(--metabloom-companion-panel-width);
 }
 .metabloom-assistant-host[data-assistant-presentation="docked"] .metabloom-chat__interface {
   position: fixed; inset: auto; right: var(--metabloom-companion-inset); z-index: 1;

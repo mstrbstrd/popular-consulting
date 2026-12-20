@@ -3089,6 +3089,9 @@ const OrbSection = ({
           underHoodPhase={companion && !companion.full ? null : visibleUnderHoodPhase}
           action={activeAction.id}
           actionVersion={actionVersion}
+          // The docked companion floats over other pages: no dither ground,
+          // so the creature never sits in a visible square.
+          clearGround={Boolean(companion && !companion.full)}
           duration={actionDuration}
           intensity={actionIntensity}
           isActive={isActive}
