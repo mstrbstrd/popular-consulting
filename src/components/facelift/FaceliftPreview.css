@@ -2230,3 +2230,18 @@ html.facelift-route .scroll-indicator {
   transform: translateY(-50%);
   font-size: 15px;
 }
+
+/* AI strategy & training: the neural network is the section's only
+   background. While it is the active section, the shared scene (light dither
+   field, dark black hole, CSS fallback) fades out to the plain page colour;
+   it keeps running underneath, so it is back at once on the next section.
+   Desktop only: phones show the simple steps over the usual background. */
+@media (min-width: 901px) {
+  body:has(.fl-services[data-service="training"]) .immersive-background > * {
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body:has(.fl-services[data-service="training"][data-active="true"]) .immersive-background > * {
+    opacity: 0 !important;
+  }
+}
