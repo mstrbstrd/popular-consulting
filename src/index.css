@@ -121,7 +121,8 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover {
+  /* The facelift preview (.fl) styles its own buttons, hover included. */
+  button:not(:where(.fl *)):hover {
     background: #b989dd;
   }
 }
