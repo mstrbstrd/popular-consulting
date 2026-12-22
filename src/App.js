@@ -270,7 +270,7 @@ const App = ({ immersiveMode = IMMERSIVE_MODES.ORIGINAL, initialSection = 0 }) =
           />
 
           {presentation.showAnimatedLogo && !faceliftPhone && (isFacelift
-            ? <HeroLogo showWelcome={false} anchorTop="var(--facelift-logo-top, 31%)" className="fl-logo" />
+            ? <HeroLogo anchorTop="var(--facelift-logo-top, 31%)" className="fl-logo" />
             : <HeroLogo />)}
 
           <main id="main-content" aria-label={mainLabel}>

@@ -5,7 +5,7 @@ import "@testing-library/jest-dom";
 import { axe, toHaveNoViolations } from "jest-axe";
 import fs from "fs";
 import path from "path";
-import FaceliftSection, { LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
+import FaceliftSection, { FACELIFT_INTRO_SETTLE_MS, LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
 import * as faceliftContent from "./faceliftContent";
 import {
   FACELIFT_ADOPTION,
@@ -136,6 +136,33 @@ describe("facelift sections", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Technology built around your business.");
     expect(screen.getByRole("button", { name: /start a project/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /see how it works/i })).toBeInTheDocument();
+  });
+
+  test("the first visit opens like the live site, then settles into the new hero", () => {
+    jest.useFakeTimers();
+    const html = document.documentElement;
+    const { container, unmount } = render(<FaceliftSection kind="hero" isActive />);
+    const hero = container.querySelector(".fl-hero");
+    // Centred mark with "Welcome" and the scroll cue; the new copy waits.
+    expect(html.dataset.flIntro).toBe("welcome");
+    expect(hero).toHaveAttribute("data-settled", "false");
+    act(() => { jest.advanceTimersByTime(FACELIFT_INTRO_SETTLE_MS - 1); });
+    expect(hero).toHaveAttribute("data-settled", "false");
+    act(() => { jest.advanceTimersByTime(1); });
+    expect(html.dataset.flIntro).toBe("settled");
+    expect(hero).toHaveAttribute("data-settled", "true");
+    unmount();
+    expect(html.dataset.flIntro).toBeUndefined();
+    // Opening on another section, or the simple phone page, starts settled.
+    const deep = render(<FaceliftSection kind="hero" isActive={false} />);
+    expect(html.dataset.flIntro).toBe("settled");
+    deep.unmount();
+    render(<FaceliftSection kind="hero" isActive simple />);
+    expect(html.dataset.flIntro).toBe("settled");
+    jest.useRealTimers();
+    const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
+    expect(css).toMatch(/\[data-fl-intro="welcome"\] \{\s*--facelift-logo-top: 50%;/);
+    expect(css).toMatch(/\.fl-hero\[data-intro="first"\]\[data-settled="false"\] \.fl-reveal \{\s*animation: none;\s*opacity: 0;/);
   });
 
   test("hero clicks ripple the field but controls do not", () => {

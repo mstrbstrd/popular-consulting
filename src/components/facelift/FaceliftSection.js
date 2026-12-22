@@ -95,12 +95,42 @@ const StaticMark = () => (
   </svg>
 );
 
+// The first visit opens exactly like the live site: the centred mark with its
+// "Welcome" typewriter (HeroLogo) and the scroll cue. Once the word has typed
+// out, the mark glides up into the hero and the new page rises in after it.
+// HeroLogo shows the mark at 1.7 s and finishes typing at about 3.3 s.
+export const FACELIFT_INTRO_SETTLE_MS = 4100;
+
+const setIntroPhase = (phase) => {
+  if (phase) document.documentElement.dataset.flIntro = phase;
+  else delete document.documentElement.dataset.flIntro;
+};
+
 const FaceliftHero = ({ isActive, simple }) => {
   const touchStart = useRef(null);
+  const reduced = useReducedMotion();
   const [firstEntry, setFirstEntry] = useState(true);
+  // Phones, reduced motion and a visit that opens on another section skip the
+  // live-site opening and start settled.
+  const [settled, setSettled] = useState(() => simple || !isActive || reduced);
   useEffect(() => {
-    if (!isActive) setFirstEntry(false);
+    if (!isActive) {
+      setFirstEntry(false);
+      setSettled(true);
+    }
   }, [isActive]);
+  useEffect(() => {
+    if (reduced) setSettled(true);
+  }, [reduced]);
+  useEffect(() => {
+    if (settled) return undefined;
+    const timer = window.setTimeout(() => setSettled(true), FACELIFT_INTRO_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [settled]);
+  React.useLayoutEffect(() => {
+    setIntroPhase(settled ? "settled" : "welcome");
+  }, [settled]);
+  useEffect(() => () => setIntroPhase(null), []);
 
   const ripple = (x, y) => window.__addDitherRipple?.(x, y);
   const onClick = (event) => {
@@ -126,6 +156,7 @@ const FaceliftHero = ({ isActive, simple }) => {
       aria-labelledby="fl-hero-title"
       data-active={isActive ? "true" : "false"}
       data-intro={firstEntry ? "first" : "return"}
+      data-settled={settled ? "true" : "false"}
       onClick={onClick}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
