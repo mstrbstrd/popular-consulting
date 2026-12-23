@@ -252,7 +252,7 @@ describe('docked overlay refinement', () => {
     const panel = read('MetabloomCompanionPanel.css');
     const host = read('MetabloomAssistantHost.css');
     // index.css gives every hovered button a solid purple fill; the toggle spans the icon and the Orb.
-    expect(read('../index.css')).toMatch(/button:hover \{\s*background: #b989dd;/);
+    expect(read('../index.css')).toMatch(/button(:not\(:where\(\.fl \*\)\))?:hover \{\s*background: #b989dd;/);
     expect(panel).toMatch(/\.metabloom-companion \.metabloom-companion__toggle,\s*\.metabloom-companion \.metabloom-companion__toggle:is\(:hover, :active, :focus\) \{\s*background: transparent;/);
     expect(panel).toMatch(/\.metabloom-companion__toggle:hover \.metabloom-companion__pill--icon::before \{ opacity: 1; background: var\(--aetheris-spectral-border\); \}/);
     expect(panel).not.toMatch(/__toggle:hover \.metabloom-companion__orb-target/);

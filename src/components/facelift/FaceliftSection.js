@@ -65,6 +65,20 @@ const Arrow = ({ direction = "right" }) => (
   </svg>
 );
 
+// An SVG like Arrow: a text glyph inside the inline-flex link picked up its
+// own, separate underline.
+const ReplayIcon = () => (
+  <svg className="fl-icon fl-icon--replay" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.3h4.3"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 const External = () => (
   <span className="fl-external" aria-hidden="true">↗</span>
 );
@@ -95,11 +109,10 @@ const StaticMark = () => (
   </svg>
 );
 
-// The first visit opens exactly like the live site: the centred mark with its
-// "Welcome" typewriter (HeroLogo) and the scroll cue. Once the word has typed
-// out, the mark glides up into the hero and the new page rises in after it.
-// HeroLogo shows the mark at 1.7 s and finishes typing at about 3.3 s.
-export const FACELIFT_INTRO_SETTLE_MS = 4100;
+// The first visit opens like the live site: the centred mark (HeroLogo) and
+// the scroll cue. Once the mark has faded in (1.7 s, over 1 s) and held a
+// moment, it glides up into the hero and the new page rises in after it.
+export const FACELIFT_INTRO_SETTLE_MS = 3300;
 
 const setIntroPhase = (phase) => {
   if (phase) document.documentElement.dataset.flIntro = phase;
@@ -312,7 +325,7 @@ const FaceliftStory = ({ isActive }) => {
           >
             {connected ? FACELIFT_STORY.replayAction : FACELIFT_STORY.connectAction}
             {connected
-              ? <span className="fl-replay" aria-hidden="true">↺</span>
+              ? <ReplayIcon />
               : <Arrow />}
           </button>
         </div>

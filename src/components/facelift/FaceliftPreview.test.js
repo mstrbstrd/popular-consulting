@@ -165,6 +165,19 @@ describe("facelift sections", () => {
     expect(css).toMatch(/\.fl-hero\[data-intro="first"\]\[data-settled="false"\] \.fl-reveal \{\s*animation: none;\s*opacity: 0;/);
   });
 
+  test("buttons keep their own styles on hover and focus", () => {
+    const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
+    const index = fs.readFileSync(path.join(__dirname, "../../index.css"), "utf8");
+    // The site-wide purple hover skips the preview, and the preview's reset
+    // never re-applies on hover (it outranked every button class there).
+    expect(index).toMatch(/button:not\(:where\(\.fl \*\)\):hover \{\s*background: #b989dd;/);
+    expect(css).not.toMatch(/:where\(\.fl\) button:hover/);
+    // The focus ring follows the control's shape instead of forcing 10px corners.
+    expect(css).toMatch(/\.fl :focus-visible \{\s*outline: 3px solid var\(--pc-blue\);\s*outline-offset: 3px;\s*\}/);
+    // A selected chip keeps its place in the row.
+    expect(css).not.toMatch(/\.fl-chip input:checked \+ span \{[^}]*transform/);
+  });
+
   test("hero clicks ripple the field but controls do not", () => {
     window.__addDitherRipple = jest.fn();
     render(<FaceliftSection kind="hero" isActive />);
