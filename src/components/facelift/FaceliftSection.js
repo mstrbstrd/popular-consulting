@@ -188,6 +188,7 @@ const FaceliftHero = ({ isActive, simple }) => {
             variant="pill"
             reduced={reduced}
             className="fl-pill fl-pill--ink"
+            leaves
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
           >
             {FACELIFT_HERO.primaryAction}
@@ -197,6 +198,7 @@ const FaceliftHero = ({ isActive, simple }) => {
             variant="text"
             reduced={reduced}
             className="fl-textlink fl-halo"
+            leaves
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.STORY)}
           >
             {FACELIFT_HERO.secondaryAction}
@@ -1038,6 +1040,7 @@ const FaceliftService = ({ serviceIndex, isActive, simple }) => {
               variant="text"
               reduced={reduced}
               className="fl-textlink"
+              leaves
               onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
             >
               Not sure which? Describe the problem instead
