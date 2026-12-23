@@ -1436,29 +1436,27 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
 /* The face is the top-right 40% of the mark's box. Size it from the space
    left under the headline, then park it just above the bottom edge, aligned
    with the copy column; the trail runs off the canvas. */
+/* The real logo, its streak running off the bottom-left corner. The image is
+   3.99 face-widths square; the face sits 72.5% across and ends 25% down. */
 .fl-contact__mark {
   --face: clamp(120px, calc(100vh - 470px), 270px);
-  --mark: calc(var(--face) * 2.5);
+  --fw: calc(var(--face) * 0.78);
+  --img: calc(var(--fw) * 3.99);
   position: absolute;
   z-index: 0;
-  width: var(--mark);
-  height: var(--mark);
-  left: calc(max(5vw, 50vw - 590px) - var(--mark) * 0.6);
-  bottom: calc(4vh - var(--mark) * 0.6);
+  width: var(--img);
+  height: var(--img);
+  left: calc(max(5vw, 50vw - 590px) + 2vw - var(--img) * 0.7253);
+  bottom: calc(10vh - var(--img) * 0.75);
   pointer-events: none;
 }
 
-.fl-extruded {
+.fl-contact__logo {
+  display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  user-select: none;
 }
-
-.fl-extruded__trail--blue { fill: var(--pc-blue); }
-.fl-extruded__trail--pink { fill: var(--pc-pink); }
-.fl-extruded__edge--blue { fill: var(--pc-blue); }
-.fl-extruded__edge--pink { fill: var(--pc-pink); }
-.fl-extruded__face { fill: var(--pc-lime); }
 
 .fl-contact[data-active="true"] .fl-contact__mark {
   animation: fl-streak 1.2s var(--fl-ease) 0.2s both;
@@ -1467,7 +1465,7 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
 @keyframes fl-streak {
   from {
     opacity: 0;
-    transform: translate(-22%, 22%);
+    transform: translate(-9%, 9%);
   }
 }
 
