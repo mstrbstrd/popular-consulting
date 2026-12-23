@@ -1,8 +1,8 @@
 // The commercial's "pop!" as a page interaction: pink, blue and lime bloom out
 // from one point, a shock ring follows and confetti rings scatter. Buttons pop
-// once per click, from where they were pressed. The end card's "pop!" bursts
-// through its whole slide when the slide arrives, then pops again and again for
-// as long as it is hovered.
+// once per click, from where they were pressed. The end card's "pop!"
+// pops once when its slide arrives, then again and again for as long as it is
+// hovered, always within a small disc around the word.
 //
 // Everything is short-lived, decorative DOM (CSS and one small SVG): no canvas,
 // no renderer and no idle animation. Nothing is mounted between bursts, and
@@ -46,14 +46,6 @@ const pointIn = (event) => {
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 };
 
-// On phones a quick swipe can carry the word past the top (or under the
-// floating nav, about 64px) before it lands. A slide that floods with colour
-// for no visible reason is noise, so that arrival is skipped.
-const isOnScreen = (node) => {
-  const box = node.getBoundingClientRect();
-  return box.bottom >= (box.height ? 64 : 0) && box.top <= window.innerHeight;
-};
-
 // Runs the bursts for one element. `pop` plays one; spreading `hover` on the
 // element repeats them under a mouse or pen. `onPop` hears about each burst as
 // it starts.
@@ -76,14 +68,14 @@ export const usePop = ({ reduced = false, onPop } = {}) => {
     setBurst(null);
   }, []);
 
-  const pop = useCallback((at, detail) => {
+  const pop = useCallback((at) => {
     const node = ref.current;
     if (reduced || !node) return;
     const origin = at || centreOf(node);
     count.current += 1;
     const next = { id: count.current, ...origin, reach: Math.hypot(node.offsetWidth, node.offsetHeight) };
     setBurst(next);
-    listener.current?.(next, detail);
+    listener.current?.(next);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       timer.current = 0;
@@ -191,19 +183,17 @@ export const PopButton = ({ variant = "pill", reduced = false, leaves = false, c
 };
 
 // The end card's word. `onBloom` lets the slide paint the bloom behind its own
-// content: across the whole slide on arrival, around the word on hover.
+// content, around the word.
 export const PopWord = ({ text, isActive, reduced = false, onBloom }) => {
   const { ref, burst, pop, popOnce, hover } = usePop({
     reduced,
-    onPop: (next, detail) => onBloom?.(ref.current, { id: next.id, arrival: Boolean(detail?.arrival) }),
+    onPop: (next) => onBloom?.(ref.current, next.id),
   });
   useEffect(() => {
     if (!isActive || reduced) return undefined;
-    const timer = window.setTimeout(() => {
-      if (ref.current && isOnScreen(ref.current)) pop(null, { arrival: true });
-    }, POP_ARRIVAL_MS);
+    const timer = window.setTimeout(() => pop(), POP_ARRIVAL_MS);
     return () => window.clearTimeout(timer);
-  }, [isActive, reduced, pop, ref]);
+  }, [isActive, reduced, pop]);
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <span ref={ref} className="fl-pop" data-pop={popPhase(burst)} onClick={() => popOnce()} {...hover}>

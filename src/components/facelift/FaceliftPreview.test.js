@@ -273,6 +273,9 @@ describe("facelift sections", () => {
     expect(container.querySelector(".fl-chat__card")).toBeNull();
     act(() => { jest.advanceTimersByTime(900); });
     expect(container.querySelector(".fl-chat__card")).not.toBeNull();
+    // The reply promises three stories, so the card shows all three.
+    expect(FACELIFT_DEMO.scenes[0].reply).toMatch(/^Three stories/);
+    expect(container.querySelectorAll(".fl-chat__story")).toHaveLength(3);
     act(() => { jest.advanceTimersByTime(5000); });
     expect(container.querySelector(".fl-chat__caption")).toHaveTextContent(FACELIFT_DEMO.scenes[1].title);
     // Each scene schedules the next once it renders, so step scene by scene.
@@ -470,32 +473,26 @@ describe("the pop", () => {
     expect(container.querySelector(".fl-bloom")).toBeNull();
   });
 
-  test("the end card's pop! bursts through the slide on arrival, then repeats on hover", () => {
+  test("the end card's pop! pops once around the word on arrival, then repeats on hover", () => {
     const { container } = render(<FaceliftSection kind="contact" isActive />);
     const section = container.querySelector(".fl-contact");
+    container.querySelector(".fl-pop").getBoundingClientRect = () => ({ top: 200, left: 100, width: 100, height: 50 });
     act(() => { jest.advanceTimersByTime(POP_ARRIVAL_MS - 1); });
     expect(container.querySelector(".fl-contact__bloom")).toBeNull();
     act(() => { jest.advanceTimersByTime(1); });
-    expect(section).toHaveAttribute("data-bloom", "slide");
+    // Around the word, never across the slide.
+    expect(section.querySelector(".fl-contact__bloom .fl-bloom")).toHaveStyle({ width: "170px", height: "170px" });
     act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
     expect(container.querySelector(".fl-contact__bloom")).toBeNull();
     enter(container.querySelector(".fl-pop"));
     for (let i = 0; i < 3; i += 1) {
       expect(container.querySelector(".fl-contact__bloom")).not.toBeNull();
-      expect(section).not.toHaveAttribute("data-bloom");
       act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
     }
     // The burst in flight finishes after the pointer leaves, then it stops.
     leave(container.querySelector(".fl-pop"));
     expect(bursts(container)).toBe(1);
     act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
-    expect(container.querySelector(".fl-burst, .fl-bloom")).toBeNull();
-  });
-
-  test("arrival is skipped when a swipe has already carried the word off screen", () => {
-    const { container } = render(<FaceliftSection kind="contact" isActive />);
-    container.querySelector(".fl-pop").getBoundingClientRect = () => ({ top: -120, bottom: -70, height: 50, left: 0, width: 90 });
-    act(() => { jest.advanceTimersByTime(POP_ARRIVAL_MS + 10); });
     expect(container.querySelector(".fl-burst, .fl-bloom")).toBeNull();
   });
 
