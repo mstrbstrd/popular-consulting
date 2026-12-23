@@ -387,7 +387,7 @@
 .orb-page .metabloom-research-status__detail { border-radius: 999px; background: var(--lg-lens-hover); box-shadow: var(--lg-lens-edge); }
 
 /* Transcript: replies are regular glass panes, the visitor's own messages are
-   tinted glass. Both keep their shapes and the reply's spectral rail. */
+   tinted glass. Their shapes follow the demo chat (below). */
 .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble {
   border-color: transparent;
   background: linear-gradient(90deg, var(--lg-menu-fill), var(--lg-panel-fill));
@@ -406,6 +406,102 @@
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
     var(--lg-shadow);
 }
+/* Shapes, type and motion follow the facelift demo's chat. Both bubbles are
+   rounded with a small tail toward their speaker; the reply has no rail and no
+   visible speaker label (side and material already say who is talking; the
+   label stays for screen readers); the visitor's text is medium weight; each
+   bubble rises in; and the typing dots are the brand's pink, blue and teal. */
+.orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble {
+  border: 0;
+  border-radius: 1.8rem 1.8rem 1.8rem 0.6rem;
+  padding: 1.3rem 1.8rem;
+}
+.orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble::before { content: none; }
+.orb-page .metabloom-chat__message--user .metabloom-chat__bubble {
+  border: 0;
+  border-radius: 1.8rem 1.8rem 0.6rem 1.8rem;
+}
+.orb-page .metabloom-chat__message--user .metabloom-chat__bubble > p { font-weight: 500; }
+/* The demo's materials. Replies stay this translucent frosted sheet after the
+   conversation starts (OrbWorkspaceLayout.css otherwise swaps in a solid
+   panel); the accessibility fallbacks below restore the solid panel. */
+.orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+.orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, 0.95),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+    0 10px 28px -12px rgba(36, 18, 52, 0.28);
+}
+[data-theme="dark"] .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+[data-theme="dark"] .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble {
+  background: linear-gradient(90deg, rgba(18, 18, 26, 0.8), rgba(20, 20, 28, 0.56));
+  box-shadow:
+    inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 12px 32px -12px rgba(0, 0, 0, 0.7);
+}
+.orb-page .metabloom-chat__message--user .metabloom-chat__bubble {
+  background: color-mix(in srgb, rgba(18, 20, 31, 0.9) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+[data-theme="dark"] .orb-page .metabloom-chat__message--user .metabloom-chat__bubble {
+  background: color-mix(in srgb, rgba(238, 239, 248, 0.92) 86%, transparent);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble {
+    background: var(--aetheris-panel); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .orb-page .metabloom-chat__message--user .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page .metabloom-chat__message--user .metabloom-chat__bubble { background: var(--metabloom-chat-user); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble {
+    background: var(--aetheris-panel-raised);
+  }
+}
+@media (forced-colors: active) {
+  .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page[data-conversation-started="true"] .metabloom-chat__message--assistant .metabloom-chat__bubble {
+    background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none;
+  }
+  .orb-page .metabloom-chat__message--user .metabloom-chat__bubble,
+  [data-theme="dark"] .orb-page .metabloom-chat__message--user .metabloom-chat__bubble { background: CanvasText; color: Canvas; box-shadow: none; }
+}
+.orb-page .metabloom-chat__message--assistant .metabloom-chat__speaker {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.orb-page .metabloom-chat__bubble { animation: metabloomBubbleIn 0.625s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes metabloomBubbleIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+.orb-page .metabloom-chat__typing > span:not(.metabloom-chat__sr-only) {
+  width: 6px; height: 6px; opacity: 1;
+  background: #fb4591;
+  animation: metabloomTypingHop 1.25s ease-in-out infinite;
+}
+.orb-page .metabloom-chat__typing > span:nth-child(2) { background: #62bff2; animation-delay: 0.19s; }
+.orb-page .metabloom-chat__typing > span:nth-child(3) { background: #0e7584; animation-delay: 0.38s; }
+[data-theme="dark"] .orb-page .metabloom-chat__typing > span:nth-child(3) { background: #6ad8e4; }
+@keyframes metabloomTypingHop {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-page .metabloom-chat__bubble,
+  .orb-page .metabloom-chat__typing > span:not(.metabloom-chat__sr-only) { animation: none; }
+}
+
 /* Cards in the conversation (visual answers, research and visual launchers,
    source previews, suggestions, errors) use the same pane material. */
 .orb-page .metabloom-chat__messages .metabloom-visual,

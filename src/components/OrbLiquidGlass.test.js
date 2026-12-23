@@ -113,4 +113,20 @@ describe('shared liquid glass lenses', () => {
     // Like the More panel, the model dialog is a transient menu that receives the rim lens.
     expect(read('liquidGlassRefraction.js')).toContain("'.metabloom-model-picker__dialog[open]',");
   });
+
+  test("the transcript follows the facelift demo's chat", () => {
+    const css = fs.readFileSync(path.join(__dirname, "OrbLiquidGlass.css"), "utf8");
+    // Rounded bubbles with a tail toward the speaker, no reply rail.
+    expect(css).toMatch(/\.orb-page \.metabloom-chat__message--assistant \.metabloom-chat__bubble \{\s*border: 0;\s*border-radius: 1\.8rem 1\.8rem 1\.8rem 0\.6rem;/);
+    expect(css).toContain(".orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble::before { content: none; }");
+    expect(css).toMatch(/\.orb-page \.metabloom-chat__message--user \.metabloom-chat__bubble \{\s*border: 0;\s*border-radius: 1\.8rem 1\.8rem 0\.6rem 1\.8rem;/);
+    // Replies stay translucent glass after the conversation starts, with the
+    // solid panel restored for reduced transparency, more contrast and forced colours.
+    expect(css).toMatch(/\.orb-page\[data-conversation-started="true"\] \.metabloom-chat__message--assistant \.metabloom-chat__bubble \{\s*background: linear-gradient\(90deg, rgba\(255, 255, 255, 0\.78\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\), \(prefers-contrast: more\), \(forced-colors: active\) \{[^@]*background: var\(--aetheris-panel\)/);
+    // The speaker label stays for screen readers; the typing dots are brand colours and settle under reduced motion.
+    expect(css).not.toMatch(/__speaker[^{]*\{[^}]*display: none/);
+    expect(css).toMatch(/\.orb-page \.metabloom-chat__typing > span:not\(\.metabloom-chat__sr-only\) \{[^}]*background: #fb4591;/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.orb-page \.metabloom-chat__bubble,\s*\.orb-page \.metabloom-chat__typing > span:not\(\.metabloom-chat__sr-only\) \{ animation: none; \}/);
+  });
 });
