@@ -592,7 +592,7 @@ const DemoCard = ({ scene, phase }) => {
       <p className="fl-chat__card-title">{card.title}</p>
       {card.stories && (
         <ul className="fl-chat__stories">
-          {card.stories.slice(0, 2).map((story, i) => (
+          {card.stories.map((story, i) => (
             <li key={story.head} className="fl-chat__story">
               <span className={`fl-chat__thumb fl-chat__thumb--${i}`} aria-hidden="true" />
               <span className="fl-chat__story-text">
@@ -1087,20 +1087,15 @@ const FaceliftContact = ({ isActive }) => {
   const sectionRef = useRef(null);
   const [bloom, setBloom] = useState(null);
   // The pop paints behind the slide's own content, so the heading and the form
-  // stay readable: the whole slide on arrival, a disc around the word on hover.
-  const onBloom = useCallback((word, { id, arrival }) => {
+  // stay readable: a disc a little wider than the word.
+  const onBloom = useCallback((word, id) => {
     const section = sectionRef.current;
     if (!section || !word) return;
     const frame = section.getBoundingClientRect();
     const box = word.getBoundingClientRect();
     const x = box.left + box.width / 2 - frame.left;
     const y = box.top + box.height / 2 - frame.top;
-    const width = section.clientWidth;
-    const height = section.offsetHeight;
-    const radius = arrival
-      ? Math.hypot(Math.max(x, width - x), Math.max(y, height - y))
-      : box.width * 0.85;
-    setBloom({ id, x, y, radius, arrival });
+    setBloom({ id, x, y, radius: box.width * 0.85 });
   }, []);
   useEffect(() => {
     if (!bloom) return undefined;
@@ -1117,7 +1112,6 @@ const FaceliftContact = ({ isActive }) => {
       className="fl fl-section fl-contact"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
-      data-bloom={bloom?.arrival ? "slide" : undefined}
       ref={sectionRef}
     >
       {bloom && (
