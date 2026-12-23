@@ -1062,29 +1062,46 @@ const FaceliftService = ({ serviceIndex, isActive, simple }) => {
 const EXTRUSION_STEPS = 96;
 const EXTRUSION_STEP = 3;
 
+// The mark's outer outline alone (the first subpath): the solid silhouette the
+// streak is swept from.
+const LOGO_OUTLINE = `${LOGO_PATH.split("Z")[0]}Z`;
+const INNER_EDGE = 4;
+
 export const ExtrudedMark = () => {
   const id = useId().replace(/:/g, "");
   const steps = Array.from({ length: EXTRUSION_STEPS }, (_, step) => step + 1);
+  const trail = (
+    <>
+      {steps.map((step) => (
+        <use key={step} href={`#${id}-outline`} transform={`translate(${-step * EXTRUSION_STEP} ${step * EXTRUSION_STEP})`} />
+      ))}
+    </>
+  );
   return (
     <svg className="fl-extruded" viewBox="-300 0 500 500" aria-hidden="true" focusable="false">
       <defs>
         <path id={`${id}-mark`} d={LOGO_PATH} fillRule="evenodd" />
+        <path id={`${id}-outline`} d={LOGO_OUTLINE} />
         {/* The trail's two faces: blue above its axis (x + y = 200, through the
             mark's centre), pink below, as in the commercial. */}
         <clipPath id={`${id}-lower`}>
           <polygon points="200,0 700,0 700,900 -700,900" />
         </clipPath>
+        {/* As in logo2026.png the rings stay open: the streak is cut away
+            inside every aperture of the face, so the page shows through. */}
+        <mask id={`${id}-open`} maskUnits="userSpaceOnUse" x="-700" y="-200" width="1400" height="1200">
+          <rect x="-700" y="-200" width="1400" height="1200" fill="#fff" />
+          <use href={`#${id}-outline`} fill="#000" />
+          <use href={`#${id}-mark`} fill="#fff" />
+        </mask>
       </defs>
-      <g className="fl-extruded__trail fl-extruded__trail--blue">
-        {steps.map((step) => (
-          <use key={step} href={`#${id}-mark`} transform={`translate(${-step * EXTRUSION_STEP} ${step * EXTRUSION_STEP})`} />
-        ))}
+      <g mask={`url(#${id}-open)`}>
+        <g className="fl-extruded__trail fl-extruded__trail--blue">{trail}</g>
+        <g className="fl-extruded__trail fl-extruded__trail--pink" clipPath={`url(#${id}-lower)`}>{trail}</g>
       </g>
-      <g className="fl-extruded__trail fl-extruded__trail--pink" clipPath={`url(#${id}-lower)`}>
-        {steps.map((step) => (
-          <use key={step} href={`#${id}-mark`} transform={`translate(${-step * EXTRUSION_STEP} ${step * EXTRUSION_STEP})`} />
-        ))}
-      </g>
+      {/* The inner edges of the open rings: the logo's blue and pink offsets. */}
+      <use href={`#${id}-mark`} className="fl-extruded__edge fl-extruded__edge--blue" transform={`translate(${-INNER_EDGE * 2} ${INNER_EDGE * 2})`} />
+      <use href={`#${id}-mark`} className="fl-extruded__edge fl-extruded__edge--pink" transform={`translate(${-INNER_EDGE} ${INNER_EDGE})`} />
       <use href={`#${id}-mark`} className="fl-extruded__face" />
     </svg>
   );

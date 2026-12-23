@@ -1456,6 +1456,8 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
 
 .fl-extruded__trail--blue { fill: var(--pc-blue); }
 .fl-extruded__trail--pink { fill: var(--pc-pink); }
+.fl-extruded__edge--blue { fill: var(--pc-blue); }
+.fl-extruded__edge--pink { fill: var(--pc-pink); }
 .fl-extruded__face { fill: var(--pc-lime); }
 
 .fl-contact[data-active="true"] .fl-contact__mark {

@@ -34,6 +34,10 @@ describe("SectionDeepLinkBridge", () => {
   test("accepts only bounded section hashes", () => {
     expect(resolveSectionDeepLink("#section-0")).toBe(0);
     expect(resolveSectionDeepLink("#section-3")).toBe(3);
+    // A page with more sections (the facelift preview has seven) passes its own maximum.
+    expect(resolveSectionDeepLink("#section-6")).toBeNull();
+    expect(resolveSectionDeepLink("#section-6", 6)).toBe(6);
+    expect(resolveSectionDeepLink("#section-7", 6)).toBeNull();
     expect(resolveSectionDeepLink("#section-5")).toBe(5);
     expect(resolveSectionDeepLink("#section-6")).toBeNull();
     expect(resolveSectionDeepLink("#section--1")).toBeNull();

@@ -5,7 +5,7 @@ import "@testing-library/jest-dom";
 import { axe, toHaveNoViolations } from "jest-axe";
 import fs from "fs";
 import path from "path";
-import FaceliftSection, { FACELIFT_INTRO_SETTLE_MS, LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
+import FaceliftSection, { ExtrudedMark, FACELIFT_INTRO_SETTLE_MS, LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
 import * as faceliftContent from "./faceliftContent";
 import {
   FACELIFT_ADOPTION,
@@ -163,6 +163,20 @@ describe("facelift sections", () => {
     const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
     expect(css).toMatch(/\[data-fl-intro="welcome"\] \{\s*--facelift-logo-top: 50%;/);
     expect(css).toMatch(/\.fl-hero\[data-intro="first"\]\[data-settled="false"\] \.fl-reveal \{\s*animation: none;\s*opacity: 0;/);
+  });
+
+  test("the contact mark keeps its rings open like the real logo", () => {
+    const { container } = render(<ExtrudedMark />);
+    // The streak is swept from the outer outline only and cut away inside
+    // every aperture, so the page shows through the rings.
+    const outline = container.querySelector('path[id$="-outline"]');
+    expect(outline.getAttribute("d").match(/M /g)).toHaveLength(1);
+    const mask = container.querySelector("mask");
+    expect(mask).not.toBeNull();
+    expect(container.querySelector(`g[mask="url(#${mask.id})"] .fl-extruded__trail--blue`)).not.toBeNull();
+    // The logo's thin blue and pink inner edges sit under the lime face.
+    expect([...container.querySelectorAll("svg > use")].map((use) => use.getAttribute("class")))
+      .toEqual(["fl-extruded__edge fl-extruded__edge--blue", "fl-extruded__edge fl-extruded__edge--pink", "fl-extruded__face"]);
   });
 
   test("buttons keep their own styles on hover and focus", () => {

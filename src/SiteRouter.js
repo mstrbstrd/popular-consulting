@@ -101,9 +101,9 @@ const SiteRouter = ({ pathname = window.location.pathname, onReady }) => {
   const navigation = useAppNavigation();
   const sectionKey = `immersive:${view}`;
   const rememberedSection = navigation?.getToolState(sectionKey)?.section || 0;
-  const requestedSection = navigation ? resolveSectionDeepLink(window.location.hash) ?? rememberedSection : 0;
   // The facelift preview has seven sections of its own and no Sign in scene.
   const lastSection = view === SITE_VIEWS.FACELIFT_PREVIEW ? FACELIFT_SECTION_LABELS.length - 1 : LOGIN_SECTION_INDEX;
+  const requestedSection = navigation ? resolveSectionDeepLink(window.location.hash, lastSection) ?? rememberedSection : 0;
   const initialSection = requestedSection <= lastSection ? requestedSection : 0;
   React.useEffect(() => {
     if (!navigation || ![SITE_VIEWS.ORIGINAL, SITE_VIEWS.ENGINEERING].includes(view)) return undefined;
@@ -161,7 +161,7 @@ const SiteRouter = ({ pathname = window.location.pathname, onReady }) => {
   return (
     <>
       <React.Suspense fallback={routeFallback}><RouteReady key={`route:${pathname}`} onReady={[SITE_VIEWS.INVOICE_GENERATOR, SITE_VIEWS.ORB, SITE_VIEWS.CALENDAR].includes(view) ? undefined : onReady}>{page}</RouteReady>
-        <SectionDeepLinkBridge key={`sections:${pathname}`} enabled={enableSectionDeepLinks} />
+        <SectionDeepLinkBridge key={`sections:${pathname}`} enabled={enableSectionDeepLinks} maxSection={lastSection} />
       </React.Suspense>
     </>
   );
