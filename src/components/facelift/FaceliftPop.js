@@ -1,8 +1,8 @@
 // The commercial's "pop!" as a page interaction: pink, blue and lime bloom out
 // from one point, a shock ring follows and confetti rings scatter. Buttons pop
-// under the pointer and keep popping, one burst after another, for as long as
-// they are hovered; the end card's "pop!" also bursts through its whole slide
-// when the slide arrives.
+// once per click, from where they were pressed. The end card's "pop!" bursts
+// through its whole slide when the slide arrives, then pops again and again for
+// as long as it is hovered.
 //
 // Everything is short-lived, decorative DOM (CSS and one small SVG): no canvas,
 // no renderer and no idle animation. Nothing is mounted between bursts, and
@@ -13,6 +13,9 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 // loop never cuts a burst short, and each colour passes well under three times
 // a second.
 export const POP_PERIOD_MS = 1150;
+// How long a button that leaves its slide waits, so its pop is seen: the
+// colours have filled the button and are about to open.
+export const POP_HOLD_MS = 480;
 // The end card: p, o, p land on their own beats, then "!" sets it off.
 export const POP_LETTER_DELAYS_MS = Object.freeze([750, 900, 1050, 1300]);
 export const POP_ARRIVAL_MS = POP_LETTER_DELAYS_MS[POP_LETTER_DELAYS_MS.length - 1] + 60;
@@ -51,16 +54,9 @@ const isOnScreen = (node) => {
   return box.bottom >= (box.height ? 64 : 0) && box.top <= window.innerHeight;
 };
 
-const isKeyboardFocus = (node) => {
-  try {
-    return node.matches(":focus-visible");
-  } catch {
-    return false;
-  }
-};
-
-// Runs the bursts for one element. Mouse and pen hover repeat; a tap, a click
-// or keyboard focus pops once. `onPop` hears about each burst as it starts.
+// Runs the bursts for one element. `pop` plays one; spreading `hover` on the
+// element repeats them under a mouse or pen. `onPop` hears about each burst as
+// it starts.
 export const usePop = ({ reduced = false, onPop } = {}) => {
   const ref = useRef(null);
   const timer = useRef(0);
@@ -107,7 +103,7 @@ export const usePop = ({ reduced = false, onPop } = {}) => {
     if (!timer.current) pop(at);
   };
 
-  const handlers = {
+  const hover = {
     onPointerEnter: (event) => {
       if (event.pointerType === "touch") return; // a tap pops through onClick
       hovering.current = true;
@@ -120,12 +116,9 @@ export const usePop = ({ reduced = false, onPop } = {}) => {
     onPointerLeave: () => {
       hovering.current = false; // the burst in flight finishes on its own
     },
-    onFocus: (event) => {
-      if (isKeyboardFocus(event.currentTarget)) popOnce();
-    },
   };
 
-  return { ref, burst, pop, popOnce, handlers };
+  return { ref, burst, pop, popOnce, hover };
 };
 
 // Three discs that grow, then hollow out into rings and vanish. In a -100..100
@@ -158,19 +151,32 @@ export const PopConfetti = ({ burst }) => (
 export const popPhase = (burst) => (burst ? ["a", "b"][burst.id % 2] : undefined);
 
 // variant "pill": the bloom fills the button. "text": confetti only.
-export const PopButton = ({ variant = "pill", reduced = false, className = "", onClick, children, ...rest }) => {
-  const { ref, burst, popOnce, handlers } = usePop({ reduced });
+// `leaves`: the action changes slides, so it waits POP_HOLD_MS for the pop. It
+// runs at once under reduced motion, and is dropped if the visitor has already
+// moved to another slide.
+export const PopButton = ({ variant = "pill", reduced = false, leaves = false, className = "", onClick, children, ...rest }) => {
+  const { ref, burst, pop } = usePop({ reduced });
+  const hold = useRef(0);
+  useEffect(() => () => window.clearTimeout(hold.current), []);
   return (
     <button
       type="button"
       {...rest}
-      {...handlers}
       ref={ref}
       className={`fl-popper fl-popper--${variant} ${className}`.trim()}
       data-pop={popPhase(burst)}
       onClick={(event) => {
-        popOnce();
-        onClick?.(event);
+        // Enter and Space click without a position: those pop from the centre.
+        pop(event.detail ? pointIn(event) : null);
+        if (!leaves || reduced) {
+          onClick?.(event);
+          return;
+        }
+        if (hold.current) return; // already on its way
+        hold.current = window.setTimeout(() => {
+          hold.current = 0;
+          if (!ref.current?.closest('[data-active="false"]')) onClick?.();
+        }, POP_HOLD_MS);
       }}
     >
       {burst && variant === "pill" && (
@@ -187,7 +193,7 @@ export const PopButton = ({ variant = "pill", reduced = false, className = "", o
 // The end card's word. `onBloom` lets the slide paint the bloom behind its own
 // content: across the whole slide on arrival, around the word on hover.
 export const PopWord = ({ text, isActive, reduced = false, onBloom }) => {
-  const { ref, burst, pop, popOnce, handlers } = usePop({
+  const { ref, burst, pop, popOnce, hover } = usePop({
     reduced,
     onPop: (next, detail) => onBloom?.(ref.current, { id: next.id, arrival: Boolean(detail?.arrival) }),
   });
@@ -198,10 +204,9 @@ export const PopWord = ({ text, isActive, reduced = false, onBloom }) => {
     }, POP_ARRIVAL_MS);
     return () => window.clearTimeout(timer);
   }, [isActive, reduced, pop, ref]);
-  const { onFocus, ...pointer } = handlers; // plain text: never focusable
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <span ref={ref} className="fl-pop" data-pop={popPhase(burst)} onClick={() => popOnce()} {...pointer}>
+    <span ref={ref} className="fl-pop" data-pop={popPhase(burst)} onClick={() => popOnce()} {...hover}>
       <span className="fl-visually-hidden">{text}</span>
       {burst && <PopConfetti burst={burst} />}
       <span className="fl-pop__word" aria-hidden="true">
