@@ -6,6 +6,7 @@ import { axe, toHaveNoViolations } from "jest-axe";
 import fs from "fs";
 import path from "path";
 import FaceliftSection, { ContactMark, FACELIFT_INTRO_SETTLE_MS, LOGO_PATH, canRenderServiceField } from "./FaceliftSection";
+import { POP_ARRIVAL_MS, POP_PERIOD_MS } from "./FaceliftPop";
 import * as faceliftContent from "./faceliftContent";
 import {
   FACELIFT_ADOPTION,
@@ -401,5 +402,97 @@ describe("facelift sections", () => {
     unmount();
     render(<FaceliftSection kind="service" serviceIndex={3} isActive />);
     expect(screen.getByRole("button", { name: /not sure which/i })).toBeInTheDocument();
+  });
+});
+
+describe("the pop", () => {
+  const desktopHover = (type, init = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, ...init });
+    Object.defineProperty(event, "pointerType", { value: init.pointerType || "mouse" });
+    return event;
+  };
+  const enter = (node, init) => act(() => { node.dispatchEvent(desktopHover("pointerover", init)); });
+  const leave = (node, init) => act(() => { node.dispatchEvent(desktopHover("pointerout", init)); });
+  const bursts = (container) => container.querySelectorAll(".fl-burst").length;
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    delete window.matchMedia;
+    jest.useRealTimers();
+  });
+
+  test("a hovered button pops again and again, and finishes its burst after the pointer leaves", () => {
+    const { container } = render(<FaceliftSection kind="hero" isActive simple />);
+    const button = screen.getByRole("button", { name: "Start a project" });
+    expect(bursts(container)).toBe(0);
+    enter(button);
+    const phases = [];
+    for (let i = 0; i < 4; i += 1) {
+      phases.push(button.dataset.pop);
+      expect(button.querySelectorAll(".fl-bloom__disc")).toHaveLength(3);
+      act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
+    }
+    // The phase alternates so the kick restarts without remounting the button.
+    expect(phases).toEqual(["b", "a", "b", "a"]);
+    leave(button);
+    expect(bursts(container)).toBe(1);
+    act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
+    expect(bursts(container)).toBe(0);
+    expect(button).not.toHaveAttribute("data-pop");
+  });
+
+  test("touch does not hover, but a tap pops once and still activates the button", () => {
+    const { container } = render(<FaceliftSection kind="story" isActive />);
+    const toggle = screen.getByRole("button", { name: "Connect them" });
+    enter(toggle, { pointerType: "touch" });
+    expect(bursts(container)).toBe(0);
+    fireEvent.click(toggle);
+    expect(container.querySelector(".fl-story")).toHaveAttribute("data-state", "fixed");
+    expect(bursts(container)).toBe(1);
+    // Text buttons only get the confetti: nothing covers their label.
+    expect(container.querySelector(".fl-bloom")).toBeNull();
+    act(() => { jest.advanceTimersByTime(POP_PERIOD_MS * 2); });
+    expect(bursts(container)).toBe(0);
+  });
+
+  test("the end card's pop! bursts through the slide on arrival, then repeats on hover", () => {
+    const { container } = render(<FaceliftSection kind="contact" isActive />);
+    const section = container.querySelector(".fl-contact");
+    act(() => { jest.advanceTimersByTime(POP_ARRIVAL_MS - 1); });
+    expect(container.querySelector(".fl-contact__bloom")).toBeNull();
+    act(() => { jest.advanceTimersByTime(1); });
+    expect(section).toHaveAttribute("data-bloom", "slide");
+    act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
+    expect(container.querySelector(".fl-contact__bloom")).toBeNull();
+    enter(container.querySelector(".fl-pop"));
+    for (let i = 0; i < 3; i += 1) {
+      expect(container.querySelector(".fl-contact__bloom")).not.toBeNull();
+      expect(section).not.toHaveAttribute("data-bloom");
+      act(() => { jest.advanceTimersByTime(POP_PERIOD_MS); });
+    }
+  });
+
+  test("arrival is skipped when a swipe has already carried the word off screen", () => {
+    const { container } = render(<FaceliftSection kind="contact" isActive />);
+    container.querySelector(".fl-pop").getBoundingClientRect = () => ({ top: -120, bottom: -70, height: 50, left: 0, width: 90 });
+    act(() => { jest.advanceTimersByTime(POP_ARRIVAL_MS + 10); });
+    expect(container.querySelector(".fl-burst, .fl-bloom")).toBeNull();
+  });
+
+  test("the word is read once, whole, not letter by letter", () => {
+    const { container } = render(<FaceliftSection kind="contact" isActive={false} />);
+    expect(container.querySelector(".fl-pop > .fl-visually-hidden")).toHaveTextContent("pop!");
+    expect(container.querySelector(".fl-pop__word")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("heading", { level: 2, name: /make it pop!$/ })).toBeInTheDocument();
+  });
+
+  test("reduced motion never mounts a burst", () => {
+    window.matchMedia = () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} });
+    const { container } = render(<FaceliftSection kind="contact" isActive />);
+    act(() => { jest.advanceTimersByTime(5000); });
+    enter(container.querySelector(".fl-pop"));
+    enter(screen.getByRole("button", { name: /send project inquiry/i }));
+    expect(container.querySelector(".fl-burst, .fl-bloom")).toBeNull();
+    expect(css).toMatch(/\.fl-bloom,\s*\.fl-burst \{\s*display: none;/);
   });
 });

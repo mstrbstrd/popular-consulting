@@ -24,6 +24,7 @@ import {
   FACELIFT_STORY,
   goToFaceliftSection,
 } from "./faceliftContent";
+import { END_CARD_COLOURS, POP_PERIOD_MS, PopBloom, PopButton, PopWord } from "./FaceliftPop";
 import streakLogo from "../../assets/icons/logo2026-streak.webp";
 import "./FaceliftPreview.css";
 
@@ -183,22 +184,24 @@ const FaceliftHero = ({ isActive, simple }) => {
           {FACELIFT_HERO.lede}
         </p>
         <div className="fl-actions fl-reveal" style={{ "--i": 2 }}>
-          <button
-            type="button"
+          <PopButton
+            variant="pill"
+            reduced={reduced}
             className="fl-pill fl-pill--ink"
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
           >
             {FACELIFT_HERO.primaryAction}
             <Arrow />
-          </button>
-          <button
-            type="button"
+          </PopButton>
+          <PopButton
+            variant="text"
+            reduced={reduced}
             className="fl-textlink fl-halo"
             onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.STORY)}
           >
             {FACELIFT_HERO.secondaryAction}
             <Arrow direction="down" />
-          </button>
+          </PopButton>
         </div>
       </div>
     </section>
@@ -317,8 +320,9 @@ const FaceliftStory = ({ isActive }) => {
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <PopButton
+            variant="text"
+            reduced={reduced}
             className="fl-textlink fl-story__toggle"
             aria-pressed={connected}
             onClick={toggle}
@@ -327,7 +331,7 @@ const FaceliftStory = ({ isActive }) => {
             {connected
               ? <ReplayIcon />
               : <Arrow />}
-          </button>
+          </PopButton>
         </div>
 
         <figure className="fl-stage fl-reveal" style={{ "--i": 1 }}>
@@ -757,15 +761,18 @@ const useRotation = (length, intervalMs, running) => {
   return [index, () => setIndex((value) => (value + 1) % length)];
 };
 
-const ExampleCaption = ({ eyebrow, name, onNext }) => (
-  <p className="fl-flow__caption">
-    <span className="fl-flow__eyebrow">{eyebrow}</span>
-    <span className="fl-flow__name">{name}</span>
-    <button type="button" className="fl-flow__next" onClick={onNext}>
-      Show another
-    </button>
-  </p>
-);
+const ExampleCaption = ({ eyebrow, name, onNext }) => {
+  const reduced = useReducedMotion();
+  return (
+    <p className="fl-flow__caption">
+      <span className="fl-flow__eyebrow">{eyebrow}</span>
+      <span className="fl-flow__name">{name}</span>
+      <PopButton variant="text" reduced={reduced} className="fl-flow__next" onClick={onNext}>
+        Show another
+      </PopButton>
+    </p>
+  );
+};
 
 // Custom software: a wireframe that draws itself over the contour terrain.
 const APP_ROWS = [128, 212, 296];
@@ -1027,14 +1034,15 @@ const FaceliftService = ({ serviceIndex, isActive, simple }) => {
             </a>
           )}
           {last && (
-            <button
-              type="button"
+            <PopButton
+              variant="text"
+              reduced={reduced}
               className="fl-textlink"
               onClick={() => goToFaceliftSection(FACELIFT_SECTIONS.CONTACT)}
             >
               Not sure which? Describe the problem instead
               <Arrow />
-            </button>
+            </PopButton>
           )}
         </div>
 
@@ -1072,19 +1080,55 @@ export const ContactMark = () => (
 const FaceliftContact = ({ isActive }) => {
   const copy = FACELIFT_CONTACT;
   const baseId = useId();
+  const reduced = useReducedMotion();
+  const sectionRef = useRef(null);
+  const [bloom, setBloom] = useState(null);
+  // The pop paints behind the slide's own content, so the heading and the form
+  // stay readable: the whole slide on arrival, a disc around the word on hover.
+  const onBloom = useCallback((word, { id, arrival }) => {
+    const section = sectionRef.current;
+    if (!section || !word) return;
+    const frame = section.getBoundingClientRect();
+    const box = word.getBoundingClientRect();
+    const x = box.left + box.width / 2 - frame.left;
+    const y = box.top + box.height / 2 - frame.top;
+    const width = section.clientWidth;
+    const height = section.offsetHeight;
+    const radius = arrival
+      ? Math.hypot(Math.max(x, width - x), Math.max(y, height - y))
+      : box.width * 0.85;
+    setBloom({ id, x, y, radius, arrival });
+  }, []);
+  useEffect(() => {
+    if (!bloom) return undefined;
+    // While hovering, the next burst replaces this one in the same tick: only
+    // ever clear the bloom this timer was set for.
+    const timer = window.setTimeout(
+      () => setBloom((current) => (current === bloom ? null : current)),
+      POP_PERIOD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [bloom]);
   return (
     <section
       className="fl fl-section fl-contact"
       aria-labelledby={`${baseId}-title`}
       data-active={isActive ? "true" : "false"}
+      data-bloom={bloom?.arrival ? "slide" : undefined}
+      ref={sectionRef}
     >
+      {bloom && (
+        <div className="fl-contact__bloom" aria-hidden="true">
+          <PopBloom burst={bloom} radius={bloom.radius} colours={END_CARD_COLOURS} />
+        </div>
+      )}
       <div className="fl-contact__mark">
         <ContactMark />
       </div>
       <div className="fl-wrap fl-contact__grid">
         <div className="fl-contact__copy fl-reveal" style={{ "--i": 0 }}>
           <h2 id={`${baseId}-title`} className="fl-heading fl-heading--xl">
-            {copy.titleLead} <span className="fl-pop">{copy.pop}</span>
+            {copy.titleLead} <PopWord text={copy.pop} isActive={isActive} reduced={reduced} onBloom={onBloom} />
           </h2>
           <p className="fl-body fl-halo">{copy.intro}</p>
         </div>
@@ -1131,10 +1175,10 @@ const FaceliftContact = ({ isActive }) => {
               required
             />
           </div>
-          <button type="submit" className="fl-pill fl-pill--ink fl-pill--block">
+          <PopButton type="submit" reduced={reduced} className="fl-pill fl-pill--ink fl-pill--block">
             {copy.submitLabel}
             <Arrow />
-          </button>
+          </PopButton>
           <p className="fl-form__foot">
             <span>
               {copy.emailLead} <a className="fl-proof" href={copy.emailHref}>{copy.email}</a>

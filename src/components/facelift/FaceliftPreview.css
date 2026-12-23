@@ -349,6 +349,139 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
   text-decoration-color: var(--pc-blue) !important;
 }
 
+/* ── The pop ────────────────────────────────────────────────────────────────
+   FaceliftPop.js mounts these for one burst at a time. Everything here is
+   finished within its POP_PERIOD_MS (1150ms) and invisible without its
+   animation, so a burst can never be left standing on the page. */
+.fl {
+  --pop-bit-1: var(--pc-pink);
+  --pop-bit-2: var(--pc-blue);
+  --pop-bit-3: var(--pc-teal);
+  --pop-shock: var(--pc-ink);
+}
+
+:root[data-theme="dark"] .fl {
+  --pop-bit-3: var(--pc-lime);
+  --pop-shock: #f6f0ee;
+}
+
+.fl-popper {
+  position: relative;
+  isolation: isolate; /* the burst sits above the button's fill, under its label */
+}
+
+.fl-popper[data-pop] {
+  z-index: 2; /* confetti passes over the neighbours */
+}
+
+.fl-popper__flood {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.fl-bloom {
+  position: absolute;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fl-bloom__disc {
+  fill: none;
+  stroke: var(--disc);
+  stroke-width: 100;
+  transform: scale(0);
+  animation: fl-bloom 0.8s linear both;
+}
+
+.fl-bloom__disc:nth-child(2) { animation-delay: 0.08s; }
+.fl-bloom__disc:nth-child(3) { animation-delay: 0.16s; }
+
+@keyframes fl-bloom {
+  0% { transform: scale(0); stroke-width: 100; animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  48% { transform: scale(1.02); stroke-width: 100; animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  100% { transform: scale(2.1); stroke-width: 0; }
+}
+
+.fl-burst {
+  --reach: 105px;
+  position: absolute;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.fl-popper--text .fl-burst {
+  --reach: 72px;
+}
+
+.fl-pop .fl-burst {
+  --reach: 2.3em;
+}
+
+.fl-burst__bit,
+.fl-burst__shock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.fl-burst__bit {
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-width: 2.5px;
+  border-color: var(--bit);
+  animation: fl-bit 1s cubic-bezier(0.12, 0.8, 0.3, 1) both;
+}
+
+@keyframes fl-bit {
+  0% { opacity: 0; transform: scale(0.3); }
+  8% { opacity: 1; }
+  62% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * var(--reach)), calc(var(--dy) * var(--reach) + 14px)) scale(0.6);
+  }
+}
+
+.fl-burst__shock {
+  width: calc(var(--reach) * 2);
+  height: calc(var(--reach) * 2);
+  margin: calc(var(--reach) * -1) 0 0 calc(var(--reach) * -1);
+  border-width: 3px;
+  border-color: var(--pop-shock);
+  animation: fl-shock 0.6s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+@keyframes fl-shock {
+  0% { opacity: 0.7; transform: scale(0); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.fl-popper--pill[data-pop="a"] { animation: fl-kick-a 0.6s var(--fl-ease), fl-label-a 0.8s linear; }
+.fl-popper--pill[data-pop="b"] { animation: fl-kick-b 0.6s var(--fl-ease), fl-label-b 0.8s linear; }
+.fl-popper--text[data-pop="a"] { animation: fl-kick-a 0.6s var(--fl-ease); }
+.fl-popper--text[data-pop="b"] { animation: fl-kick-b 0.6s var(--fl-ease); }
+
+/* "scale" stays separate from the hover and press transforms. */
+@keyframes fl-kick-a { 16% { scale: 1.06; } 44% { scale: 0.985; } 70% { scale: 1.01; } }
+@keyframes fl-kick-b { 16% { scale: 1.06; } 44% { scale: 0.985; } 70% { scale: 1.01; } }
+
+/* The label is ink while the bright colours are behind it. */
+@keyframes fl-label-a { 12%, 80% { color: var(--pc-ink); } }
+@keyframes fl-label-b { 12%, 80% { color: var(--pc-ink); } }
+
 /* ── Entrance ───────────────────────────────────────────────────────────── */
 
 .fl-section[data-active="true"] .fl-reveal {
@@ -1405,30 +1538,85 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
   transform: rotate(-5deg);
   transform-origin: 20% 70%;
   padding-right: 0.08em;
+  position: relative;
+  isolation: isolate;
+  cursor: default;
 }
 
 :root[data-theme="dark"] .fl-pop {
   -webkit-text-stroke: 0;
 }
 
-.fl-contact[data-active="true"] .fl-pop {
-  animation: fl-pop 1s var(--fl-spring) 0.75s both;
+/* The offsets of one letter stay under the letter before it (inline z-index). */
+.fl-pop__word {
+  display: inline-block;
+  white-space: nowrap;
 }
 
-.fl-pop:hover {
-  animation: fl-wiggle 0.6s ease-in-out;
+.fl-pop__letter,
+.fl-pop__glyph {
+  position: relative;
+  display: inline-block;
 }
 
-@keyframes fl-pop {
-  0% { transform: rotate(-5deg) scale(0.2); opacity: 0; }
-  60% { opacity: 1; }
-  100% { transform: rotate(-5deg) scale(1); }
+/* As in the commercial: p, o, p land one by one, then "!" sets off the pop.
+   The delays (--at) come from FaceliftPop.js, which times the bloom. */
+.fl-contact[data-active="true"] .fl-pop__letter {
+  animation: fl-pop-letter 0.5s var(--fl-ease) var(--at, 0.75s) both;
 }
 
-@keyframes fl-wiggle {
-  0%, 100% { transform: rotate(-5deg) scale(1); }
-  30% { transform: rotate(3deg) scale(1.08); }
-  60% { transform: rotate(-9deg) scale(1.04); }
+@keyframes fl-pop-letter {
+  0% { transform: scale(2.3) rotate(-24deg); opacity: 0; }
+  30% { opacity: 1; }
+  62% { transform: scale(0.94) rotate(5deg); }
+  100% { transform: none; }
+}
+
+.fl-pop[data-pop="a"] .fl-pop__glyph {
+  animation: fl-glyph-pop-a 0.7s var(--fl-ease) calc(var(--n, 0) * 35ms);
+}
+
+.fl-pop[data-pop="b"] .fl-pop__glyph {
+  animation: fl-glyph-pop-b 0.7s var(--fl-ease) calc(var(--n, 0) * 35ms);
+}
+
+/* Each kick has two identical names: switching between them restarts it on
+   every burst while the pointer stays, without remounting the element. */
+@keyframes fl-glyph-pop-a {
+  18% { transform: translateY(-0.12em) scale(1.3) rotate(8deg); }
+  46% { transform: translateY(0.02em) scale(0.95) rotate(-5deg); }
+  72% { transform: scale(1.03) rotate(2deg); }
+}
+
+@keyframes fl-glyph-pop-b {
+  18% { transform: translateY(-0.12em) scale(1.3) rotate(8deg); }
+  46% { transform: translateY(0.02em) scale(0.95) rotate(-5deg); }
+  72% { transform: scale(1.03) rotate(2deg); }
+}
+
+/* Behind the slide's mark, heading and form; clipped to the slide. */
+.fl-contact__bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* On phones the slide may be only partly scrolled in: fade the colour out at
+   its top edge instead of cutting across the section above. */
+.fl-flowpage .fl-contact__bloom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 88px);
+  mask-image: linear-gradient(to bottom, transparent, #000 88px);
+}
+
+/* Dark: cream type turns to ink for the moment the colours are behind it. */
+:root[data-theme="dark"] .fl-contact[data-bloom="slide"] .fl-contact__copy :is(.fl-heading, .fl-body) {
+  animation: fl-ink-flash 0.8s linear;
+}
+
+@keyframes fl-ink-flash {
+  14%, 76% { color: var(--pc-ink); filter: none; text-shadow: none; }
 }
 
 /* The extruded mark streaks in from the bottom-left corner. Its face sits
@@ -1875,6 +2063,11 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
   .fl-beats span {
     opacity: 1;
   }
+
+  .fl-bloom,
+  .fl-burst {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1911,6 +2104,8 @@ html.facelift-route[data-fl-intro="welcome"] .fl-badge {
 
   .fl-visual__stage,
   .fl-contact__mark,
+  .fl-bloom,
+  .fl-burst,
   .fl-story__day {
     display: none;
   }
