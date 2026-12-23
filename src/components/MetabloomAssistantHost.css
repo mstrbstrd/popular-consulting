@@ -133,8 +133,8 @@
    bubble's backdrop is the creature and the page: every component here is glass
    in its own right, not a lens.
      replies   — regular glass: a translucent white-to-clear sheet, frosted and
-                 saturated by the creature behind, curved specular rims, a tail
-                 toward Metabloom's side and an inset spectral rail. (On /orb a
+                 saturated by the creature behind, curved specular rims and a
+                 tail toward Metabloom's side (no rail, as in the demo). (On /orb a
                  later conversation-started rule paints these opaque; here the
                  glass recipe wins by specificity.)
      your own  — tinted glass: the user ink at 58%, frosted, with light rims.
@@ -142,8 +142,8 @@
      chips     — the Orb's clear-glass capsules and spectral rings.
    The transcript itself is never a lens target. */
 .metabloom-assistant-host[data-assistant-presentation="docked"] .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble {
-  padding: 13px 16px 12px 22px;
-  border: 0; border-radius: 22px 22px 22px 8px;
+  padding: 10px 14px 12px;
+  border: 0; border-radius: 18px 18px 18px 6px;
   background: linear-gradient(160deg,
     color-mix(in srgb, var(--lg-menu-fill) 62%, transparent),
     color-mix(in srgb, var(--lg-panel-fill) 62%, transparent));
@@ -151,11 +151,12 @@
   backdrop-filter: var(--lg-regular-blur) var(--lg-post);
   box-shadow: var(--lg-specular), var(--lg-shadow);
 }
+/* As in the facelift demo, the reply has no rail. */
 .metabloom-assistant-host[data-assistant-presentation="docked"] .orb-page .metabloom-chat__message--assistant .metabloom-chat__bubble::before {
-  top: 16px; bottom: 16px; left: 9px; width: 3px; border-radius: 999px; opacity: 0.9;
+  content: none;
 }
 .metabloom-assistant-host[data-assistant-presentation="docked"] .orb-page .metabloom-chat__message--user .metabloom-chat__bubble {
-  border: 0; border-radius: 22px 22px 8px 22px;
+  border: 0; border-radius: 18px 18px 6px 18px;
   background: color-mix(in srgb, var(--metabloom-chat-user) 58%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.8);
   backdrop-filter: blur(18px) saturate(1.8);
