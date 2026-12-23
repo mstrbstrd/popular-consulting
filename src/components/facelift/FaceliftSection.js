@@ -109,8 +109,7 @@ const StaticMark = () => (
   </svg>
 );
 
-// The first visit opens like the live site: the centred mark (HeroLogo) and
-// the scroll cue. Once the mark has faded in (1.7 s, over 1 s) and held a
+// The first visit opens like the live site: the centred mark (HeroLogo) alone. Once the mark has faded in (1.7 s, over 1 s) and held a
 // moment, it glides up into the hero and the new page rises in after it.
 export const FACELIFT_INTRO_SETTLE_MS = 3300;
 

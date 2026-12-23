@@ -14,13 +14,13 @@ html.facelift-route .fl-logo .intro-branding__logo {
 }
 
 /* The hero has its own explicit "See how it works" action, so the scroll cue
-   shows only during the live-site opening. */
-html.facelift-route:not([data-fl-intro="welcome"]) .scroll-indicator {
+   never shows, not even during the opening. */
+html.facelift-route .scroll-indicator {
   display: none;
 }
 
 /* The opening matches the live site: the mark centred at its full size, no
-   preview badge. Settling glides the mark up and down to the hero's size (a
+   preview badge and no scroll cue. Settling glides the mark up and down to the hero's size (a
    transition on its computed top and width) and brings the badge back. */
 html.facelift-route[data-fl-intro="welcome"] {
   --facelift-logo-top: 50%;

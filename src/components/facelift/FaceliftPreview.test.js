@@ -143,7 +143,7 @@ describe("facelift sections", () => {
     const html = document.documentElement;
     const { container, unmount } = render(<FaceliftSection kind="hero" isActive />);
     const hero = container.querySelector(".fl-hero");
-    // Centred mark with "Welcome" and the scroll cue; the new copy waits.
+    // The centred mark alone; the new copy waits.
     expect(html.dataset.flIntro).toBe("welcome");
     expect(hero).toHaveAttribute("data-settled", "false");
     act(() => { jest.advanceTimersByTime(FACELIFT_INTRO_SETTLE_MS - 1); });
@@ -162,6 +162,8 @@ describe("facelift sections", () => {
     jest.useRealTimers();
     const css = fs.readFileSync(path.join(__dirname, "FaceliftPreview.css"), "utf8");
     expect(css).toMatch(/\[data-fl-intro="welcome"\] \{\s*--facelift-logo-top: 50%;/);
+    // No scroll cue at any point: the hero has its own "See how it works".
+    expect(css).toMatch(/html\.facelift-route \.scroll-indicator \{\s*display: none;/);
     expect(css).toMatch(/\.fl-hero\[data-intro="first"\]\[data-settled="false"\] \.fl-reveal \{\s*animation: none;\s*opacity: 0;/);
   });
 
