@@ -101,7 +101,13 @@ function createMetabloomModelCatalog({ fetchImpl = (...args) => globalThis.fetch
     signal?.throwIfAborted();
     return value;
   }
-  return { getProvider, clear: () => cache.clear(),
+  // The last ready catalog, without a request: lets background work check a
+  // configured model against the live list synchronously.
+  const peekProvider = provider => {
+    const cached = cache.get(provider);
+    return cached?.value?.status === 'ready' && cached.staleUntil > now() ? cached.value : null;
+  };
+  return { getProvider, peekProvider, clear: () => cache.clear(),
     async list(options) { return { version: 1, providers: await Promise.all(Object.keys(METABLOOM_PROVIDERS).map(id => getProvider(id, options))) }; },
     async resolve(selection, options) {
       if (!parseMetabloomModelSelection(selection)) throw unavailable('model_selection_invalid');

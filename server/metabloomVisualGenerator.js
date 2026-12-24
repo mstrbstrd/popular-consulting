@@ -1,4 +1,4 @@
-const { metabloomOpenAIModel } = require('./metabloomOpenAIModel');
+const { resolveMetabloomOpenAIModel } = require('./metabloomOpenAIModel');
 const { METABLOOM_VISUAL_VERSION, METABLOOM_VISUAL_DESIGN_VERSION, parseMetabloomVisual,
   visualKeys, visualText } = require('../src/components/metabloomVisualProtocol');
 const METABLOOM_VISUAL_GUIDANCE = require('./metabloomVisualGuidance.json');
@@ -78,7 +78,7 @@ async function generateMetabloomVisualAttempt(record, { signal, fetchImpl, reque
   const builderContext = artifactConversion ? { ...context, artifactConversion } : context;
   // Supplied or host-resolved values are authoritative over prose paraphrases.
   const numericHints = context.dataHints?.type === 'user-numeric-series' ? context.dataHints : null;
-  const model = metabloomOpenAIModel('METABLOOM_VISUAL_MODEL');
+  const model = await resolveMetabloomOpenAIModel(['METABLOOM_VISUAL_MODEL'], { signal });
   const envelope = await requestVisualResponse({
       model, reasoning: visualReasoning(model),
       store: false, stream: false, max_output_tokens: 6000,
