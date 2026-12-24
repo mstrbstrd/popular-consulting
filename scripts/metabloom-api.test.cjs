@@ -280,7 +280,13 @@ test("provider-specific OpenAI model config selects the requested model and igno
   const fallbackResponse = response();
   await handler(request(), fallbackResponse);
   assert.equal(fallbackResponse.statusCode, 200);
-  assert.equal(sent.model, "gpt-5-mini");
+  // gpt-5-mini was shut down on 2026-12-11; the default is its named replacement.
+  assert.equal(sent.model, "gpt-6.1-terra");
+  // A blank or whitespace-only setting is treated as unset, never sent as a model.
+  process.env.METABLOOM_OPENAI_MODEL = "  ";
+  await handler(request(), response());
+  assert.equal(sent.model, "gpt-6.1-terra");
+  delete process.env.METABLOOM_OPENAI_MODEL;
 });
 
 test("Jev runs twice, selecting different emotes before and after the validated chat text", async () => {

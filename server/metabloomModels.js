@@ -1,3 +1,4 @@
+const { DEFAULT_METABLOOM_OPENAI_MODEL } = require('./metabloomOpenAIModel');
 const { METABLOOM_PROVIDERS, modelId, parseMetabloomModelSelection } = require('../src/components/metabloomModelProtocol');
 const { readMetabloomProviderJson } = require('./metabloomProviderJson');
 const { createMetabloomProviderError, readMetabloomProviderError } = require('./metabloomProviderErrors');
@@ -11,7 +12,7 @@ const providerConfigured = provider => Boolean(PROVIDER_CONFIG[provider] && proc
 const providerHeaders = provider => ({ 'Content-Type': 'application/json',
   Authorization: `Bearer ${process.env[PROVIDER_CONFIG[provider].key]}`,
   ...(provider === 'anthropic' ? { 'anthropic-version': '2026-10-21' } : {}) });
-const configuredModel = provider => process.env[PROVIDER_CONFIG[provider].model] || (provider === 'openai' ? 'gpt-5-mini' : null);
+const configuredModel = provider => process.env[PROVIDER_CONFIG[provider].model]?.trim() || (provider === 'openai' ? DEFAULT_METABLOOM_OPENAI_MODEL : null);
 const unavailable = reason => createMetabloomProviderError('model_configuration_error', reason);
 
 function compatibleModel(provider, item) {

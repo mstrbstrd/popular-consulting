@@ -405,7 +405,8 @@ test("research model falls back to the configured chat model, then the project d
   await conduct();
   delete process.env.METABLOOM_OPENAI_MODEL;
   await conduct();
-  assert.deepEqual(models, ["configured-chat-model", "gpt-5-mini"]);
+  // gpt-5-mini was shut down on 2026-12-11; the default is its named replacement.
+  assert.deepEqual(models, ["configured-chat-model", "gpt-6.1-terra"]);
 });
 
 test("research cancels an oversized single SSE event before accepting a later completion", async () => {

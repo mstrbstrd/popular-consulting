@@ -234,7 +234,7 @@ and at most 10,000 output tokens including reasoning. The pass searches and can
 follow up on evidence within that budget. It prefers primary sources, checks
 dates and disagreements, and returns a compact research brief. The model is
 `METABLOOM_RESEARCH_MODEL`, falling back to `METABLOOM_OPENAI_MODEL` and then
-`gpt-5-mini`. Both passes use the existing server-only `OPENAI_API_KEY`.
+`gpt-6.1-terra` (`gpt-5-mini` until OpenAI shut it down on 2026-12-11). Both passes use the existing server-only `OPENAI_API_KEY`.
 The selected model must support Responses web search and reasoning. The optional
 research model setting can change research independently of ordinary chat.
 The provider's processed-call budget is distinct from its returned output records.

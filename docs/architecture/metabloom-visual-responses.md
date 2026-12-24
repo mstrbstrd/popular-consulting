@@ -13,7 +13,7 @@ Configuration:
 | Variable | Behavior |
 | --- | --- |
 | `METABLOOM_VISUALS_ENABLED` | Exact `true` enables the native tier for already-authorized sessions. Anything else disables it. |
-| `METABLOOM_VISUAL_MODEL` | Optional builder model; otherwise `METABLOOM_OPENAI_MODEL`, then the existing `gpt-5-mini` fallback. |
+| `METABLOOM_VISUAL_MODEL` | Optional builder model; otherwise `METABLOOM_OPENAI_MODEL`, then the `gpt-6.1-terra` default (`server/metabloomOpenAIModel.js`). |
 | `OPENAI_API_KEY`, `TYPESAFE_API_KEY`, `JEV_MODEL` | Existing provider configuration, kept server-side. No new provider account is required. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Existing shared Redis connection, now also used for short-lived visual handoffs and quotas. |
 | Existing `AUTH_*` configuration | Still required, with environment/origin/session checks unchanged. Preview must use its own valid authentication configuration. |

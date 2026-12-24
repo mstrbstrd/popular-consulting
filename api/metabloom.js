@@ -1,3 +1,4 @@
+const { metabloomOpenAIModel } = require('../server/metabloomOpenAIModel');
 const { isMetabloomWorkspaceEnabled } = require('../server/metabloomWorkspaceWorkflow');
 const { parseInvoiceCard } = require('../src/utils/invoiceDocument');
 const { MAX_METABLOOM_WORKSPACE_BODY_BYTES, parseMetabloomWorkspaceContext, parseMetabloomWorkspaceProposal } = require('../src/components/metabloomWorkspaceProtocol');
@@ -591,7 +592,7 @@ const handleMetabloomChat = async (request, response) => {
         modelSelection = resolved.value;
       }
       response.setHeader('X-Metabloom-Provider', modelSelection?.provider || 'openai');
-      response.setHeader('X-Metabloom-Model', modelSelection?.model || process.env.METABLOOM_OPENAI_MODEL || 'gpt-5-mini');
+      response.setHeader('X-Metabloom-Model', modelSelection?.model || metabloomOpenAIModel());
     }
     if (controller.signal.aborted) throw new Error("Cancelled");
     stage = "provider";
@@ -1001,7 +1002,7 @@ const handleMetabloomChat = async (request, response) => {
           method: "POST", redirect: "error", signal: controller.signal,
           headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: modelSelection?.model || process.env.METABLOOM_OPENAI_MODEL || "gpt-5-mini",
+            model: modelSelection?.model || metabloomOpenAIModel(),
             instructions,
             input,
             max_output_tokens: research ? 6000 : 2400, store: false, stream: true,

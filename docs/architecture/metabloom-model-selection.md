@@ -2,7 +2,7 @@
 
 The `/orb` composer exposes OpenAI, DeepSeek and Claude. **Use model** changes the current session. **Save as provider default** saves the selected provider and that provider's model to the authenticated account, then applies the choice. Returning to another provider restores its own saved default. Defaults survive reloads and sign-ins across devices.
 
-The model preference stores no API keys or conversation text. Server-only `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` and `ANTHROPIC_API_KEY` enable the connections. A missing key is shown as not connected; a failed model-list request is shown as unavailable. Deployment defaults are optional `METABLOOM_OPENAI_MODEL`, `METABLOOM_DEEPSEEK_MODEL` and `METABLOOM_ANTHROPIC_MODEL` settings. OpenAI retains its existing `gpt-5-mini` legacy default.
+The model preference stores no API keys or conversation text. Server-only `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` and `ANTHROPIC_API_KEY` enable the connections. A missing key is shown as not connected; a failed model-list request is shown as unavailable. Deployment defaults are optional `METABLOOM_OPENAI_MODEL`, `METABLOOM_DEEPSEEK_MODEL` and `METABLOOM_ANTHROPIC_MODEL` settings. OpenAI's default is `gpt-6.1-terra` (`server/metabloomOpenAIModel.js`), the named replacement for `gpt-5-mini`, which OpenAI shut down on 2026-12-11. Deep research, research briefs, visuals and tool flows always run on OpenAI with `METABLOOM_OPENAI_MODEL` (or their own `METABLOOM_*_MODEL`), whatever provider the visitor picked, so that setting must name a live model.
 
 ## Discovery and selection
 
