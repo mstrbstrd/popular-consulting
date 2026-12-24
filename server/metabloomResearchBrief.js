@@ -1,3 +1,4 @@
+const { resolveMetabloomOpenAIModel } = require('./metabloomOpenAIModel');
 const { createHash } = require("node:crypto");
 const { createMetabloomProviderError, readMetabloomProviderError, providerRequestId } = require("./metabloomProviderErrors");
 const { parseMetabloomResearchSources } = require("../src/components/metabloomResearchSources");
@@ -537,7 +538,7 @@ async function generateMetabloomResearchBrief({ message, history = [], report, t
   const startedAt = Date.now();
   let response, envelope, outcome = "failed", failure, result, diagnostics = {};
   try {
-    const payload = { model: process.env.METABLOOM_OPENAI_MODEL || "gpt-5-mini", store: false, stream: false,
+    const payload = { model: await resolveMetabloomOpenAIModel([], { signal }), store: false, stream: false,
         max_output_tokens: 12000, reasoning: { effort: "low" }, instructions: briefInstructions,
         input: [...history, { role: "user", content: JSON.stringify({ request: message, temporalContext, evidenceLimited: evidenceLimited === true, dateEvidenceCatalog,
           report: { notes: report.notes, sources: report.sources.map((source) => ({ id: source.id, title: source.title, host: new URL(source.url).hostname })) } }) }],

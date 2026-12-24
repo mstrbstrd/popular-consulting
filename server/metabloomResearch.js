@@ -1,3 +1,4 @@
+const { resolveMetabloomOpenAIModel } = require('./metabloomOpenAIModel');
 const { parseMetabloomResearchSources } = require("../src/components/metabloomResearchSources");
 const { parseMetabloomResearchReport, MAX_METABLOOM_RESEARCH_REPORT_BYTES } = require("../src/components/metabloomResearchReport");
 const { METABLOOM_STREAM_ERROR_CODES } = require("../src/components/metabloomRequestErrors");
@@ -242,11 +243,12 @@ const conductMetabloomResearch = async ({ message, history = [], temporalContext
   let outcome = "failed", completed, failure, upstreamRequestId;
   try {
     if (controller.signal.aborted) throw new Error("Cancelled");
+    const researchModel = await resolveMetabloomOpenAIModel(["METABLOOM_RESEARCH_MODEL"], { signal: controller.signal });
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", redirect: "error", signal: controller.signal,
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.METABLOOM_RESEARCH_MODEL || process.env.METABLOOM_OPENAI_MODEL || "gpt-5-mini",
+        model: researchModel,
         instructions: buildResearchInstructions(temporalContext || buildMetabloomResearchTemporalContext({ message })),
         input: [...history, { role: "user", content: message }],
         tools: [{ type: "web_search", search_context_size: "medium" }],

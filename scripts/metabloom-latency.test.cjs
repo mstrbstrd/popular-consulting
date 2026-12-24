@@ -2,6 +2,7 @@ const { test, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const auth = require('../server/metabloomAuth');
+const { modelCatalog } = require('../server/metabloomModels');
 const handler = require('../api/metabloom');
 const { createMetabloomTrace, runWithMetabloomTrace, traceSpan, traceTime } = require('../server/metabloomTrace');
 const { parseMetabloomTraceEvent, MAX_TRACE_SPANS } = require('../src/components/metabloomLatencyProtocol');
@@ -14,6 +15,10 @@ beforeEach(() => {
     options.onAccountIdentity?.({ accountKey: 'a'.repeat(64) });
     return null;
   });
+  // These traces count only the turn's own model calls: the live OpenAI catalog
+  // that background model choice reads is stubbed out (tested in metabloom-openai-model).
+  mock.method(modelCatalog, 'getProvider', async provider => ({ id: provider, status: 'unavailable', models: [], defaultModel: null, latestModel: null }));
+  mock.method(modelCatalog, 'peekProvider', () => null);
   process.env.VERCEL_ENV = 'development'; process.env.OPENAI_API_KEY = 'fictional-fixture';
   delete process.env.TYPESAFE_API_KEY;
   handler._internals.localBuckets.clear();

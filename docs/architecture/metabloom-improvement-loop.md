@@ -42,7 +42,7 @@ npm run test:metabloom-improvement
 
 These checks make no model calls and provide no evidence of model-quality improvement.
 
-For live steps, set `OPENAI_API_KEY` through your existing secure environment configuration. The generator uses `METABLOOM_VISUAL_MODEL`, falling back to `METABLOOM_OPENAI_MODEL` and then `gpt-5-mini`. `--model` can select a specific model for a command. Use the same generation model for both evaluation splits. The proposer can use `METABLOOM_IMPROVER_MODEL` or its own `--model`.
+For live steps, set `OPENAI_API_KEY` through your existing secure environment configuration. The generator uses `METABLOOM_VISUAL_MODEL`, falling back to `METABLOOM_OPENAI_MODEL` and then `gpt-6.1-terra` (`server/metabloomOpenAIModel.js`). `--model` can select a specific model for a command. Use the same generation model for both evaluation splits. The proposer can use `METABLOOM_IMPROVER_MODEL` or its own `--model`.
 
 1. Record the current generator's development failures:
 

@@ -52,6 +52,9 @@ jobs:
       - name: Test invoice client profile storage and API
         run: npm run test:invoice-clients
 
+      - name: Test Metabloom background OpenAI model choice
+        run: npm run test:openai-model
+
       - name: Test Metabloom calendar security, storage, API, and agent
         run: npm run test:calendar
 
@@ -88,6 +91,9 @@ jobs:
 
       - name: Test invoice client profile storage and API
         run: npm run test:invoice-clients
+
+      - name: Test Metabloom background OpenAI model choice
+        run: npm run test:openai-model
 
       - name: Test Metabloom calendar security, storage, API, and agent
         run: npm run test:calendar

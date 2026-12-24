@@ -1,4 +1,5 @@
-const { test, afterEach } = require("node:test");
+const { test, afterEach, mock } = require("node:test");
+const { modelCatalog } = require("../server/metabloomModels");
 const assert = require("node:assert/strict");
 const { conductMetabloomResearch, extractMetabloomResearch } = require("../server/metabloomResearch");
 
@@ -27,7 +28,15 @@ const document = () => {
 const sseEvent = (value) => `event: ${value.type}\ndata: ${JSON.stringify(value)}\n\n`;
 const asEventResponse = (events) => new Response(events.map(sseEvent).join(""), { headers: { "content-type": "text/event-stream" } });
 const asResponse = (value) => asEventResponse([{ type: "response.completed", response: value }]);
-const configure = () => { process.env.OPENAI_API_KEY = "fixture-not-a-real-key"; };
+// Research calls count only research requests: the live OpenAI catalog the
+// model choice reads is stubbed (tested in metabloom-openai-model).
+const configure = () => {
+  process.env.OPENAI_API_KEY = "fixture-not-a-real-key";
+  if (!modelCatalog.getProvider.mock) {
+    mock.method(modelCatalog, "getProvider", async (provider) => ({ id: provider, status: "unavailable", models: [], defaultModel: null, latestModel: null }));
+    mock.method(modelCatalog, "peekProvider", () => null);
+  }
+};
 const conduct = (options = {}) => conductMetabloomResearch({ message: "Verify the current facts", history: [], signal: new AbortController().signal, ...options });
 
 test("completed web search evidence becomes numbered notes and provider-attested source metadata", () => {
@@ -405,7 +414,8 @@ test("research model falls back to the configured chat model, then the project d
   await conduct();
   delete process.env.METABLOOM_OPENAI_MODEL;
   await conduct();
-  assert.deepEqual(models, ["configured-chat-model", "gpt-5-mini"]);
+  // gpt-5-mini was shut down on 2026-12-11; the default is its named replacement.
+  assert.deepEqual(models, ["configured-chat-model", "gpt-6.1-terra"]);
 });
 
 test("research cancels an oversized single SSE event before accepting a later completion", async () => {
@@ -510,6 +520,9 @@ test("the research deadline aborts pending work after 170 seconds", async (t) =>
     return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true }));
   };
   const pending = conduct();
+  // The model is chosen (an awaited catalog check) before the request starts;
+  // the deadline timer is already running by then.
+  await new Promise((resolve) => setImmediate(resolve));
   t.mock.timers.tick(169999);
   assert.equal(signal.aborted, false);
   t.mock.timers.tick(1);

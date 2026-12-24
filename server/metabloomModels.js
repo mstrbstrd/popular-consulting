@@ -1,3 +1,4 @@
+const { DEFAULT_METABLOOM_OPENAI_MODEL } = require('./metabloomOpenAIModel');
 const { METABLOOM_PROVIDERS, modelId, parseMetabloomModelSelection } = require('../src/components/metabloomModelProtocol');
 const { readMetabloomProviderJson } = require('./metabloomProviderJson');
 const { createMetabloomProviderError, readMetabloomProviderError } = require('./metabloomProviderErrors');
@@ -11,7 +12,7 @@ const providerConfigured = provider => Boolean(PROVIDER_CONFIG[provider] && proc
 const providerHeaders = provider => ({ 'Content-Type': 'application/json',
   Authorization: `Bearer ${process.env[PROVIDER_CONFIG[provider].key]}`,
   ...(provider === 'anthropic' ? { 'anthropic-version': '2026-10-21' } : {}) });
-const configuredModel = provider => process.env[PROVIDER_CONFIG[provider].model] || (provider === 'openai' ? 'gpt-5-mini' : null);
+const configuredModel = provider => process.env[PROVIDER_CONFIG[provider].model]?.trim() || (provider === 'openai' ? DEFAULT_METABLOOM_OPENAI_MODEL : null);
 const unavailable = reason => createMetabloomProviderError('model_configuration_error', reason);
 
 function compatibleModel(provider, item) {
@@ -100,7 +101,13 @@ function createMetabloomModelCatalog({ fetchImpl = (...args) => globalThis.fetch
     signal?.throwIfAborted();
     return value;
   }
-  return { getProvider, clear: () => cache.clear(),
+  // The last ready catalog, without a request: lets background work check a
+  // configured model against the live list synchronously.
+  const peekProvider = provider => {
+    const cached = cache.get(provider);
+    return cached?.value?.status === 'ready' && cached.staleUntil > now() ? cached.value : null;
+  };
+  return { getProvider, peekProvider, clear: () => cache.clear(),
     async list(options) { return { version: 1, providers: await Promise.all(Object.keys(METABLOOM_PROVIDERS).map(id => getProvider(id, options))) }; },
     async resolve(selection, options) {
       if (!parseMetabloomModelSelection(selection)) throw unavailable('model_selection_invalid');

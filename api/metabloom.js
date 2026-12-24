@@ -1,3 +1,4 @@
+const { metabloomOpenAIModel, resolveMetabloomOpenAIModel, runWithMetabloomOpenAIRequest, setMetabloomOpenAISelection } = require('../server/metabloomOpenAIModel');
 const { isMetabloomWorkspaceEnabled } = require('../server/metabloomWorkspaceWorkflow');
 const { parseInvoiceCard } = require('../src/utils/invoiceDocument');
 const { MAX_METABLOOM_WORKSPACE_BODY_BYTES, parseMetabloomWorkspaceContext, parseMetabloomWorkspaceProposal } = require('../src/components/metabloomWorkspaceProtocol');
@@ -590,8 +591,9 @@ const handleMetabloomChat = async (request, response) => {
         if (resolved.error) throw resolved.error;
         modelSelection = resolved.value;
       }
+      setMetabloomOpenAISelection(modelSelection);
       response.setHeader('X-Metabloom-Provider', modelSelection?.provider || 'openai');
-      response.setHeader('X-Metabloom-Model', modelSelection?.model || process.env.METABLOOM_OPENAI_MODEL || 'gpt-5-mini');
+      response.setHeader('X-Metabloom-Model', modelSelection?.model || metabloomOpenAIModel());
     }
     if (controller.signal.aborted) throw new Error("Cancelled");
     stage = "provider";
@@ -997,11 +999,12 @@ const handleMetabloomChat = async (request, response) => {
           await sendStreamEvent({ type: 'segment', index, ...segment });
         }
       } else {
+        const openAIModel = modelSelection?.model || await resolveMetabloomOpenAIModel([], { signal: controller.signal });
         const upstream = await fetch("https://api.openai.com/v1/responses", {
           method: "POST", redirect: "error", signal: controller.signal,
           headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: modelSelection?.model || process.env.METABLOOM_OPENAI_MODEL || "gpt-5-mini",
+            model: openAIModel,
             instructions,
             input,
             max_output_tokens: research ? 6000 : 2400, store: false, stream: true,
@@ -1122,14 +1125,14 @@ const handleMetabloomChat = async (request, response) => {
 // written when it settles (docs/architecture/metabloom-latency.md).
 const handler = (request, response) => {
   const trace = createMetabloomTrace();
-  return runWithMetabloomTrace(trace, async () => {
+  return runWithMetabloomTrace(trace, () => runWithMetabloomOpenAIRequest(async () => {
     try { return await handleMetabloomChat(request, response); }
     finally {
       // Only requests that reach the chat pipeline are logged (they carry a requestRef).
       if (trace.requestRef) logMetabloomTrace(trace, { requestRef: trace.requestRef, status: response.statusCode,
         outcome: trace.outcome || (response.statusCode >= 400 ? "rejected" : response.destroyed ? "disconnected" : "ended") });
     }
-  });
+  }));
 };
 module.exports = handler;
 module.exports._internals = { parseBody, requestOriginIsAllowed, consumeRateLimit, configured, localBuckets,
