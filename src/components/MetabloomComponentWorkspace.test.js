@@ -939,6 +939,32 @@ test('searching outside the recent window never appends a quote or the query to 
   expect(JSON.stringify(request)).not.toMatch(/yellow banner/i);
 });
 
+test('checking an older correction leaves the next request and its recent window unchanged', async () => {
+  const messages = Array.from({ length: 16 }, (_, index) => {
+    const role = index % 2 ? 'assistant' : 'user';
+    return { id: role + '-' + (index + 1), role, status: 'complete', source: role === 'user' ? 'interface' : 'model',
+      content: 'Unrelated item ' + index };
+  });
+  messages[0].content = 'The ferry departs at 4 pm.';
+  messages[2].content = 'Correction. Make that 6 pm.';
+  workspace({ orb: { counter: messages.length, messages, draft: 'Continue the discussion.' } }).mount();
+  fireEvent.click(screen.getByRole('button', { name: /^More/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Recall' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ferry departs' } });
+  expect(screen.getByText('Different times found.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Review 6 other messages' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Go to message 3' }));
+  expect(requests).toHaveLength(0);
+  expect(screen.getByRole('textbox', { name: 'Message Metabloom' })).toHaveValue('Continue the discussion.');
+  fireEvent.submit(screen.getByRole('form', { name: 'Message Metabloom' }));
+  await waitFor(() => expect(requests).toHaveLength(1));
+  const { request } = requests[0];
+  expect(request.message).toBe('Continue the discussion.');
+  expect(request.history).toEqual(messages.slice(-12).map(({ role, content }) => ({ role, content })));
+  expect(JSON.stringify(request)).not.toMatch(/ferry|correction|6 pm/i);
+});
+
 test('More keeps Saved work available without adding a launcher to an empty workspace', async () => {
   requestMetabloomSavedWork.mockResolvedValue({ items: [], nextCursor: null });
   workspace().mount();

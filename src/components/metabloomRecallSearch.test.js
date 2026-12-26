@@ -92,3 +92,78 @@ test('the combined quote limit never silently truncates a conflicting source', (
   ]);
   expectClosed(previewRecall(notes, 'Payment date'), 'too-long');
 });
+
+test('a low-weight time correction crosses an assistant reply, never an omitted user turn', () => {
+  const original = message(1, 'The ferry leaves Friday at 5 pm.');
+  const correction = message(3, 'Actually, make that 6pm.');
+  const reply = message(2, 'A reply', { id: 'assistant-2', role: 'assistant', source: 'model' });
+  const selected = getRecallNotes([original, reply, correction]);
+  const result = previewRecall(selected, 'ferry leaves');
+  expect(result.quotes.map(note => note.id)).toEqual(['user-1', 'user-3']);
+  expect(result.changes).toEqual(['time']);
+  expect(result.updates).toEqual(['user-3']);
+  expectClosed(previewRecall(selected, 'ferry leaves', 1), 'widen');
+  const gap = getRecallNotes([original, message(2, 'Private'), correction]).filter(note => note.id !== 'user-2');
+  expect(previewRecall(gap, 'ferry leaves').quotes).toEqual([gap[0]]);
+});
+
+test('the correction stays with its own event when two votes share the same terminology', () => {
+  const notes = getRecallNotes([
+    message(1, 'The repair vote deadline is Friday at 5 pm.'),
+    message(2, 'The garden vote deadline is Friday at 6 pm.'),
+    message(3, 'Correction. Polls now close at 7 pm.'),
+  ]);
+  expect(previewRecall(notes, 'repair ballot cutoff').quotes).toEqual([notes[0]]);
+  expect(previewRecall(notes, 'garden ballot cutoff').quotes).toEqual(notes.slice(1));
+});
+
+test('a distant revision with matching topics is found even if the original has all the keywords', () => {
+  const notes = getRecallNotes([
+    message(1, 'The launch budget for paper samples is $1,200.'),
+    message(2, 'Schedule the volunteer training.'),
+    message(3, 'Updated paper samples now cost $1,400.'),
+  ]);
+  const result = previewRecall(notes, 'launch budget paper samples');
+  expect(result.quotes).toEqual([notes[0], notes[2]]);
+  expect(result.changes).toEqual(['amount']);
+  expect(result.updates).toEqual(['user-3']);
+});
+
+test('named currency, dates and opposing views are flagged without choosing a winner', () => {
+  for (const [first, next, query, field] of [
+    ['Travel estimate is $1,200.', 'Correction. The price is now $1,400.', 'travel estimate', 'amount'],
+    ['Invoice due Monday.', 'Correction. Bills are due Tuesday.', 'billing deadline', 'date'],
+    ['The venue booking is confirmed.', 'Correction. It was canceled.', 'location reservation', 'status'],
+    ['I approve the library proposal.', 'I do not approve the library proposal.', 'library proposal', 'stance'],
+    ['I support the transit proposal.', 'I disagree.', 'transit proposal', 'stance'],
+  ]) {
+    const notes = getRecallNotes([message(1, first), message(2, next)]);
+    const result = previewRecall(notes, query);
+    expect(result.quotes).toEqual(notes);
+    expect(result.changes).toEqual([field]);
+  }
+});
+
+test('equivalent times and amounts do not produce a conflict warning', () => {
+  const notes = getRecallNotes([
+    message(1, 'Building inspection at 5:00 p.m. costs $1,200.00.'),
+    message(2, 'Building inspection at 17:00 costs $1200.'),
+  ]);
+  expect(previewRecall(notes, 'building inspection').changes).toEqual([]);
+});
+
+test('a chain of short corrections has to fit together, in transcript order', () => {
+  const notes = getRecallNotes([
+    message(1, 'Truck appointment at 2 pm.'), message(3, 'Actually, 4pm.'), message(5, 'Update. 6 pm.'),
+  ]);
+  expectClosed(previewRecall(notes, 'truck meeting'), 'widen');
+  expect(previewRecall(notes, 'truck meeting', 3).quotes).toEqual(notes);
+});
+
+test('a correction cannot bypass the character budget or duplicate query concepts', () => {
+  const notes = getRecallNotes([
+    message(1, 'The ferry leaves at 4 pm. '.padEnd(1599, 'x')), message(2, 'Actually, 6pm.'),
+  ]);
+  expectClosed(previewRecall(notes, 'ferry leaves'), 'too-long');
+  expectClosed(previewRecall(getRecallNotes([message(1, 'Vote now')]), 'ballot vote polls'), 'weak');
+});

@@ -52,3 +52,37 @@ test('a three-way tie needs explicit widening and deselection removes the quote 
   expect(screen.getAllByRole('button', { name: /Go to message/ })).toHaveLength(2);
   expect(onJump).not.toHaveBeenCalled();
 });
+
+test('the search displays the old statement with the revision and can review omitted sources privately', () => {
+  const messages = [
+    note(1, 'The repair vote deadline is Friday at 5 pm.'),
+    { id: 'assistant-2', role: 'assistant', source: 'model', status: 'complete', content: 'Not eligible' },
+    note(3, 'Correction. Polls now close at 6 pm.'),
+    note(4, 'Check the volunteer roster.'),
+    note(5, 'Excluded note.'),
+  ];
+  const onJump = jest.fn();
+  render(<MetabloomRecall messages={messages} onJump={onJump} />);
+  click('Recall');
+  fireEvent.click(screen.getByText('Choose individual messages'));
+  for (const name of [/Message 1/, /Message 3/, /Message 4/]) {
+    fireEvent.click(screen.getByRole('checkbox', { name }));
+  }
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'repair vote deadline' } });
+  expect(screen.getByRole('status')).toHaveTextContent('Different times found.');
+  expect(screen.getByText('Earlier message')).toBeInTheDocument();
+  expect(screen.getByText('Possible update')).toBeInTheDocument();
+  expect(screen.getByText(messages[2].content, { selector: 'blockquote' })).toBeInTheDocument();
+  click('Review 1 other message');
+  const review = screen.getByRole('group', { name: 'Review selected sources' });
+  expect(review).toHaveTextContent('Check the volunteer roster.');
+  expect(review).not.toHaveTextContent('Excluded note.');
+  expect(review).not.toHaveTextContent('Not eligible');
+  click(/Go to message 4/);
+  expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-4', position: 4 }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Message 3/ }));
+  expect(screen.queryByText('Possible update')).toBeNull();
+  expect(screen.queryByText('Different times found.')).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Review selected sources' })).toBeNull();
+  expect(screen.queryByText(messages[2].content, { selector: 'blockquote' })).toBeNull();
+});

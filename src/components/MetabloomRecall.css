@@ -55,6 +55,29 @@
   border-radius: var(--aetheris-radius-md);
 }
 .metabloom-recall__result blockquote { white-space: pre-wrap; user-select: text; }
+.metabloom-recall .metabloom-recall__compare {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--aetheris-teal);
+  background: var(--aetheris-teal-soft);
+  color: var(--aetheris-ink);
+  font: 400 14px/1.5 var(--aetheris-font-sans);
+}
+.metabloom-recall__label {
+  color: var(--aetheris-ink-2);
+  font: 600 12px/1.5 var(--aetheris-font-mono);
+}
+.orb-page .metabloom-reactions .metabloom-recall__source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 4px;
+  text-align: start;
+  font: inherit;
+  letter-spacing: normal;
+}
+.metabloom-recall__source + .metabloom-recall__source { margin-top: 6px; }
+.metabloom-recall__source bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .orb-page .metabloom-chat__message--user:focus .metabloom-chat__bubble {
   outline: 2px solid var(--aetheris-teal);
   outline-offset: 3px;
