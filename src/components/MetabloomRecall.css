@@ -1,0 +1,61 @@
+.orb-page .metabloom-recall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 10px;
+  padding: 12px;
+  color: var(--aetheris-ink);
+  background: var(--aetheris-panel);
+  background: color-mix(in srgb, var(--aetheris-panel) 94%, transparent);
+  border: 1px solid var(--aetheris-line);
+  border-radius: var(--aetheris-radius-md);
+  font: 400 14px/1.5 var(--aetheris-font-sans);
+  overflow-wrap: anywhere;
+}
+.metabloom-recall p, .metabloom-recall blockquote, .metabloom-recall label {
+  margin: 0;
+  font: inherit;
+}
+.metabloom-recall__selection, .metabloom-recall__notes label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.metabloom-recall__selection { flex-wrap: wrap; justify-content: space-between; }
+.metabloom-recall__selection span, .metabloom-recall [role="status"] {
+  color: var(--aetheris-ink-2);
+  font: 500 12px/1.5 var(--aetheris-font-mono);
+}
+.metabloom-recall [role="status"]:empty { display: none; }
+.metabloom-recall summary, .metabloom-recall__notes label {
+  min-height: 44px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.metabloom-recall__notes { max-height: min(32dvh, 240px); overflow: auto; }
+.metabloom-recall__notes label { border-top: 1px solid var(--aetheris-line); }
+.metabloom-recall__notes input { flex: none; width: 18px; height: 18px; }
+.metabloom-recall__query, .metabloom-recall__result { display: grid; gap: 8px; min-width: 0; }
+.metabloom-recall__query input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--aetheris-panel);
+  border: 1px solid var(--aetheris-line-strong);
+  border-radius: var(--aetheris-radius-md);
+  color: inherit;
+  font: 400 16px/1.4 var(--aetheris-font-sans);
+}
+.metabloom-recall__result {
+  padding: 12px;
+  background: var(--aetheris-glass-panel-raised);
+  border-radius: var(--aetheris-radius-md);
+}
+.metabloom-recall__result blockquote { white-space: pre-wrap; user-select: text; }
+.orb-page .metabloom-chat__message--user:focus .metabloom-chat__bubble {
+  outline: 2px solid var(--aetheris-teal);
+  outline-offset: 3px;
+}

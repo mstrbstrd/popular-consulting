@@ -325,6 +325,37 @@ test('mobile Open and New close the drawer across the paired remount and focus t
   noGeneration();
 });
 
+test('Recall jumps to an original message without changing the draft, attachment or saved chat', async () => {
+  const state = await fixture();
+  state.records.get(uuid(1)).snapshot.conversation.messages[0].source = 'interface';
+  await openHistory();
+  fireEvent.click(screen.getByRole('button', { name: 'Open chat: Budget review' }));
+  await screen.findByRole('region', { name: 'Project price' });
+  const original = within(screen.getByRole('log')).getByRole('article', { name: 'You message' });
+  const more = screen.getByRole('button', { name: /^More/ });
+  fireEvent.click(more);
+  fireEvent.click(screen.getByRole('button', { name: 'Recall' }));
+  const preview = within(screen.getByRole('region', { name: 'Recall preview' }));
+  const search = preview.getByRole('searchbox', { name: 'Search selected messages' });
+  fireEvent.change(search, { target: { value: 'prepare estimate' } });
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(preview.queryByText('Prepare estimate 1.', { selector: 'blockquote' })).toBeNull();
+  fireEvent.click(preview.getByRole('button', { name: 'Select all' }));
+  expect(preview.getByText('Prepare estimate 1.', { selector: 'blockquote' })).toBeInTheDocument();
+  expect(preview.queryByText('Estimate 1 is ready.')).toBeNull();
+  fireEvent.click(preview.getByRole('button', { name: 'Go to message 1' }));
+  expect(screen.queryByRole('dialog', { name: 'More options' })).toBeNull();
+  expect(original).toHaveFocus();
+  expect(composer()).toHaveValue('Review estimate 1 with me.');
+  expect(screen.getByRole('group', { name: 'Selected visual reference' })).toHaveTextContent('Result: 1,445 CAD');
+  fireEvent.click(more);
+  fireEvent.click(screen.getByRole('button', { name: 'Recall' }));
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  expect(screen.getByText('0 of 1 selected')).toBeInTheDocument();
+  expect(state.request.mock.calls.some(([input]) => input.action === 'save')).toBe(false);
+  noGeneration();
+});
+
 test('More is the last composer control, with no replay shortcut and no chats row', async () => {
   await fixture();
   const tools = document.querySelector('.metabloom-chat__conversation-tools');

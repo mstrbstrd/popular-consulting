@@ -14,6 +14,7 @@ import { describeMetabloomNavigationReceipt, getMetabloomDestination, getMetablo
 import { METABLOOM_HOOD_SEQUENCE } from "./metabloomUnderHood";
 import MetabloomAvatar from "./MetabloomAvatar";
 import MetabloomReactionPanel from "./MetabloomReactionPanel";
+import MetabloomRecall from "./MetabloomRecall";
 import MetabloomResearchStatus from "./MetabloomResearchStatus";
 import MetabloomWorkStatus from './MetabloomWorkStatus';
 import MetabloomModelPicker from './MetabloomModelPicker';
@@ -2683,6 +2684,24 @@ const OrbSection = ({
     setReadingEarlier(!nearBottom);
   };
 
+  const jumpToRecall = (note, close) => {
+    const transcript = transcriptRef.current;
+    if (!transcript || messagesRef.current !== messages || threadSession?.locked || stateRef.current.pending) return;
+    const target = Array.from(transcript.querySelectorAll('.metabloom-chat__message--user'))
+      .find(element => element.dataset.messageId === note.id);
+    if (!target) return;
+    close();
+    if (transcriptIsHidden()) {
+      workspaceReadingRef.current = null;
+      workspace.setWorkspaceView('compact');
+    }
+    visualScrollAnchorRef.current = null;
+    target.focus({ preventScroll: true });
+    transcript.scrollTop = Math.max(0, transcript.scrollTop + target.getBoundingClientRect().top
+      - transcript.getBoundingClientRect().top - getTranscriptReadingInset(transcript));
+    handleTranscriptScroll();
+  };
+
   React.useEffect(() => {
     let frame = 0;
     const handleView = event => {
@@ -3160,6 +3179,7 @@ const OrbSection = ({
                   <article
                     className={`metabloom-chat__message metabloom-chat__message--${message.role}`}
                     aria-label={`${message.role === "assistant" ? "Metabloom" : "You"} message`}
+                    tabIndex={message.role === 'user' ? -1 : undefined}
                     aria-busy={message.status === "streaming"}
                     data-message-id={message.id}
                     data-emote={message.emote || undefined}
@@ -3354,7 +3374,11 @@ const OrbSection = ({
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
                       <path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </button></> : undefined}
+                  </button>
+                    {isActive && !pending && !threadBusy && !threadSession?.locked && !companionCollapsed &&
+                      <MetabloomRecall key={`${auth?.user?.id || 'local'}:${threadSession?.key || 'local'}:${resetVersion}`}
+                        messages={messages} onJump={note => jumpToRecall(note, close)} />}
+                  </> : undefined}
                 >
                   {({ close }) => (
                     <>

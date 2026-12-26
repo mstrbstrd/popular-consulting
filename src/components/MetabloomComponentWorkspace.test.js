@@ -917,6 +917,28 @@ test('the workspace Saved launcher cannot open during a reply or while the conve
   expect(launcher).toBeDisabled();
 });
 
+test('searching outside the recent window never appends a quote or the query to the next request', async () => {
+  const messages = Array.from({ length: 16 }, (_, index) => {
+    const role = index % 2 ? 'assistant' : 'user';
+    return { id: role + '-' + (index + 1), role, status: 'complete', source: role === 'user' ? 'interface' : 'model',
+      content: index === 0 ? 'Old project decision. Keep the yellow banner.' : 'Recent item ' + index };
+  });
+  workspace({ orb: { counter: messages.length, messages } }).mount();
+  fireEvent.click(screen.getByRole('button', { name: /^More/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Recall' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'yellow banner decision' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Go to message 1' }));
+  expect(requests).toHaveLength(0);
+
+  send('Continue the discussion.');
+  await waitFor(() => expect(requests).toHaveLength(1));
+  const { request } = requests[0];
+  expect(request.message).toBe('Continue the discussion.');
+  expect(request.history).toEqual(messages.slice(-12).map(({ role, content }) => ({ role, content })));
+  expect(JSON.stringify(request)).not.toMatch(/yellow banner/i);
+});
+
 test('More keeps Saved work available without adding a launcher to an empty workspace', async () => {
   requestMetabloomSavedWork.mockResolvedValue({ items: [], nextCursor: null });
   workspace().mount();
