@@ -86,3 +86,74 @@ test('the search displays the old statement with the revision and can review omi
   expect(screen.queryByRole('group', { name: 'Review selected sources' })).toBeNull();
   expect(screen.queryByText(messages[2].content, { selector: 'blockquote' })).toBeNull();
 });
+
+test('an expanded chain stays together and resets on either a query or selection change', () => {
+  const messages = [
+    note(1, 'The bridge inspection begins at 2 pm.'), note(2, 'Actually, 3 pm.'),
+    note(3, 'Correction. 4 pm.'), note(4, 'Update. 5 pm.'),
+  ];
+  const onJump = jest.fn();
+  render(<MetabloomRecall messages={messages} onJump={onJump} />);
+  click('Recall');
+  click('Select all');
+  const input = screen.getByRole('searchbox');
+  fireEvent.change(input, { target: { value: 'bridge inspection' } });
+  expect(screen.queryByRole('button', { name: /Go to message/ })).toBeNull();
+  click('Check up to 4 matches');
+  expect(screen.getByRole('status')).toHaveFocus();
+  expect(screen.getAllByRole('button', { name: /Go to message/ })).toHaveLength(4);
+  click('Go to message 4');
+  expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-4', text: messages[3].content }));
+  fireEvent.change(input, { target: { value: 'bridge inspection?' } });
+  expect(screen.queryByRole('button', { name: /Go to message/ })).toBeNull();
+  click('Check up to 4 matches');
+  fireEvent.click(screen.getByText('Choose individual messages'));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Message 4/ }));
+  expect(screen.getByRole('button', { name: 'Check up to 3 matches' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Go to message/ })).toBeNull();
+});
+
+test('a tentative correction has a separate, selection-scoped source review', () => {
+  const messages = [
+    note(1, 'The repair vote deadline is Friday at 5 pm.'),
+    note(2, 'Update. It might be 6 pm after all.'),
+    note(3, 'Check the volunteer roster.'),
+  ];
+  const onJump = jest.fn();
+  render(<MetabloomRecall messages={messages} onJump={onJump} />);
+  click('Recall');
+  click('Select all');
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'repair vote deadline' } });
+  expect(screen.getByRole('status')).toHaveTextContent('possible correction');
+  expect(screen.queryByText(messages[1].content, { selector: 'blockquote' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Go to message 2/ })).toBeNull();
+  click('Review 1 possible correction');
+  const review = screen.getByRole('group', { name: 'Review possible corrections' });
+  expect(review).toHaveTextContent(messages[1].content);
+  expect(review).not.toHaveTextContent(messages[2].content);
+  click(/Go to message 2/);
+  expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-2', text: messages[1].content }));
+  click('Review 1 other message');
+  expect(screen.queryByRole('group', { name: 'Review possible corrections' })).toBeNull();
+  expect(screen.getByRole('group', { name: 'Review selected sources' })).toHaveTextContent(messages[2].content);
+  click('Review 1 possible correction');
+  fireEvent.click(screen.getByText('Choose individual messages'));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Message 2/ }));
+  expect(screen.queryByRole('group', { name: 'Review possible corrections' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /possible correction/ })).toBeNull();
+  expect(screen.getByRole('status')).not.toHaveTextContent('possible correction');
+});
+
+test('a chain that cannot fit still offers manual review without a dead-end expansion', () => {
+  const messages = Array.from({ length: 7 }, (_, i) => note(i + 1, 'Band practice starts at ' + (i + 1) + ' pm.'));
+  const onJump = jest.fn();
+  render(<MetabloomRecall messages={messages} onJump={onJump} />);
+  click('Recall');
+  click('Select all');
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'band practice' } });
+  expect(screen.queryByRole('button', { name: /Check up to/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Go to message/ })).toBeNull();
+  click('Review 7 selected messages');
+  click(/Go to message 7/);
+  expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-7', text: messages[6].content }));
+});

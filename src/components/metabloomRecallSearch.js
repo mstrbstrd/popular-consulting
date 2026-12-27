@@ -1,9 +1,10 @@
 // Local display only. A transcript is never authorization to send an old message.
 const { MAX_METABLOOM_THREAD_MESSAGES } = require('./metabloomThreadProtocol');
+const { describeFacts, normalizeSpokenTime } = require('./metabloomRecallFacts');
 const MAX_RECALL_CHARS = 1600;
-const MIN_WEIGHT = 0.95;
+const MAX_QUOTES = 6;
 const ignored = new Set(('a an and are did do does for how i in is it of on our should the to was we what '
-  + 'when which will with about decide decided has have this that at by my please would could you me').split(' '));
+  + 'when which will with about decide decided has have this that at by my please would could you me tell show remind find were').split(' '));
 
 // Small, auditable equivalence classes. Count one concept once even when the
 // query repeats it in different words. Keep names, numbers and negations distinct.
@@ -17,6 +18,8 @@ for (const group of [
   'colour color colours colors', 'schedule scheduled scheduling', 'proposal proposals motion motions',
   'venue location', 'reservation reservations booking bookings', 'cancelled canceled', 'cancel revoke',
   'salary pay wages', 'refund reimbursement', 'deposit downpayment', 'permit permission',
+  'annual yearly annually', 'departure departures depart departs leave leaves sail sails',
+  'boat boats', 'ferry ferries', 'last final',
   'budget allocation', 'document documents file files', 'signoff approval',
 ]) {
   const [concept, ...aliases] = group.split(' ');
@@ -24,7 +27,8 @@ for (const group of [
 }
 
 function terms(text) {
-  const words = text.replace(/\bcut[ -]off\b/g, 'cutoff').match(/[\p{L}\p{N}]+/gu) || [];
+  const words = text.replace(/\bcut[ -]off\b/g, 'cutoff')
+    .replace(/\bper (month|year)\b/g, '$1ly').match(/[\p{L}\p{N}]+/gu) || [];
   return new Set(words.filter(word => !ignored.has(word)).map(word => concepts.get(word) || word));
 }
 
@@ -51,69 +55,89 @@ function getRecallNotes(messages) {
   return notes;
 }
 
-const revision = /\b(?:actually|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancelled|canceled|supersedes|now|no longer|make that|scratch that)\b/;
-const filler = new Set(('make change from until pm am now instead actually moved correction corrected updated update '
-  + 'rescheduled extended postponed revised changed new only no longer sorry its s not don t it '
-  + 'against support approve reject oppose agree disagree cancelled confirmed').split(' '));
-// A shared field such as "vote deadline" cannot by itself identify which
-// project the user means. Keep "roof" distinct from "garden", for instance.
+const revision = /\b(?:actually|oops|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancell?ed|supersedes|now|no longer|make that|scratch that|pushed it back|i meant)\b/;
+const qualifiers = new Set('latest current exact originally original last now updated changed'.split(' '));
+const filler = new Set(('make change from until pm am instead actually moved correction corrected update '
+  + 'rescheduled extended postponed revised new only no longer sorry its s not don t '
+  + 'against support approve reject oppose agree disagree cancelled confirmed '
+  + 'let oops sharp exactly around roughly approximately after all ve m mind meant been be booked '
+  + 'usd cad gbp eur utc gmt pst pdt est edt mst mdt noon midnight').split(' '));
+// A matched field is useful for scoring but cannot identify a person, project
+// or document. Keep numbers in queries, including leading zeroes.
 const fields = new Set(('vote deadline date day time hour amount price meeting schedule start launch proposal '
-  + 'current latest final last exact first original revised closing').split(' '));
-const topicWord = word => !fields.has(word) && !filler.has(word)
-  && !/^(?:\d+(?:am|pm)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(word);
+  + 'first closing review decision').split(' '));
+const topicWord = word => !fields.has(word) && !filler.has(word) && !qualifiers.has(word);
+const valueWord = /^(?:\d+(?:am|pm)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)$/;
+const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\b([ap])\.m\b\.?/g, '$1m');
+
+// An invoice number in a query must identify the invoice itself, even when
+// another bill happens to have that number in its price or date.
+function reference(text) {
+  const match = text.match(/(?:\b(invoice|bill|order|ticket|case|project)s?\s*(?:(?:number|no\.?)\s*)?#?|#)\s*((?:[a-z]+[-/]?)?\d[\w/-]*)\b/);
+  if (!match) return;
+  return { kind: match[1] === 'bill' ? 'invoice' : match[1], id: match[2] };
+}
+
+function sameReference(a, b) {
+  return a.id === b.id && (!a.kind || !b.kind || a.kind === b.kind);
+}
 
 function describe(note) {
-  const text = note.text.normalize('NFKC').toLowerCase().replace(/\b([ap])\.m\b\.?/g, '$1m');
+  const text = normalize(note.text);
   const words = terms(text);
-  const facts = {};
-  // A single unambiguous value can flag a difference. A range or a quote
-  // containing both the old and new values cannot establish a replacement.
-  const times = [...text.matchAll(/\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/g)];
-  if (times.length === 1) {
-    const [, hour, minute, period, hour24, minute24] = times[0];
-    if (!period || (Number(hour) >= 1 && Number(hour) <= 12)) {
-      const hours = period ? Number(hour) % 12 + (period === 'pm' ? 12 : 0) : Number(hour24);
-      facts.time = hours * 60 + Number(minute || minute24 || 0);
-    }
-  }
-  const dates = text.match(/\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{4}-\d{2}-\d{2})\b/g);
-  if (dates?.length === 1) facts.date = dates[0];
-  const amounts = text.match(/[$€£]\s?\d[\d,]*(?:\.\d+)?|\b\d+(?:\.\d+)?\s?(?:cad|usd|eur|gbp)\b/g);
-  if (amounts?.length === 1) facts.amount = amounts[0].replace(/[,\s]/g, '').replace(/\.00$/, '');
-  const stance = text.replace(/\b(?:don't|don’t|no longer|doesn't|doesn’t)\b/g, 'not');
-  const states = ['confirmed', 'cancelled'].filter(state => words.has(state));
-  if (states.length === 1 && !/\bnot (?:confirmed|cancelled|canceled)\b/.test(stance)) facts.status = states[0];
-  if (!/\bnot (?:oppose|reject|against|disagree)\b/.test(stance)) {
-    if (/\b(?:oppose[ds]?|against|reject(?:ed)?|disagree|veto|not (?:support|approve|agree|in favou?r))\b/.test(stance)) {
-      facts.stance = 'against';
-    } else if (/\b(?:support(?:ed)?|approve[ds]?|in favou?r|agree)\b/.test(stance)) facts.stance = 'for';
-  }
-  const subjects = [...words].filter(word => !filler.has(word) && !/^\d+(?:am|pm)?$/.test(word) && word !== facts.date);
-  return { note, words, subjects, topics: subjects.filter(topicWord), facts, revision: revision.test(text) };
+  const facts = describeFacts(text);
+  // Remove a recognized spoken time only for subject comparison. Keep the
+  // original terms searchable and preserve any name following the time.
+  const context = normalizeSpokenTime(text).replace(/\b(?:forget|ignore|disregard) (?:the |my )?(?:last|previous) (?:message|note)\b/g, '');
+  const subjectWords = context === text ? words : terms(context);
+  const subjects = [...subjectWords].filter(word => topicWord(word) && !valueWord.test(word));
+  const tentative = /\?|\b(?:if|maybe|might|could|possibly|perhaps)\b/.test(text);
+  const denied = /(?:\b(?:not|never)|n['’]t)\b.*\b(?:cancell?ed|changed|moved|rescheduled)\b/.test(text);
+  return { note, words, subjects, reference: reference(text), facts, tentative,
+    revision: !denied && revision.test(text), rescheduled: /\b(?:pushed|moved) it (?:back|forward) to\b/.test(text) };
 }
 
 function differences(first, second) {
   return Object.keys(first.facts).filter(key => second.facts[key] !== undefined && first.facts[key] !== second.facts[key]);
 }
 
-// Audit every selected source independently of its search weight. A short,
-// subject-free correction needs an immediate predecessor. A distant revision
-// must identify the topic itself. Never treat recency as proof of truth.
-function linked(first, second) {
-  const [older, newer] = first.note.position < second.note.position ? [first, second] : [second, first];
-  const changed = differences(older, newer);
-  if (!newer.revision && !changed.length) return false;
-  const adjacent = newer.note.position === older.note.position + 1 || newer.note.after === older.note.position;
-  const shared = newer.subjects.filter(word => older.words.has(word)).length;
-  // A field-only follow-up ("polls now close") could refer to a different
-  // conversation after a topic switch. Only carry that context one turn.
-  const sameTopic = newer.topics.some(word => older.words.has(word));
-  if (shared >= 2 && (adjacent || sameTopic)) return true;
-  if (!adjacent) return false;
-  if (sameTopic && newer.revision) return true;
-  if (shared && shared === newer.subjects.length) return true;
-  if (!newer.subjects.length) return changed.length > 0;
-  return changed.includes('amount') && newer.subjects.every(word => word === 'price' || word === 'amount');
+function follows(older, newer) {
+  return newer.note.position === older.note.position + 1 || newer.note.after === older.note.position;
+}
+
+// Check nearby revisions before discarding low-scoring notes. Unknown words
+// may describe a different subject. Offer those for inspection separately.
+function relation(match, item) {
+  const [older, newer] = match.note.position < item.note.position ? [match, item] : [item, match];
+  const adjacent = follows(older, newer);
+  const changed = differences(older, newer).length > 0;
+  if (!newer.revision && !changed) return;
+  if (older.words.has('departure') && newer.words.has('departure')
+    && ((older.words.has('first') && newer.words.has('last'))
+      || (older.words.has('last') && newer.words.has('first')))) return;
+  if (older.reference && newer.reference) {
+    if (!sameReference(older.reference, newer.reference)) return;
+    return newer.tentative ? 'review' : 'linked';
+  }
+  if (item.reference) return;
+
+  // A named revision may be distant, but a partial subject must not introduce
+  // a competing name. Never let an unnamed correction bridge a missing turn.
+  const shared = item.subjects.filter(word => match.words.has(word)).length;
+  if (!newer.tentative && shared && shared === item.subjects.length
+    && (shared >= 2 || (adjacent && newer.revision))) return 'linked';
+  if (!adjacent) {
+    if (shared && newer.revision && changed && shared === item.subjects.length) return 'review';
+    return;
+  }
+  if (newer.reference) return;
+  const newEvent = ['vote', 'meeting', 'launch', 'proposal'].some(word => newer.words.has(word) && !older.words.has(word));
+  if (newEvent) return;
+  if (changed && !newer.tentative && (!newer.subjects.length || newer.rescheduled)) return 'linked';
+  // A cancellation can introduce a new field, and a message naming two
+  // values may not parse at all. Neither should disappear behind the score.
+  if (item === newer && (newer.revision || newer.tentative)
+    && (newer.subjects.length < 2 || !changed || newer.tentative || shared === newer.subjects.length)) return 'review';
 }
 
 function createRecallSearch(notes) {
@@ -122,53 +146,76 @@ function createRecallSearch(notes) {
     const stop = status => ({ status, quotes: [] });
     if (!indexed.length) return stop('none');
     if (typeof query !== 'string' || query.length > MAX_RECALL_CHARS
-      || !Number.isInteger(limit) || limit < 1 || limit > 3) return stop('weak');
-    const words = [...terms(query.normalize('NFKC').toLowerCase())];
+      || !Number.isInteger(limit) || limit < 1 || limit > MAX_QUOTES) return stop('weak');
+    const text = normalize(query);
+    const queryTerms = terms(text);
+    const words = [...queryTerms].filter(word => !qualifiers.has(word));
     if (words.length < 2) return stop('weak');
     const topics = words.filter(topicWord);
-    const ranked = indexed.map(item => {
-      const onTopic = !topics.length || topics.some(word => item.words.has(word));
-      const hits = onTopic ? words.filter(word => item.words.has(word)).length : 0;
-      return { ...item, onTopic, hits, weight: Math.exp(8 * hits / words.length) };
-    }).sort((a, b) => b.hits - a.hits);
-    const strong = item => item.hits >= 2 && item.hits * 2 >= words.length;
-    if (!strong(ranked[0])) return stop('weak');
-    const total = ranked.reduce((sum, item) => sum + item.weight, 0);
-    const kept = new Set();
-    let weight = 0;
-    for (const item of ranked) {
-      if (!strong(item)) break;
-      kept.add(item);
-      if (kept.size > limit) return stop('widen');
-      weight += item.weight;
-      if (weight >= MIN_WEIGHT * total && item.hits !== ranked[kept.size]?.hits) break;
+    if (queryTerms.has('departure')) {
+      for (const order of ['first', 'last']) if (queryTerms.has(order)) topics.push(order);
     }
+    const target = reference(text);
+    const kept = new Set();
+    const unresolved = new Set();
+    const weights = new Map();
+    let total = 0;
+    for (const item of indexed) {
+      // A ferry can answer a boat departure query, but an unspecified boat
+      // cannot answer a ferry query. Keep the stored subject unchanged.
+      const matches = word => item.words.has(word) || (word === 'boat' && queryTerms.has('departure')
+        && item.words.has('departure') && item.words.has('ferry'));
+      const inScope = (!target || (item.reference && sameReference(target, item.reference)))
+        && topics.every(matches);
+      const hits = inScope ? words.filter(matches).length : 0;
+      // Keyword mass is diagnostic only. Adding a hundred irrelevant notes
+      // must not hide a pair of good sources or suppress a weak correction.
+      const weight = Math.exp(8 * hits / words.length);
+      weights.set(item, weight);
+      total += weight;
+      if (hits >= 2 && hits * 2 >= words.length) kept.add(item);
+    }
+    if (!kept.size) return stop('weak');
+    if (kept.size > MAX_QUOTES) return stop('widen');
 
-    // Even a near-perfect match may be obsolete. Follow bounded chains in both
-    // directions so a query using either the old or new wording can find both.
+    // A generic field search can cover multiple events. Do not compare their
+    // values as if they belonged to one event.
+    const refs = [...kept].map(item => item.reference).filter(Boolean);
+    if (refs.some(a => refs.some(b => !sameReference(a, b)))) return stop('widen');
+
+    // Sets iterate newly discovered links too. Bound the chain before offering
+    // more room, so the preview never silently returns the first N revisions.
     for (const match of kept) {
-      for (const item of ranked) {
-        if (kept.has(item) || (!item.onTopic && item.topics.length) || !linked(match, item)) continue;
+      for (const item of indexed) {
+        if (kept.has(item) || (target && item.reference && !sameReference(target, item.reference))) continue;
+        const link = relation(match, item);
+        if (link === 'review') unresolved.add(item);
+        if (link !== 'linked') continue;
         kept.add(item);
-        if (kept.size > limit) return stop('widen');
-        weight += item.weight;
+        if (kept.size > MAX_QUOTES) return stop('widen');
       }
     }
-    if (weight < MIN_WEIGHT * total) return stop('widen');
     const ordered = [...kept].sort((a, b) => a.note.position - b.note.position);
     const quotes = ordered.map(item => item.note);
     if (quotes.reduce((sum, note) => sum + note.text.length, 0) > MAX_RECALL_CHARS) return stop('too-long');
+    // For a broad search like "office meeting", two differently qualified
+    // subjects with no common qualifier could be different offices.
+    const named = ordered.filter(item => item.subjects.length && Object.keys(item.facts).length);
+    const qualifiersByNote = named.map(item => item.subjects.filter(word => !topics.includes(word)));
+    if (named.length > 1 && qualifiersByNote.every(list => list.length === 1)
+      && !qualifiersByNote[0].some(word => named.every(item => item.words.has(word)))) return stop('widen');
+    if (kept.size > limit) return { ...stop('widen'), nextLimit: kept.size };
     const changes = new Set();
     const updates = [];
     for (const [i, item] of ordered.entries()) {
-      if (i && item.revision) updates.push(item.note.id);
+      if (i && item.revision && !item.tentative) updates.push(item.note.id);
       for (const earlier of ordered.slice(0, i)) {
         for (const key of differences(earlier, item)) changes.add(key);
       }
     }
-    // Concentration describes these scores only. It cannot certify correctness.
-    const mass = Math.min(1, weight / total);
+    const mass = Math.min(1, ordered.reduce((sum, item) => sum + weights.get(item), 0) / total);
     return { status: 'preview', quotes, mass, kl: mass === 1 ? 0 : -Math.log(mass),
+      unresolved: indexed.filter(item => unresolved.has(item) && !kept.has(item)).map(item => item.note),
       changes: [...changes], updates };
   };
 }

@@ -8,13 +8,22 @@ function RecallSearch({ notes, onJump }) {
   const [selected, setSelected] = React.useState(new Set());
   const [query, setQuery] = React.useState('');
   const [limit, setLimit] = React.useState(2);
-  const [review, setReview] = React.useState(false);
+  const [review, setReview] = React.useState(null);
   const search = React.useRef(null);
+  const status = React.useRef(null);
   const chosen = React.useMemo(() => notes.filter(note => selected.has(note.id)), [notes, selected]);
   const find = React.useMemo(() => createRecallSearch(chosen), [chosen]);
   const result = find(query, limit);
   const remaining = chosen.filter(note => !result.quotes.includes(note));
+  const possible = remaining.filter(note => result.unresolved?.includes(note));
+  const others = remaining.filter(note => !possible.includes(note));
   const all = chosen.length === notes.length;
+
+  // Expanding removes the focused button. Continue at the result summary so
+  // the next Tab reaches a source instead of leaving the panel.
+  React.useLayoutEffect(() => {
+    if (limit > 2) status.current?.focus();
+  }, [limit]);
 
   // Make room for results below the keyboard. Leave focus and the surrounding
   // transcript alone, especially when someone is changing individual choices.
@@ -28,7 +37,7 @@ function RecallSearch({ notes, onJump }) {
   if (!notes.length) return <p>No messages you typed in this chat are available to search.</p>;
 
   const changeSelection = next => {
-    setReview(false);
+    setReview(null);
     setLimit(2);
     setSelected(next);
   };
@@ -37,6 +46,26 @@ function RecallSearch({ notes, onJump }) {
     if (next.has(id)) next.delete(id);
     else next.add(id);
     changeSelection(next);
+  };
+  const reviewSources = (sources, kind) => {
+    if (!query.trim() || !sources.length) return null;
+    const expanded = review === kind;
+    const tentative = kind === 'possible';
+    const message = result.quotes.length || possible.length ? 'other message' : 'selected message';
+    const noun = tentative ? 'possible correction' : message;
+    return <>
+      <button type="button" aria-expanded={expanded} onClick={() => setReview(expanded ? null : kind)}>
+        {expanded ? 'Hide' : 'Review'} {sources.length} {noun}{sources.length === 1 ? '' : 's'}
+      </button>
+      {expanded && <div className="metabloom-recall__notes" role="group"
+        aria-label={tentative ? 'Review possible corrections' : 'Review selected sources'}>
+        {sources.map(note => <button type="button" className="metabloom-recall__source"
+          key={note.id} onClick={() => onJump(note)}>
+          <strong>Go to message {note.position}</strong>
+          {tentative ? <span dir="auto">{note.text}</span> : <bdi>{note.text}</bdi>}
+        </button>)}
+      </div>}
+    </>;
   };
 
   return <>
@@ -60,13 +89,15 @@ function RecallSearch({ notes, onJump }) {
       Search selected messages
       <input type="search" ref={search} autoComplete="off" spellCheck={false} maxLength={MAX_RECALL_CHARS}
         placeholder="Try two or more keywords" value={query}
-        onChange={event => { setQuery(event.target.value); setLimit(2); setReview(false); }} />
+        onChange={event => { setQuery(event.target.value); setLimit(2); setReview(null); }} />
     </label>
-    <div role="status">
+    <div role="status" ref={status} tabIndex={-1}>
       {query.trim() && result.status === 'none' && 'Select at least one message to search.'}
       {query.trim() && result.status === 'weak' && 'Try two different keywords from the original message.'}
       {result.status === 'too-long' && 'The matches are too long to show together. Narrow your search.'}
-      {result.status === 'widen' && 'A short list could leave out useful context. Try more specific words.'}
+      {result.status === 'widen' && (result.nextLimit
+        ? 'Expand the preview to see the related messages together.'
+        : 'A short list could leave out useful context. Try more specific words.')}
       {result.status === 'preview' && <>
         {result.quotes.length === 1 ? '1 match' : result.quotes.length + ' matches · earliest first'}
         {result.changes.length > 0 && <p className="metabloom-recall__compare">
@@ -74,9 +105,15 @@ function RecallSearch({ notes, onJump }) {
           Check the originals before deciding which applies.
         </p>}
       </>}
+      {possible.length > 0 && <p className="metabloom-recall__compare">
+        Check the possible {possible.length === 1 ? 'correction' : 'corrections'} below before relying on these results.
+      </p>}
     </div>
-    {result.status === 'widen' && limit === 2 && chosen.length > 2 &&
-      <button type="button" onClick={() => { setLimit(3); setReview(false); }}>Check up to 3 matches</button>}
+    {result.status === 'widen' && result.nextLimit > limit &&
+      <button type="button" onClick={() => { setLimit(result.nextLimit); setReview(null); }}>
+        Check up to {result.nextLimit} matches
+      </button>}
+    {reviewSources(possible, 'possible')}
     {result.quotes.map((note, index) => <div key={note.id} className="metabloom-recall__result">
       {result.quotes.length > 1 && <strong className="metabloom-recall__label">
         {index === 0 ? 'Earlier message' : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
@@ -84,22 +121,13 @@ function RecallSearch({ notes, onJump }) {
       <blockquote dir="auto">{note.text}</blockquote>
       <button type="button" onClick={() => onJump(note)}>Go to message {note.position}</button>
     </div>)}
-    {query.trim() && remaining.length > 0 && <>
-      <button type="button" aria-expanded={review} onClick={() => setReview(!review)}>
-        {review ? 'Hide' : 'Review'} {remaining.length} {result.quotes.length ? 'other' : 'selected'} {remaining.length === 1 ? 'message' : 'messages'}
-      </button>
-      {review && <div className="metabloom-recall__notes" role="group" aria-label="Review selected sources">
-        {remaining.map(note => <button type="button" className="metabloom-recall__source"
-          key={note.id} onClick={() => onJump(note)}>
-          <strong>Go to message {note.position}</strong><bdi>{note.text}</bdi>
-        </button>)}
-      </div>}
-    </>}
+    {reviewSources(others, 'other')}
     {result.status === 'preview' && <details>
       <summary>How these matches were chosen</summary>
-      <p>Recall checks every selected message for keywords and common English alternatives.
-        It also compares related messages for corrections, different values and opposing views.
-        It can miss a change or link unrelated messages. A later statement can still be wrong.</p>
+      <p>Recall checks selected messages for keywords, common English alternatives and details
+        such as names and numbers. It compares related messages for changes and offers possible
+        corrections for separate review when the link is unclear. It can miss a change or link
+        unrelated messages. A later statement can still be wrong.</p>
     </details>}
   </>;
 }

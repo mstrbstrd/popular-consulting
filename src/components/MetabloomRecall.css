@@ -77,6 +77,11 @@
   letter-spacing: normal;
 }
 .metabloom-recall__source + .metabloom-recall__source { margin-top: 6px; }
+.metabloom-recall__source span[dir="auto"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.metabloom-recall [role="status"]:focus-visible {
+  outline: 2px solid var(--aetheris-teal);
+  outline-offset: 3px;
+}
 .metabloom-recall__source bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .orb-page .metabloom-chat__message--user:focus .metabloom-chat__bubble {
   outline: 2px solid var(--aetheris-teal);
