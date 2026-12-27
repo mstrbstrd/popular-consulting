@@ -3,6 +3,12 @@ import { getRecallNotes, createRecallSearch, MAX_RECALL_CHARS } from './metabloo
 import './MetabloomRecall.css';
 
 const comparison = { time: 'times', date: 'dates', amount: 'amounts', stance: 'positions', status: 'statuses' };
+const connection = {
+  reference: 'Same reference as message',
+  return: 'May refer back to message',
+  details: 'Shares details with message',
+  revision: 'May revise message',
+};
 
 function RecallSearch({ notes, onJump }) {
   const [selected, setSelected] = React.useState(new Set());
@@ -11,9 +17,11 @@ function RecallSearch({ notes, onJump }) {
   const [review, setReview] = React.useState(null);
   const search = React.useRef(null);
   const status = React.useRef(null);
+  const previewId = React.useId();
   const chosen = React.useMemo(() => notes.filter(note => selected.has(note.id)), [notes, selected]);
   const find = React.useMemo(() => createRecallSearch(chosen), [chosen]);
   const result = find(query, limit);
+  const lastQuote = result.quotes[result.quotes.length - 1];
   const remaining = chosen.filter(note => !result.quotes.includes(note));
   const possible = remaining.filter(note => result.unresolved?.includes(note));
   const others = remaining.filter(note => !possible.includes(note));
@@ -106,6 +114,9 @@ function RecallSearch({ notes, onJump }) {
         </p>}
       </>}
       {possible.length > 0 && <p className="metabloom-recall__compare">
+        <strong>{lastQuote && possible.some(note => note.position > lastQuote.position)
+          ? 'This preview may be missing a later change.'
+          : 'This preview may be incomplete.'}</strong>{' '}
         Check the possible {possible.length === 1 ? 'correction' : 'corrections'} below before relying on these results.
       </p>}
     </div>
@@ -114,20 +125,28 @@ function RecallSearch({ notes, onJump }) {
         Check up to {result.nextLimit} matches
       </button>}
     {reviewSources(possible, 'possible')}
-    {result.quotes.map((note, index) => <div key={note.id} className="metabloom-recall__result">
-      {result.quotes.length > 1 && <strong className="metabloom-recall__label">
-        {index === 0 ? 'Earlier message' : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
-      </strong>}
-      <blockquote dir="auto">{note.text}</blockquote>
-      <button type="button" onClick={() => onJump(note)}>Go to message {note.position}</button>
-    </div>)}
+    {result.quotes.map((note, index) => {
+      const link = result.links?.find(item => item.to === note.id);
+      const earlier = link && result.quotes.find(item => item.id === link.from && item.position < note.position);
+      const labelId = result.quotes.length > 1 ? previewId + '-' + note.position : undefined;
+      return <div key={note.id} className="metabloom-recall__result">
+        {labelId && <div id={labelId} className="metabloom-recall__label">
+          <strong>
+            {index === 0 ? 'Earlier message' : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
+          </strong>
+          {earlier && <span> {connection[link.reason]} {earlier.position}.</span>}
+        </div>}
+        <blockquote dir="auto">{note.text}</blockquote>
+        <button type="button" aria-describedby={labelId} onClick={() => onJump(note)}>Go to message {note.position}</button>
+      </div>;
+    })}
     {reviewSources(others, 'other')}
     {result.status === 'preview' && <details>
       <summary>How these matches were chosen</summary>
-      <p>Recall checks selected messages for keywords, common English alternatives and details
-        such as names and numbers. It compares related messages for changes and offers possible
-        corrections for separate review when the link is unclear. It can miss a change or link
-        unrelated messages. A later statement can still be wrong.</p>
+      <p>Recall searches only your selected messages on this device. It checks keywords and common
+        English alternatives, then uses details from matches, like names and reference numbers,
+        to look for changes across topics. Uncertain corrections appear separately for review.
+        Recall can miss changes or link unrelated messages. A later statement can still be wrong.</p>
     </details>}
   </>;
 }

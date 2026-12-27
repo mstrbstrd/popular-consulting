@@ -64,9 +64,12 @@
   font: 400 14px/1.5 var(--aetheris-font-sans);
 }
 .metabloom-recall__label {
+  display: grid;
+  gap: 2px;
   color: var(--aetheris-ink-2);
-  font: 600 12px/1.5 var(--aetheris-font-mono);
+  font: 400 13px/1.5 var(--aetheris-font-sans);
 }
+.metabloom-recall__label strong { font: 600 12px/1.5 var(--aetheris-font-mono); }
 .orb-page .metabloom-reactions .metabloom-recall__source {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

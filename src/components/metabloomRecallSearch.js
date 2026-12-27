@@ -1,6 +1,7 @@
 // Local display only. A transcript is never authorization to send an old message.
 const { MAX_METABLOOM_THREAD_MESSAGES } = require('./metabloomThreadProtocol');
 const { describeFacts, normalizeSpokenTime } = require('./metabloomRecallFacts');
+const { describeSubject, createSubjectIndex } = require('./metabloomRecallSubjects');
 const MAX_RECALL_CHARS = 1600;
 const MAX_QUOTES = 6;
 const ignored = new Set(('a an and are did do does for how i in is it of on our should the to was we what '
@@ -55,7 +56,7 @@ function getRecallNotes(messages) {
   return notes;
 }
 
-const revision = /\b(?:actually|oops|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancell?ed|supersedes|now|no longer|make that|scratch that|pushed it back|i meant)\b/;
+const revision = /\b(?:actually|oops|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancell?ed|supersedes|now|no longer|make that|scratch that|pushed it back|i meant|switch(?:ed)?|replaced|dropped|upgraded|reprogrammed|settled on|change of plans?|after all|cut|reduced|forget|going with|back on|back to)\b/;
 const qualifiers = new Set('latest current exact originally original last now updated changed'.split(' '));
 const filler = new Set(('make change from until pm am instead actually moved correction corrected update '
   + 'rescheduled extended postponed revised new only no longer sorry its s not don t '
@@ -91,13 +92,15 @@ function describe(note) {
   const context = normalizeSpokenTime(text).replace(/\b(?:forget|ignore|disregard) (?:the |my )?(?:last|previous) (?:message|note)\b/g, '');
   const subjectWords = context === text ? words : terms(context);
   const subjects = [...subjectWords].filter(word => topicWord(word) && !valueWord.test(word));
-  const tentative = /\?|\b(?:if|maybe|might|could|possibly|perhaps)\b/.test(text);
-  const denied = /(?:\b(?:not|never)|n['’]t)\b.*\b(?:cancell?ed|changed|moved|rescheduled)\b/.test(text);
-  return { note, words, subjects, reference: reference(text), facts, tentative,
+  const tentative = /\?|\b(?:if|maybe|might|could|possibly|perhaps|may (?:have|be|need|move))\b/.test(text);
+  const denied = /(?:\b(?:not|never)|n['’]t)\b[^.!?]*\b(?:cancel(?:l?ed)?|change[ds]?|move[ds]?|reschedule[ds]?|replace[ds]?|switch(?:ed)?|upgrade[ds]?|reduce[ds]?|drop(?:ped)?|update[ds]?|revise[ds]?|reprogram(?:med)?)\b/.test(text);
+  return { note, words, subjects, reference: reference(text), facts, tentative, denied,
+    ...describeSubject(note, text, subjects, concepts),
     revision: !denied && revision.test(text), rescheduled: /\b(?:pushed|moved) it (?:back|forward) to\b/.test(text) };
 }
 
 function differences(first, second) {
+  if (first.denied || second.denied) return [];
   return Object.keys(first.facts).filter(key => second.facts[key] !== undefined && first.facts[key] !== second.facts[key]);
 }
 
@@ -107,41 +110,58 @@ function follows(older, newer) {
 
 // Check nearby revisions before discarding low-scoring notes. Unknown words
 // may describe a different subject. Offer those for inspection separately.
-function relation(match, item) {
+function relation(match, item, sharedDetails, topics, index, roots) {
   const [older, newer] = match.note.position < item.note.position ? [match, item] : [item, match];
   const adjacent = follows(older, newer);
   const changed = differences(older, newer).length > 0;
-  if (!newer.revision && !changed) return;
+  if (newer.denied) return;
   if (older.words.has('departure') && newer.words.has('departure')
     && ((older.words.has('first') && newer.words.has('last'))
       || (older.words.has('last') && newer.words.has('first')))) return;
   if (older.reference && newer.reference) {
     if (!sameReference(older.reference, newer.reference)) return;
-    return newer.tentative ? 'review' : 'linked';
+    return newer.tentative ? 'review' : 'reference';
   }
   if (item.reference) return;
+  const alternate = index.relation(match, item, sharedDetails, topics, changed, roots);
+  if (newer.first || !adjacent || (!newer.revision && !changed)) return alternate;
 
-  // A named revision may be distant, but a partial subject must not introduce
-  // a competing name. Never let an unnamed correction bridge a missing turn.
+  // Only immediate neighbours can use the short, unnamed revision path.
   const shared = item.subjects.filter(word => match.words.has(word)).length;
   if (!newer.tentative && shared && shared === item.subjects.length
-    && (shared >= 2 || (adjacent && newer.revision))) return 'linked';
-  if (!adjacent) {
-    if (shared && newer.revision && changed && shared === item.subjects.length) return 'review';
-    return;
-  }
+    && (shared >= 2 || newer.revision)) return 'revision';
   if (newer.reference) return;
+  if (alternate && alternate !== 'review') return alternate;
   const newEvent = ['vote', 'meeting', 'launch', 'proposal'].some(word => newer.words.has(word) && !older.words.has(word));
   if (newEvent) return;
-  if (changed && !newer.tentative && (!newer.subjects.length || newer.rescheduled)) return 'linked';
+  if (changed && !newer.tentative && (!newer.subjects.length || newer.rescheduled)) return 'revision';
   // A cancellation can introduce a new field, and a message naming two
   // values may not parse at all. Neither should disappear behind the score.
   if (item === newer && (newer.revision || newer.tentative)
-    && (newer.subjects.length < 2 || !changed || newer.tentative || shared === newer.subjects.length)) return 'review';
+    && (newer.subjects.length < 2 || newer.indirect || (shared && !newer.tentative) || !newer.details.size)) return 'review';
+  return alternate;
 }
 
 function createRecallSearch(notes) {
   const indexed = notes.map(describe);
+  const index = createSubjectIndex(indexed, MAX_QUOTES);
+  // A bare correction cannot identify a subject across intervening turns.
+  // Flag it for review only against the nearest compatible field and never
+  // infer through a hole in the selection or through an unrelated new value.
+  const possible = new Map();
+  const last = new Map();
+  for (const [i, item] of indexed.entries()) {
+    if (i && !follows(indexed[i - 1], item)) last.clear();
+    for (const field of Object.keys(item.facts)) {
+      const previous = last.get(field);
+      if (previous && item.revision && !item.subjects.length && !item.reference
+        && !follows(previous, item) && item.facts[field] !== previous.facts[field]) {
+        if (!possible.has(previous)) possible.set(previous, []);
+        possible.get(previous).push(item);
+      }
+      last.set(field, item);
+    }
+  }
   return (query, limit = 2) => {
     const stop = status => ({ status, quotes: [] });
     if (!indexed.length) return stop('none');
@@ -185,12 +205,23 @@ function createRecallSearch(notes) {
 
     // Sets iterate newly discovered links too. Bound the chain before offering
     // more room, so the preview never silently returns the first N revisions.
+    const roots = new Set([...kept].flatMap(item => [...item.details]));
+    const direct = new Set(kept);
+    const searches = new Map();
     for (const match of kept) {
+      for (const candidate of possible.get(match) || []) unresolved.add(candidate);
+      const alternatives = index.alternatives(match);
+      searches.set(match, alternatives);
       for (const item of indexed) {
         if (kept.has(item) || (target && item.reference && !sameReference(target, item.reference))) continue;
-        const link = relation(match, item);
-        if (link === 'review') unresolved.add(item);
-        if (link !== 'linked') continue;
+        const link = relation(match, item, alternatives.get(item) || [], topics, index, roots);
+        if (!link) continue;
+        // A newly discovered detail cannot override the original scope.
+        if (!direct.has(match) && [...direct].every(original => index.competing(original, item, topics))) continue;
+        if (link === 'review') {
+          unresolved.add(item);
+          continue;
+        }
         kept.add(item);
         if (kept.size > MAX_QUOTES) return stop('widen');
       }
@@ -207,8 +238,23 @@ function createRecallSearch(notes) {
     if (kept.size > limit) return { ...stop('widen'), nextLimit: kept.size };
     const changes = new Set();
     const updates = [];
+    const links = [];
     for (const [i, item] of ordered.entries()) {
-      if (i && item.revision && !item.tentative) updates.push(item.note.id);
+      // Resolve against the nearest supported predecessor, independent of
+      // discovery order. An intervening quote need not be the one revised.
+      for (let j = i - 1; j >= 0 && !item.tentative && !item.denied; j--) {
+        const prior = ordered[j];
+        if (prior.tentative && !searches.get(prior).has(item)) continue;
+        let reason = relation(prior, item, searches.get(prior).get(item) || [], topics, index, roots);
+        if (direct.has(prior) && direct.has(item)) {
+          if (!item.revision && !differences(prior, item).length) continue;
+          reason = prior.reference && item.reference ? 'reference' : 'revision';
+        }
+        if (!reason || reason === 'review') continue;
+        links.push({ from: prior.note.id, to: item.note.id, reason });
+        updates.push(item.note.id);
+        break;
+      }
       for (const earlier of ordered.slice(0, i)) {
         for (const key of differences(earlier, item)) changes.add(key);
       }
@@ -216,7 +262,7 @@ function createRecallSearch(notes) {
     const mass = Math.min(1, ordered.reduce((sum, item) => sum + weights.get(item), 0) / total);
     return { status: 'preview', quotes, mass, kl: mass === 1 ? 0 : -Math.log(mass),
       unresolved: indexed.filter(item => unresolved.has(item) && !kept.has(item)).map(item => item.note),
-      changes: [...changes], updates };
+      changes: [...changes], updates, links };
   };
 }
 
