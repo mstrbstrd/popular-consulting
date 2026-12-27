@@ -121,3 +121,29 @@ test('multiple explicit returns to one subject form a chain until the name ident
   expect(uncertain.quotes).toEqual([other[0]]);
   expect(uncertain.unresolved).toEqual([other[2], other[4]]);
 });
+
+test.each([
+  ['Ren airport drop-off', 'Ren airport pickup',
+    'Ren has an airport drop booked for 6 on Monday.',
+    'Ren has an airport pickup on Wednesday too.',
+    'Ren needs a Wednesday airport pick-up at 5 instead.'],
+  ['Kim fri shift', 'Kim Saturday shift',
+    "Kim's Friday shift at the shop starts at noon.",
+    "Kim's Sat shift at the shop is also at noon.",
+    'Kim swapped the Saturday shift, it now starts at 2 pm.'],
+  ['Leo wedding photos', 'Leo graduation photos',
+    'Leo wants the wedding pictures on paper.',
+    'Leo wants the graduation photos on paper too.',
+    'Leo changed his mind about the grad pics, make a slideshow instead.'],
+])('a second plan cannot enter the preview or review for %s', (first, other, a, b, correction) => {
+  const notes = chat([a, ...gap, b, ...gap, correction]);
+  const find = createRecallSearch(notes);
+  expect(find(first, 6)).toMatchObject({ quotes: [notes[0]], unresolved: [], links: [] });
+  expect(find(other, 6)).toMatchObject({ quotes: [notes[4], notes[8]], unresolved: [] });
+});
+
+test('a rescheduled event can change its weekday without becoming a separate shift', () => {
+  const notes = chat(['Dara has a Friday shift at the bakery.', ...gap,
+    'Dara moved the bakery shift to Sunday.']);
+  expect(previewRecall(notes, 'Dara Fri shift').quotes).toEqual([notes[0], notes[4]]);
+});

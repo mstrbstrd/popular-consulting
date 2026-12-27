@@ -29,6 +29,20 @@ function describeSubject(note, text, subjects, concepts) {
     returning: returning.test(text), indirect: indirect.test(text), first: first.test(text) };
 }
 
+// Some qualifiers identify a particular occurrence or leg of a trip.
+// Keep named alternatives distinct, but allow a change of the date itself.
+const legs = [['drop', 'collection'], ['outbound', 'return'], ['outbound', 'inbound']];
+function differentPlan(source, item, topics) {
+  for (const [a, b] of legs) {
+    if ((topics.includes(a) && item.words.has(b) && !item.words.has(a))
+      || (topics.includes(b) && item.words.has(a) && !item.words.has(b))) return true;
+  }
+  const day = source.facts.date;
+  return day && topics.includes(day) && item.facts.date && item.facts.date !== day
+    && item.details.size > 0 && !item.words.has(day) && !item.words.has('rescheduled')
+    && !item.words.has('moved') && !item.words.has('postponed');
+}
+
 // A shared activity isn't sufficient evidence when its qualifier changed.
 // Compare actual adjacent words, not a sequence created by removing stop words.
 // This also distinguishes two surnames, product variants and numbered units.
@@ -145,7 +159,7 @@ function createSubjectIndex(items, maxMatches) {
     if (named || (uses.length === 2 && (relevant || !topics.some(t => source.names.has(t))))) return 'review';
   }
 
-  return { alternatives, relation, competing };
+  return { alternatives, relation, competing, differentPlan };
 }
 
 module.exports = { describeSubject, createSubjectIndex };

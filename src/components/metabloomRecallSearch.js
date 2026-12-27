@@ -12,7 +12,7 @@ const ignored = new Set(('a an and are did do does for how i in is it of on our 
 const concepts = new Map();
 for (const group of [
   'vote votes voting ballot ballots poll polls', 'deadline deadlines cutoff cutoffs close closes closing due',
-  'meeting meetings appointment appointments', 'start starts begin begins', 'repair repairs fixing fix',
+  'meeting meetings appointment appointments appt', 'start starts begin begins', 'repair repairs fixing fix',
   'launch launches release releases rollout', 'payment payments', 'invoice invoices bill bills billing',
   'price prices pricing cost costs', 'estimate estimates quote quotes', 'client clients customer customers',
   'delivery shipping shipment', 'collection pickup', 'purchase purchases buying buy',
@@ -21,6 +21,8 @@ for (const group of [
   'salary pay wages', 'refund reimbursement', 'deposit downpayment', 'permit permission',
   'annual yearly annually', 'departure departures depart departs leave leaves sail sails',
   'boat boats', 'ferry ferries', 'last final',
+  'photo photos picture pictures pic pics', 'drop dropoff', 'graduation grad',
+  'monday mon', 'tuesday tue', 'wednesday wed', 'thursday thu', 'friday fri', 'saturday sat', 'sunday sun',
   'budget allocation', 'document documents file files', 'signoff approval',
 ]) {
   const [concept, ...aliases] = group.split(' ');
@@ -28,7 +30,8 @@ for (const group of [
 }
 
 function terms(text) {
-  const words = text.replace(/\bcut[ -]off\b/g, 'cutoff')
+  const words = text.replace(/\bpick(?:ing)?[ -]up\b/g, 'pickup').replace(/\bdrop[ -]off\b/g, 'dropoff')
+    .replace(/\bcut[ -]off\b/g, 'cutoff')
     .replace(/\bper (month|year)\b/g, '$1ly').match(/[\p{L}\p{N}]+/gu) || [];
   return new Set(words.filter(word => !ignored.has(word)).map(word => concepts.get(word) || word));
 }
@@ -56,10 +59,10 @@ function getRecallNotes(messages) {
   return notes;
 }
 
-const revision = /\b(?:actually|oops|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancell?ed|supersedes|now|no longer|make that|scratch that|pushed it back|i meant|switch(?:ed)?|replaced|dropped|upgraded|reprogrammed|settled on|change of plans?|after all|cut|reduced|forget|going with|back on|back to)\b/;
+const revision = /\b(?:actually|oops|correction|corrected|instead|update[ds]?|revised|changed|moved|rescheduled|extended|postponed|cancell?ed|supersedes|now|no longer|make that|scratch|ignore my last|(?:flipped|transposed) (?:\w+ )?digits|swapped|change for|pushed it back|i meant|switch(?:ed)?|replaced|dropped|upgraded|reprogrammed|settled on|change of plans?|after all|cut|reduced|forget|going with|back on|back to)\b/;
 const qualifiers = new Set('latest current exact originally original last now updated changed'.split(' '));
-const filler = new Set(('make change from until pm am instead actually moved correction corrected update '
-  + 'rescheduled extended postponed revised new only no longer sorry its s not don t '
+const filler = new Set(('make change from until pm am instead actually moved swapped switched replaced updated correction corrected update '
+  + 'rescheduled extended postponed revised new only no longer sorry its s not don t too also '
   + 'against support approve reject oppose agree disagree cancelled confirmed '
   + 'let oops sharp exactly around roughly approximately after all ve m mind meant been be booked '
   + 'usd cad gbp eur utc gmt pst pdt est edt mst mdt noon midnight').split(' '));
@@ -93,7 +96,7 @@ function describe(note) {
   const subjectWords = context === text ? words : terms(context);
   const subjects = [...subjectWords].filter(word => topicWord(word) && !valueWord.test(word));
   const tentative = /\?|\b(?:if|maybe|might|could|possibly|perhaps|may (?:have|be|need|move))\b/.test(text);
-  const denied = /(?:\b(?:not|never)|n['’]t)\b[^.!?]*\b(?:cancel(?:l?ed)?|change[ds]?|move[ds]?|reschedule[ds]?|replace[ds]?|switch(?:ed)?|upgrade[ds]?|reduce[ds]?|drop(?:ped)?|update[ds]?|revise[ds]?|reprogram(?:med)?)\b/.test(text);
+  const denied = /(?:\b(?:not|never)|n['’]t)\b[^.!?]*\b(?:cancel(?:l?ed)?|change[ds]?|move[ds]?|reschedule[ds]?|replace[ds]?|switch(?:ed)?|upgrade[ds]?|reduce[ds]?|drop(?:ped)?|update[ds]?|revise[ds]?|reprogram(?:med)?|swap(?:ped)?|scratch(?:ed)?)\b/.test(text);
   return { note, words, subjects, reference: reference(text), facts, tentative, denied,
     ...describeSubject(note, text, subjects, concepts),
     revision: !denied && revision.test(text), rescheduled: /\b(?:pushed|moved) it (?:back|forward) to\b/.test(text) };
@@ -122,7 +125,7 @@ function relation(match, item, sharedDetails, topics, index, roots) {
     if (!sameReference(older.reference, newer.reference)) return;
     return newer.tentative ? 'review' : 'reference';
   }
-  if (item.reference) return;
+  if (item.reference || index.differentPlan(match, item, topics)) return;
   const alternate = index.relation(match, item, sharedDetails, topics, changed, roots);
   if (newer.first || !adjacent || (!newer.revision && !changed)) return alternate;
 
@@ -217,7 +220,8 @@ function createRecallSearch(notes) {
         const link = relation(match, item, alternatives.get(item) || [], topics, index, roots);
         if (!link) continue;
         // A newly discovered detail cannot override the original scope.
-        if (!direct.has(match) && [...direct].every(original => index.competing(original, item, topics))) continue;
+        if (!direct.has(match) && [...direct].every(original =>
+          index.differentPlan(original, item, topics) || index.competing(original, item, topics))) continue;
         if (link === 'review') {
           unresolved.add(item);
           continue;
