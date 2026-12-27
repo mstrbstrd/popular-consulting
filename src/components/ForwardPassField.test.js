@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { specializeCreatorOSFieldFragmentShader } = require("./CreatorOSFieldCanvas");
 const {
   CREATOROS_FIELD_FRAGMENT_SHADER,
 } = require("./CreatorOSFieldShader");
@@ -40,10 +41,8 @@ describe("Forward Pass field", () => {
 });
 
   test("keeps the new field inside the existing renderer and performance budget", () => {
-    const canvas = fs.readFileSync(
-      path.join(__dirname, "CreatorOSFieldCanvas.js"),
-      "utf8",
-    );
+    const shader = specializeCreatorOSFieldFragmentShader(CREATOROS_FIELD_FRAGMENT_SHADER, 7);
+    const sampleStart = shader.indexOf("vec4 sampleScene");
     const page = fs.readFileSync(
       path.join(__dirname, "DitherCanvasPage.js"),
       "utf8",
@@ -53,7 +52,9 @@ describe("Forward Pass field", () => {
       "utf8",
     );
 
-    expect(canvas).toContain("const MODE_COUNT = 10");
+    expect(sampleStart).toBeGreaterThanOrEqual(0);
+    expect(shader.slice(sampleStart, shader.indexOf("\n\nvoid main()", sampleStart)))
+      .toContain("return sceneForwardPass(uv, time)");
     expect(page).toContain('id: "forward-pass"');
     expect(page).toContain("mode: 7");
     expect(css).toContain(".creatoros-field-mode-7");
