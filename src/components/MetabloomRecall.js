@@ -1,8 +1,14 @@
 import React from 'react';
 import { getRecallNotes, createRecallSearch, MAX_RECALL_CHARS } from './metabloomRecallSearch';
+import useRecallMeaning from './useRecallMeaning';
 import './MetabloomRecall.css';
 
 const comparison = { time: 'times', date: 'dates', amount: 'amounts', stance: 'positions', status: 'statuses' };
+const evidenceReason = {
+  details: 'Shares details with',
+  uncertain: 'Uncertain wording about',
+  meaning: 'Similar in meaning to',
+};
 const connection = {
   reference: 'Same reference as message',
   return: 'May refer back to message',
@@ -14,17 +20,20 @@ function RecallSearch({ notes, onJump }) {
   const [selected, setSelected] = React.useState(new Set());
   const [query, setQuery] = React.useState('');
   const [limit, setLimit] = React.useState(2);
+  const [byMeaning, setByMeaning] = React.useState(false);
   const [review, setReview] = React.useState(null);
   const search = React.useRef(null);
   const status = React.useRef(null);
   const previewId = React.useId();
   const chosen = React.useMemo(() => notes.filter(note => selected.has(note.id)), [notes, selected]);
   const find = React.useMemo(() => createRecallSearch(chosen), [chosen]);
-  const result = find(query, limit);
+  const local = useRecallMeaning(chosen, query, byMeaning);
+  const result = find(query, limit, local.semantic);
   const lastQuote = result.quotes[result.quotes.length - 1];
   const remaining = chosen.filter(note => !result.quotes.includes(note));
   const possible = remaining.filter(note => result.unresolved?.includes(note));
-  const others = remaining.filter(note => !possible.includes(note));
+  const related = result.related || [];
+  const others = remaining.filter(note => !possible.includes(note) && !related.includes(note));
   const all = chosen.length === notes.length;
 
   // Expanding removes the focused button. Continue at the result summary so
@@ -47,6 +56,7 @@ function RecallSearch({ notes, onJump }) {
   const changeSelection = next => {
     setReview(null);
     setLimit(2);
+    if (!next.size) setByMeaning(false);
     setSelected(next);
   };
   const toggleNote = id => {
@@ -59,25 +69,31 @@ function RecallSearch({ notes, onJump }) {
     if (!query.trim() || !sources.length) return null;
     const expanded = review === kind;
     const tentative = kind === 'possible';
-    const message = result.quotes.length || possible.length ? 'other message' : 'selected message';
-    const noun = tentative ? 'possible correction' : message;
+    const similar = kind === 'related';
+    const message = result.quotes.length || possible.length || related.length ? 'other message' : 'selected message';
+    const noun = tentative ? 'possible correction' : similar ? 'related message' : message;
     return <>
       <button type="button" aria-expanded={expanded} onClick={() => setReview(expanded ? null : kind)}>
         {expanded ? 'Hide' : 'Review'} {sources.length} {noun}{sources.length === 1 ? '' : 's'}
       </button>
       {expanded && <div className="metabloom-recall__notes" role="group"
-        aria-label={tentative ? 'Review possible corrections' : 'Review selected sources'}>
-        {sources.map(note => <button type="button" className="metabloom-recall__source"
-          key={note.id} onClick={() => onJump(note)}>
-          <strong>Go to message {note.position}</strong>
-          {tentative ? <span dir="auto">{note.text}</span> : <bdi>{note.text}</bdi>}
-        </button>)}
+        aria-label={tentative ? 'Review possible corrections' : similar ? 'Review related messages' : 'Review selected sources'}>
+        {sources.map(note => {
+          const evidence = result.evidence?.find(e => e.to === note.id);
+          const source = evidence && result.quotes.find(n => n.id === evidence.from);
+          return <button type="button" className="metabloom-recall__source"
+            key={note.id} onClick={() => onJump(note)}>
+            <strong>Go to message {note.position}</strong>
+            {source && <small>{evidenceReason[evidence.reason]} message {source.position}. Check the original.</small>}
+            {tentative || similar ? <span dir="auto">{note.text}</span> : <bdi>{note.text}</bdi>}
+          </button>;
+        })}
       </div>}
     </>;
   };
 
   return <>
-    <p>Recall searches on this device and sends nothing to the model. Close Recall to clear your search.</p>
+    <p>Search your selected messages on this device. Recall sends no text to a server. Close Recall to clear your search.</p>
     <div className="metabloom-recall__selection">
       <button type="button" onClick={() => changeSelection(new Set(all ? [] : notes.map(note => note.id)))}>
         {all ? 'Clear selection' : 'Select all'}
@@ -99,9 +115,22 @@ function RecallSearch({ notes, onJump }) {
         placeholder="Try two or more keywords" value={query}
         onChange={event => { setQuery(event.target.value); setLimit(2); setReview(null); }} />
     </label>
+    <div className="metabloom-recall__meaning">
+      <button type="button" aria-pressed={byMeaning} disabled={!chosen.length} onClick={() => {
+        setByMeaning(value => !value);
+        setReview(null);
+        setLimit(2);
+      }}>Search by meaning</button>
+      <small>{byMeaning ? 'On for this selection. Turn off to use keywords only.'
+        : 'Optional · About 35 MB on first use. Messages stay on this device.'}</small>
+    </div>
     <div role="status" ref={status} tabIndex={-1}>
+      {local.status && <div className="metabloom-recall__progress">{local.status}</div>}
       {query.trim() && result.status === 'none' && 'Select at least one message to search.'}
-      {query.trim() && result.status === 'weak' && 'Try two different keywords from the original message.'}
+      {query.trim() && result.status === 'weak' && (related.length
+        ? 'No direct match. These related messages may concern a different subject.'
+        : local.semantic ? 'Insufficient evidence. Try a name, reference or two specific keywords.'
+          : 'Try two different keywords from the original message.')}
       {result.status === 'too-long' && 'The matches are too long to show together. Narrow your search.'}
       {result.status === 'widen' && (result.nextLimit
         ? 'Expand the preview to see the related messages together.'
@@ -125,16 +154,21 @@ function RecallSearch({ notes, onJump }) {
         Check up to {result.nextLimit} matches
       </button>}
     {reviewSources(possible, 'possible')}
+    {reviewSources(related, 'related')}
     {result.quotes.map((note, index) => {
       const link = result.links?.find(item => item.to === note.id);
       const earlier = link && result.quotes.find(item => item.id === link.from && item.position < note.position);
+      const restored = link?.restored && result.quotes.find(item => item.id === link.restored);
       const labelId = result.quotes.length > 1 ? previewId + '-' + note.position : undefined;
       return <div key={note.id} className="metabloom-recall__result">
         {labelId && <div id={labelId} className="metabloom-recall__label">
           <strong>
-            {index === 0 ? 'Earlier message' : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
+            {index === 0 ? 'Earlier message' : link?.verified ? 'Verified correction link'
+              : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
           </strong>
           {earlier && <span> {connection[link.reason]} {earlier.position}.</span>}
+          {link?.verified && <span>Explicit change to the {link.field}. Check the value in the source.</span>}
+          {restored && <span>Same {link.field} as message {restored.position} again.</span>}
         </div>}
         <blockquote dir="auto">{note.text}</blockquote>
         <button type="button" aria-describedby={labelId} onClick={() => onJump(note)}>Go to message {note.position}</button>
@@ -147,6 +181,9 @@ function RecallSearch({ notes, onJump }) {
         English alternatives, then uses details from matches, like names and reference numbers,
         to look for changes across topics. Uncertain corrections appear separately for review.
         Recall can miss changes or link unrelated messages. A later statement can still be wrong.</p>
+      {byMeaning && <p>The local model compares wording and meaning. A verified link requires an explicit change
+        to the same numbered record. It only verifies the connection between messages. Suggestions stay separate.
+        Closing Recall clears the temporary search index.</p>}
     </details>}
   </>;
 }

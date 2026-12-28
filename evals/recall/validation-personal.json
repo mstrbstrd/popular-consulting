@@ -1,0 +1,1731 @@
+[
+  {
+    "id": "J001",
+    "type": "correction",
+    "query": "greenway detour",
+    "texts": [
+      "The greenway detour takes us out on Alder Avenue.",
+      "They've fenced off Alder since yesterday. Follow the arrows to the canal path instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "commute"
+  },
+  {
+    "id": "J002",
+    "type": "correction",
+    "query": "Hume seminar pages",
+    "texts": [
+      "For the Hume seminar we're supposed to read pages 17 through 90.",
+      "Professor Ivers sent a fix. Stop at page 60 of that philosophy reading."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "academic reading"
+  },
+  {
+    "id": "J003",
+    "type": "correction",
+    "query": "clarinet reed size",
+    "texts": [
+      "She told me to buy a size 3 reed for the clarinet.",
+      "My notes are wrong, she's asking for a two and a half for that woodwind."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "music lesson"
+  },
+  {
+    "id": "J004",
+    "type": "correction",
+    "query": "cousin Nate arrival",
+    "texts": [
+      "My cousin Nate's arrival is the afternoon of May 12.",
+      "Just heard from Nathan, he'll get here the night before, May 11."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "family"
+  },
+  {
+    "id": "J005",
+    "type": "correction",
+    "query": "ceramics gallery floor",
+    "texts": [
+      "The ceramics gallery is on the ground floor by the lift.",
+      "That directory predates the refit. Porcelain and pottery live on level four nowadays."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "museum"
+  },
+  {
+    "id": "J006",
+    "type": "correction",
+    "query": "window latch screws",
+    "texts": [
+      "Pick up brass screws for the kitchen window latch.",
+      "The builder insists the fasteners on that catch need to be stainless steel. Cross brass off."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "repair"
+  },
+  {
+    "id": "J007",
+    "type": "correction",
+    "query": "allotment water rota",
+    "texts": [
+      "I'm on the allotment water rota every other Friday.",
+      "Scratch Fridays in the garden. My turn with the hose has switched to alternate Mondays."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "community"
+  },
+  {
+    "id": "J008",
+    "type": "correction",
+    "query": "coat drive deadline",
+    "texts": [
+      "The coat drive deadline for kids' sizes is November 9.",
+      "The organizers extended the children's winter clothing collection through the 16th of November."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "volunteer"
+  },
+  {
+    "id": "J009",
+    "type": "correction",
+    "query": "robotics team consent",
+    "texts": [
+      "The robotics team needs parent consent on paper for the competition.",
+      "The coaches scrapped the permission slips. Parents should tick the box in the contest portal now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "school"
+  },
+  {
+    "id": "J010",
+    "type": "correction",
+    "query": "badminton court booking",
+    "texts": [
+      "My badminton court booking is under Serrano.",
+      "Heads up, our racquet reservation is actually under my doubles partner, Kwan."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "sports"
+  },
+  {
+    "id": "J011",
+    "type": "correction",
+    "query": "flute duet order",
+    "texts": [
+      "Perform the flute duet right after the intermission.",
+      "They've shuffled the concert around. Those two flautists are opening the whole show!"
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "concert"
+  },
+  {
+    "id": "J012",
+    "type": "correction",
+    "query": "plum tart oven",
+    "texts": [
+      "Heat the oven to 400 F for the plum tart.",
+      "Oops, that's the conventional setting. For our fan oven that tart goes in at 375 F."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "baking"
+  },
+  {
+    "id": "J013",
+    "type": "correction",
+    "query": "desk mat dimensions",
+    "texts": [
+      "The desk mat needs to be 110 by 55 cm.",
+      "Just measured the worktop again. Make the pad 95 cm wide, still 55 deep."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "shopping"
+  },
+  {
+    "id": "J014",
+    "type": "correction",
+    "query": "island inn breakfast",
+    "texts": [
+      "The island inn includes breakfast in my rate.",
+      "Read the small print. I'm on a room-only deal there, so don't count on a morning meal."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "travel"
+  },
+  {
+    "id": "J015",
+    "type": "correction",
+    "query": "interlibrary loan renewal",
+    "texts": [
+      "I can get one renewal on the interlibrary loan.",
+      "The librarian checked with the lending branch. No extensions on books from that system after all."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "library"
+  },
+  {
+    "id": "J016",
+    "type": "correction",
+    "query": "tap rehearsal footwear",
+    "texts": [
+      "Bring street shoes for the tap rehearsal in Studio D.",
+      "Message from our choreographer, the new flooring means socks only in D tonight."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "dance"
+  },
+  {
+    "id": "J017",
+    "type": "correction",
+    "query": "loom warp count",
+    "texts": [
+      "I need 124 ends for the loom warp.",
+      "I counted the edge threads twice. Wind only 120 lengths for the weaving project."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "craft"
+  },
+  {
+    "id": "J018",
+    "type": "correction",
+    "query": "wheelchair entrance library",
+    "texts": [
+      "The wheelchair entrance to the library is on Pike Street.",
+      "Pike's ramp is being dismantled, so use the accessible doors in the courtyard for the library."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "access"
+  },
+  {
+    "id": "J019",
+    "type": "correction",
+    "query": "red thermos location",
+    "texts": [
+      "The red thermos is in lost property at the rink.",
+      "No need to go to the arena. I spotted my scarlet flask in the side pocket of my kit."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "lost property"
+  },
+  {
+    "id": "J020",
+    "type": "correction",
+    "query": "etching edition size",
+    "texts": [
+      "We're printing an edition of thirty for the canal etching.",
+      "The copper plate wore out early. List the canal print as an edition of 22."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "arts"
+  },
+  {
+    "id": "J021",
+    "type": "correction",
+    "query": "gecko feeder",
+    "texts": [
+      "Leo is coming over to feed the gecko this weekend.",
+      "Change of sitter for the lizard. Noor has the keys and Leo is off the hook."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "pet care"
+  },
+  {
+    "id": "J022",
+    "type": "correction",
+    "query": "statistics lab software",
+    "texts": [
+      "Install SPSS for the first statistics lab.",
+      "The course site finally caught up. We're using R in that lab, skip the SPSS install."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "course"
+  },
+  {
+    "id": "J023",
+    "type": "correction",
+    "query": "open mic signup",
+    "texts": [
+      "Sign up for the open mic at the door before seven.",
+      "The host just closed in-person registration for performers. Send him a voice note to get on tonight's list."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "event"
+  },
+  {
+    "id": "J024",
+    "type": "correction",
+    "query": "darkroom booking length",
+    "texts": [
+      "Each darkroom booking lasts two hours.",
+      "Term rules just changed. We only get 75 minutes per session to develop photos."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "photography"
+  },
+  {
+    "id": "J025",
+    "type": "correction",
+    "query": "patio lavender watering",
+    "texts": [
+      "Set the patio lavender watering timer to run daily.",
+      "It's been raining all week. Turn off the automatic watering for those pots until further notice."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "plants"
+  },
+  {
+    "id": "J026",
+    "type": "correction",
+    "query": "campground pitch number",
+    "texts": [
+      "I've written down pitch number 42 at the campground.",
+      "That number's the receipt line. We'll put the tent up in spot 24."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "travel"
+  },
+  {
+    "id": "J027",
+    "type": "correction",
+    "query": "recycling glass jars",
+    "texts": [
+      "Throw glass jars in the blue recycling tub.",
+      "The city flyer says glass has to go to the depot now. Leave it out of the curbside bin."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "chores"
+  },
+  {
+    "id": "J028",
+    "type": "correction",
+    "query": "best man toast",
+    "texts": [
+      "The best man should give his toast before the meal.",
+      "Bride's just revised the running order. His speech comes between dinner and dessert."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "wedding"
+  },
+  {
+    "id": "J029",
+    "type": "correction",
+    "query": "biology exam aids",
+    "texts": [
+      "For the biology exam I can take a sheet of notes.",
+      "That was the old syllabus. No notes at all in this year's bio final."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "study"
+  },
+  {
+    "id": "J030",
+    "type": "correction",
+    "query": "boat launch fee",
+    "texts": [
+      "The boat launch fee is eight dollars per trip.",
+      "Correction from the marina, it's a flat $15 for the day however many times we put in."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "transport"
+  },
+  {
+    "id": "J031",
+    "type": "correction",
+    "query": "linen curtains wash",
+    "texts": [
+      "Wash the linen curtains on warm.",
+      "I found the care label tucked in the hem, it's cold water only for these drapes."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "laundry"
+  },
+  {
+    "id": "J032",
+    "type": "correction",
+    "query": "lecture captions",
+    "texts": [
+      "Our visiting lecture will have automated captions.",
+      "The guest requested live transcription, so we've booked a human captioner in place of the software."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "accessibility"
+  },
+  {
+    "id": "J033",
+    "type": "correction",
+    "query": "stall cash float",
+    "texts": [
+      "Set aside a $200 cash float for the Saturday stall.",
+      "We only need half that amount in change for the market now, $100 total."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "market"
+  },
+  {
+    "id": "J034",
+    "type": "correction",
+    "query": "canyon trail dog",
+    "texts": [
+      "I thought the canyon trail allowed a dog on a leash.",
+      "Ranger corrected me. No dogs past the canyon gate this season, even leashed."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "hiking"
+  },
+  {
+    "id": "J035",
+    "type": "correction",
+    "query": "pirate costume rental",
+    "texts": [
+      "The pirate costume rental goes back Wednesday afternoon.",
+      "Wardrobe phoned, they need the buccaneer outfit back by Tuesday lunch instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "costume"
+  },
+  {
+    "id": "J036",
+    "type": "correction",
+    "query": "thesis abstract limit",
+    "texts": [
+      "The thesis abstract has a limit of 350 words.",
+      "Graduate studies confirmed a new cap of 250 for the dissertation summary."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "education"
+  },
+  {
+    "id": "J037",
+    "type": "correction",
+    "query": "harp tuning slot",
+    "texts": [
+      "The harp tuning slot starts at 4 pm.",
+      "The sound crew bumped our harpist's prep time to 4:45 pm."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "performance"
+  },
+  {
+    "id": "J038",
+    "type": "correction",
+    "query": "grandma parcel signature",
+    "texts": [
+      "Grandma's parcel requires a signature at the house.",
+      "I changed her delivery preference to pickup at the post office, she can go out now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "family"
+  },
+  {
+    "id": "J039",
+    "type": "correction",
+    "query": "council deputation length",
+    "texts": [
+      "My council deputation can run for five minutes.",
+      "Clerk says I've only got three minutes at the microphone now because of the long agenda."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "civic"
+  },
+  {
+    "id": "J040",
+    "type": "correction",
+    "query": "Italian conversation partner",
+    "texts": [
+      "My Italian conversation partner is Alessia this term.",
+      "Alessia dropped the class. I've been paired with Gianni for speaking practice instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "language"
+  },
+  {
+    "id": "J041",
+    "type": "chain",
+    "query": "sunset walk route",
+    "texts": [
+      "Let's take the ridge route for our sunset walk.",
+      "The ridge has a washout, better head for the old mill trail.",
+      "Rangers just shut the mill path for repairs as well. We'll walk the waterfront at dusk."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "route"
+  },
+  {
+    "id": "J042",
+    "type": "chain",
+    "query": "Latin quiz date",
+    "texts": [
+      "Put the Latin quiz down for Tuesday.",
+      "Our Latin instructor got called away. Quiz postponed to Thursday.",
+      "False alarm about the trip, we're back to the original Tuesday for declensions."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "class"
+  },
+  {
+    "id": "J043",
+    "type": "chain",
+    "query": "theatre scarf",
+    "texts": [
+      "I left my striped scarf under seat G9 at the theatre.",
+      "An usher found it and took it to the box office.",
+      "The box office had a different scarf. Mine was in the costume bag all along."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "lost property"
+  },
+  {
+    "id": "J044",
+    "type": "chain",
+    "query": "lantern parade start",
+    "texts": [
+      "The lantern parade will start outside city hall.",
+      "They've shifted the starting point to the bandstand to avoid the steps.",
+      "The park's under water, so the lantern procession now sets off from the public pier."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "community"
+  },
+  {
+    "id": "J045",
+    "type": "chain",
+    "query": "hardware store hinges",
+    "texts": [
+      "Buy two hinges at the hardware store for the pantry door.",
+      "I forgot the bottom one. Get three of those hinges.",
+      "The carpenter's bringing all the door fittings himself. Take them off our shopping list."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "shopping"
+  },
+  {
+    "id": "J046",
+    "type": "chain",
+    "query": "lentil soup portions",
+    "texts": [
+      "Make eight portions of lentil soup for Sunday.",
+      "Two more guests accepted. Scale the soup to ten bowls.",
+      "One family can't come. Final tally for the lentils is six."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "food"
+  },
+  {
+    "id": "J047",
+    "type": "chain",
+    "query": "cello audition excerpt",
+    "texts": [
+      "Play the Bach prelude for the cello audition.",
+      "The panel would rather hear the opening of the Elgar concerto instead.",
+      "Revised audition sheet just landed. They're asking for the Bach again and nothing else."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "music"
+  },
+  {
+    "id": "J048",
+    "type": "chain",
+    "query": "yearbook portrait deadline",
+    "texts": [
+      "Yearbook portrait submissions close September 8.",
+      "They gave us a week's grace on school photos, until September 15.",
+      "Final word from the editors, everyone's headshot has to be in by September 12."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "school"
+  },
+  {
+    "id": "J049",
+    "type": "chain",
+    "query": "cherry tree pruning",
+    "texts": [
+      "I've booked the cherry tree pruning for March.",
+      "Arborist wants to wait until summer for the cherry, sometime in July.",
+      "He sent the revised contract. It's the first week of August for the pruning."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "garden"
+  },
+  {
+    "id": "J050",
+    "type": "chain",
+    "query": "planetarium group size",
+    "texts": [
+      "Our planetarium group has 18 people.",
+      "Add the three chaperones to our dome tour, 21 altogether.",
+      "One teacher's ill. Change the star show booking to 20 people."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "tour"
+  },
+  {
+    "id": "J051",
+    "type": "chain",
+    "query": "history paper format",
+    "texts": [
+      "The history paper must be handed in as a PDF.",
+      "Our tutor wants an editable DOCX to mark up in class now.",
+      "It's going through the department's new system after all. Only PDF files for that essay."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "academic"
+  },
+  {
+    "id": "J052",
+    "type": "chain",
+    "query": "apron strap colour",
+    "texts": [
+      "Use black webbing for the apron straps.",
+      "The client prefers rust coloured ties now.",
+      "Her fabric sample finally arrived. Match the straps to the deep burgundy patch instead."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "sewing"
+  },
+  {
+    "id": "J053",
+    "type": "chain",
+    "query": "cat carrier pickup",
+    "texts": [
+      "Pick up the borrowed cat carrier from Val's house.",
+      "Val's leaving it at the animal shelter for us.",
+      "The shelter closed early so she dropped the crate at my building's front desk."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "pets"
+  },
+  {
+    "id": "J054",
+    "type": "chain",
+    "query": "guest room bed",
+    "texts": [
+      "Put the folding bed in the guest room.",
+      "My brother's bringing an air mattress, so fold the spare away.",
+      "His inflatable leaks. Set the folding bed up again for him."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "accommodation"
+  },
+  {
+    "id": "J055",
+    "type": "chain",
+    "query": "recital encore",
+    "texts": [
+      "Our recital encore will be the lullaby.",
+      "Swap the lullaby for the little waltz if we get called back. That's the director's decision.",
+      "Running time is tight. Director's cut the encore altogether."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "music"
+  },
+  {
+    "id": "J056",
+    "type": "chain",
+    "query": "postcard address",
+    "texts": [
+      "Send Lena's postcard to 15 Pine Lane.",
+      "Lena moved last month. Her new mailing address is 60 Park Row.",
+      "She said to forget Park Row until keys are handed over. Address the card to PO Box 48 for now."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "mail"
+  },
+  {
+    "id": "J057",
+    "type": "chain",
+    "query": "canoe team jerseys",
+    "texts": [
+      "The canoe team jerseys are $26 each.",
+      "Screen printing added another six bucks, so the paddling shirts are $32 apiece.",
+      "A sponsor's picking up the printing charge. Go back to $26 for each jersey."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "sports"
+  },
+  {
+    "id": "J058",
+    "type": "chain",
+    "query": "library petition signatures",
+    "texts": [
+      "We need 500 signatures for the library petition.",
+      "I've checked the bylaws. It's actually 750 supporters to trigger the hearing.",
+      "The clerk corrected my math. We can submit once 600 people have signed for the library."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "civic"
+  },
+  {
+    "id": "J059",
+    "type": "chain",
+    "query": "fieldwork notebook",
+    "texts": [
+      "Bring a pocket notebook for the geology fieldwork.",
+      "Our guide says we can just use a phone for recording rock observations.",
+      "No reception and a ban on phones at the quarry. We're back to paper notes for the field day."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "course"
+  },
+  {
+    "id": "J060",
+    "type": "chain",
+    "query": "watch battery service",
+    "texts": [
+      "The watch battery service will take a week.",
+      "Jeweller now says turnaround on my watch is a fortnight.",
+      "He found the right cell in a drawer. It's done and ready for pickup today."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "errand"
+  },
+  {
+    "id": "J061",
+    "type": "chain",
+    "query": "swing class teacher",
+    "texts": [
+      "Nadia's teaching our swing class in June.",
+      "Nadia's abroad then, Marcus is taking her dance lessons.",
+      "Marcus broke his ankle and handed the June classes over to Beth."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "dance"
+  },
+  {
+    "id": "J062",
+    "type": "chain",
+    "query": "sculpture plinth height",
+    "texts": [
+      "Set the sculpture plinth height at 90 cm.",
+      "The artist wants her piece a bit lower, try 80 cm for the stand.",
+      "We tested the sight line. Final pedestal height is 85 cm."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "exhibit"
+  },
+  {
+    "id": "J063",
+    "type": "chain",
+    "query": "poetry journal deadline",
+    "texts": [
+      "The poetry journal deadline for spring is January 2.",
+      "They've left submissions open for another week, January 9 is the new date.",
+      "The journal website was wrong. Last call for spring poems is January 5."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "publishing"
+  },
+  {
+    "id": "J064",
+    "type": "chain",
+    "query": "farmers market booth",
+    "texts": [
+      "Our farmers market booth is A16.",
+      "The market manager moved us to C7 near the entrance.",
+      "A16's available again and we've reclaimed it. Ignore C7."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "market"
+  },
+  {
+    "id": "J065",
+    "type": "chain",
+    "query": "swim lesson duration",
+    "texts": [
+      "The beginner swim lesson lasts 45 minutes.",
+      "Pool repairs mean the first timers get just a half-hour now.",
+      "They've extended our beginner slot again, but only to 40 minutes."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "training"
+  },
+  {
+    "id": "J066",
+    "type": "chain",
+    "query": "birthday picnic shelter",
+    "texts": [
+      "Book the east shelter for Dad's birthday picnic.",
+      "The east side's full, so I've taken the pavilion by the fountain instead.",
+      "Dad wants to celebrate indoors. I've cancelled the pavilion and reserved the community kitchen."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "family"
+  },
+  {
+    "id": "J067",
+    "type": "chain",
+    "query": "matinee ticket count",
+    "texts": [
+      "Reserve four matinee tickets for the play.",
+      "Both the neighbours want in on the afternoon show. Add two seats.",
+      "One of them is working now. Five tickets for the matinee is the final count."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "theatre"
+  },
+  {
+    "id": "J068",
+    "type": "chain",
+    "query": "printmaking cleanup duty",
+    "texts": [
+      "I'm on printmaking cleanup duty this Friday.",
+      "Trish is trading duties with me, I'm doing the following Friday now.",
+      "Trish backed out of the swap. I'm cleaning the presses this Friday after all."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "studio"
+  },
+  {
+    "id": "J069",
+    "type": "chain",
+    "query": "mountain cabin checkin",
+    "texts": [
+      "Mountain cabin checkin is at 2 pm.",
+      "Owner has another group leaving late. We can't get into the cabin before 5 pm.",
+      "They've hired another cleaner so the new key handoff is at 3 pm."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "travel"
+  },
+  {
+    "id": "J070",
+    "type": "chain",
+    "query": "lamp rewiring quote",
+    "texts": [
+      "I got a lamp rewiring quote of $55.",
+      "They found a cracked socket. The new estimate is $68 including parts.",
+      "My warranty covers the socket, so the lamp work is back to $55."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "repair"
+  },
+  {
+    "id": "J071",
+    "type": "chain",
+    "query": "philosophy lecture hall",
+    "texts": [
+      "My philosophy lecture is in Hall B.",
+      "The philosophy department moved us upstairs to Room 403.",
+      "The lift's broken again, so we're meeting online for that lecture instead."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "courses"
+  },
+  {
+    "id": "J072",
+    "type": "chain",
+    "query": "camera club outing",
+    "texts": [
+      "The camera club outing is a dawn shoot at the dunes.",
+      "Weather's looking bad on the coast. The club's switching to indoor portraits at the studio.",
+      "Clear forecast again. Bring a tripod, we're back on for sunrise at the dunes."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "photography"
+  },
+  {
+    "id": "J073",
+    "type": "chain",
+    "query": "choir fundraiser admission",
+    "texts": [
+      "Choir fundraiser admission is by donation.",
+      "They need a fixed ticket price to cover the venue. It's $10 to hear the choir now.",
+      "The school paid the venue fee. We're going back to pay what you can."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "admission"
+  },
+  {
+    "id": "J074",
+    "type": "chain",
+    "query": "sanding disc grit",
+    "texts": [
+      "Get 80 grit sanding discs for the bench.",
+      "That's too coarse on cedar, switch to 120.",
+      "The sample still scratched. Pick up 180 grit for that bench instead."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "tools"
+  },
+  {
+    "id": "J075",
+    "type": "chain",
+    "query": "cleanup meeting point",
+    "texts": [
+      "Meet the beach cleanup crew under the lighthouse.",
+      "The tide's in. Volunteers should gather at the lifeguard hut now.",
+      "Coordinator just corrected that message. The crew's assembling by the ice cream truck."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "volunteer"
+  },
+  {
+    "id": "J076",
+    "type": "chain",
+    "query": "bathroom paint finish",
+    "texts": [
+      "Buy a satin finish for the bathroom paint.",
+      "The store clerk recommended semi-gloss instead. Let's do that.",
+      "We checked the swatch in daylight and changed our minds. Get satin like we first planned."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "household"
+  },
+  {
+    "id": "J077",
+    "type": "chain",
+    "query": "cinema club screening",
+    "texts": [
+      "The cinema club screening is the silent documentary.",
+      "We couldn't get a print so the film society's showing a comedy this week.",
+      "The documentary was delivered this afternoon. That's what we're screening after all."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "cinema"
+  },
+  {
+    "id": "J078",
+    "type": "chain",
+    "query": "class mascot vote",
+    "texts": [
+      "Our class mascot vote closes at noon.",
+      "The teacher extended the mascot ballot to 2 pm.",
+      "Another extension until the last bell at 3:30 pm.",
+      "Last update, the ballot's now staying open until 4 pm."
+    ],
+    "required": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "category": "school"
+  },
+  {
+    "id": "J079",
+    "type": "control",
+    "query": "Sofia piano practice",
+    "texts": [
+      "Sofia's piano practice starts at six.",
+      "Sonia's piano practice starts at seven.",
+      "Sonia texted that she'll move her practice up to five."
+    ],
+    "required": [
+      0
+    ],
+    "category": "family"
+  },
+  {
+    "id": "J080",
+    "type": "control",
+    "query": "Thursday craft circle",
+    "texts": [
+      "Thursday's craft circle meets on the back patio.",
+      "Our Tuesday craft circle meets inside the cafe.",
+      "The Tuesday crafters moved their meetup to the front patio instead."
+    ],
+    "required": [
+      0
+    ],
+    "category": "community"
+  },
+  {
+    "id": "J081",
+    "type": "control",
+    "query": "south field nets",
+    "texts": [
+      "The south field nets need new ropes.",
+      "Correction for the north field, both nets just need pegs."
+    ],
+    "required": [
+      0
+    ],
+    "category": "recreation"
+  },
+  {
+    "id": "J082",
+    "type": "control",
+    "query": "seminar 204 reading",
+    "texts": [
+      "Seminar 204 has a reading by Locke this week.",
+      "They replaced the Locke reading with Rousseau for seminar 240."
+    ],
+    "required": [
+      0
+    ],
+    "category": "academic"
+  },
+  {
+    "id": "J083",
+    "type": "control",
+    "query": "silver bike lock",
+    "texts": [
+      "The silver bike lock is clipped onto the frame.",
+      "My black bike lock's in the saddlebag now. The black one was too bulky on the frame."
+    ],
+    "required": [
+      0
+    ],
+    "category": "errand"
+  },
+  {
+    "id": "J084",
+    "type": "control",
+    "query": "jazz night doors",
+    "texts": [
+      "Doors for jazz night open at 7 pm.",
+      "Friday's folk night has the same door staff.",
+      "Change of opening time for the folk show, let them in at 6 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "events"
+  },
+  {
+    "id": "J085",
+    "type": "control",
+    "query": "library card expiry",
+    "texts": [
+      "My library card expiry is July 18.",
+      "The book I borrowed with that card is due July 2.",
+      "I renewed the book. It's now due August 1."
+    ],
+    "required": [
+      0
+    ],
+    "category": "library"
+  },
+  {
+    "id": "J086",
+    "type": "control",
+    "query": "express bus fare",
+    "texts": [
+      "The express bus fare is $7 one way.",
+      "The local bus fare has gone up from $3 to $4."
+    ],
+    "required": [
+      0
+    ],
+    "category": "transport"
+  },
+  {
+    "id": "J087",
+    "type": "control",
+    "query": "morning course room",
+    "texts": [
+      "The morning course uses the large room at the community centre.",
+      "Our afternoon section of that course has just moved to the smaller room downstairs."
+    ],
+    "required": [
+      0
+    ],
+    "category": "education"
+  },
+  {
+    "id": "J088",
+    "type": "control",
+    "query": "size nine skates",
+    "texts": [
+      "Put the size nine skates aside for Jules.",
+      "The size six skates are going to Jamie.",
+      "Actually reserve the sixes for Nina, Jamie outgrew them."
+    ],
+    "required": [
+      0
+    ],
+    "category": "shopping"
+  },
+  {
+    "id": "J089",
+    "type": "control",
+    "query": "documentary sound mix",
+    "texts": [
+      "The sound mix on our documentary is due on the tenth.",
+      "Picture lock on the same film was moved to the fifth."
+    ],
+    "required": [
+      0
+    ],
+    "category": "film"
+  },
+  {
+    "id": "J090",
+    "type": "control",
+    "query": "Otis grooming price",
+    "texts": [
+      "Otis's grooming price is $60 including his nails.",
+      "Olive's grooming was quoted at the same price.",
+      "There's a matting charge for Olive now so her groom is $80."
+    ],
+    "required": [
+      0
+    ],
+    "category": "pet care"
+  },
+  {
+    "id": "J091",
+    "type": "control",
+    "query": "elm street paving",
+    "texts": [
+      "Elm Street paving begins at the school on Wednesday.",
+      "Roadworks on Elm Avenue are delayed until next month."
+    ],
+    "required": [
+      0
+    ],
+    "category": "public works"
+  },
+  {
+    "id": "J092",
+    "type": "control",
+    "query": "dryer repair booking",
+    "texts": [
+      "My dryer repair booking is for next Wednesday.",
+      "Same technician has changed the washer repair booking to the following Monday."
+    ],
+    "required": [
+      0
+    ],
+    "category": "service"
+  },
+  {
+    "id": "J093",
+    "type": "control",
+    "query": "case 774 refund",
+    "texts": [
+      "Case 774 has a refund of $49.",
+      "For case 477 we also promised a refund of $49.",
+      "Case 477 refund increased to $64."
+    ],
+    "required": [
+      0
+    ],
+    "category": "ticket"
+  },
+  {
+    "id": "J094",
+    "type": "control",
+    "query": "relay team captain",
+    "texts": [
+      "Rina is the relay team captain.",
+      "Her sister Yuna captains the diving team.",
+      "Yuna stepped down. The new diving captain is Priya."
+    ],
+    "required": [
+      0
+    ],
+    "category": "sports"
+  },
+  {
+    "id": "J095",
+    "type": "control",
+    "query": "science museum lift",
+    "texts": [
+      "The science museum lift is out of order.",
+      "The freight elevator at the history museum is running again as of this morning."
+    ],
+    "required": [
+      0
+    ],
+    "category": "museum"
+  },
+  {
+    "id": "J096",
+    "type": "control",
+    "query": "compost bucket return",
+    "texts": [
+      "Bring the compost bucket back to the co-op on Saturday.",
+      "They've moved the co-op's compost pickup to Sunday for people filling their own planters."
+    ],
+    "required": [
+      0
+    ],
+    "category": "community"
+  },
+  {
+    "id": "J097",
+    "type": "control",
+    "query": "youth orchestra fee",
+    "texts": [
+      "Youth orchestra fee is $85 for the term.",
+      "The adult orchestra has a reduced fee of $60 this term."
+    ],
+    "required": [
+      0
+    ],
+    "category": "arts"
+  },
+  {
+    "id": "J098",
+    "type": "control",
+    "query": "flat 4B keys",
+    "texts": [
+      "The keys to flat 4B are with the super.",
+      "Keys for 4D just went to the letting agent. Those are the ones we were missing."
+    ],
+    "required": [
+      0
+    ],
+    "category": "apartment"
+  },
+  {
+    "id": "J099",
+    "type": "control",
+    "query": "shortbread tray time",
+    "texts": [
+      "Keep the shortbread tray in the oven for 18 minutes.",
+      "The ginger snaps go in for only twelve minutes.",
+      "Those ginger snaps browned too fast, make that nine for their tray."
+    ],
+    "required": [
+      0
+    ],
+    "category": "cooking"
+  },
+  {
+    "id": "J100",
+    "type": "control",
+    "query": "Saturday brunch location",
+    "texts": [
+      "Saturday brunch is at the orchard cafe.",
+      "Our Sunday brunch was at the same cafe originally.",
+      "Move Sunday's meal to the harbour bistro, they have room for the stroller."
+    ],
+    "required": [
+      0
+    ],
+    "category": "event"
+  },
+  {
+    "id": "J101",
+    "type": "control",
+    "query": "graduate poster size",
+    "texts": [
+      "The graduate poster size is A1 in landscape.",
+      "The faculty just revised the undergraduate posters down to A3 in portrait."
+    ],
+    "required": [
+      0
+    ],
+    "category": "study"
+  },
+  {
+    "id": "J102",
+    "type": "control",
+    "query": "theatre row K",
+    "texts": [
+      "Our theatre seats are row K, seats 4 and 5.",
+      "The neighbours booked the same two numbers one row behind us.",
+      "The box office moved the neighbours into the balcony."
+    ],
+    "required": [
+      0
+    ],
+    "category": "ticket"
+  },
+  {
+    "id": "J103",
+    "type": "ambiguous",
+    "query": "rose delivery",
+    "texts": [
+      "The roses are coming in the Wednesday delivery.",
+      "I might see if they can bring those flowers a day earlier."
+    ],
+    "required": [
+      0
+    ],
+    "category": "gardening"
+  },
+  {
+    "id": "J104",
+    "type": "ambiguous",
+    "query": "marine biology test",
+    "texts": [
+      "The marine biology test is an oral exam.",
+      "Wasn't there a rumour about switching it to a written paper?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "education"
+  },
+  {
+    "id": "J105",
+    "type": "ambiguous",
+    "query": "wedding lens rental",
+    "texts": [
+      "My wedding lens rental runs through Sunday.",
+      "The shop offered me Monday as well, but I haven't answered yet."
+    ],
+    "required": [
+      0
+    ],
+    "category": "photography"
+  },
+  {
+    "id": "J106",
+    "type": "ambiguous",
+    "query": "drum lesson cost",
+    "texts": [
+      "Each drum lesson costs $30.",
+      "If the studio rent increases, that drum rate could jump to $40."
+    ],
+    "required": [
+      0
+    ],
+    "category": "music"
+  },
+  {
+    "id": "J107",
+    "type": "ambiguous",
+    "query": "gallery opening date",
+    "texts": [
+      "The gallery opening date is May 3.",
+      "Another artist suggested May 10 to avoid the fun run. No decision yet."
+    ],
+    "required": [
+      0
+    ],
+    "category": "culture"
+  },
+  {
+    "id": "J108",
+    "type": "ambiguous",
+    "query": "shoe collection time",
+    "texts": [
+      "My shoe collection time at the cobbler is four.",
+      "The coat pickup's at the tailor at three.",
+      "He called and said five would work better for pickup. I didn't catch which shop."
+    ],
+    "required": [
+      0
+    ],
+    "category": "errand"
+  },
+  {
+    "id": "J109",
+    "type": "ambiguous",
+    "query": "book club snacks",
+    "texts": [
+      "I'm bringing popcorn for book club snacks.",
+      "Would olives be a better choice for the readers?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "food"
+  },
+  {
+    "id": "J110",
+    "type": "ambiguous",
+    "query": "cousins dinner train",
+    "texts": [
+      "The cousins are catching the 6:45 train for dinner.",
+      "I never said they'd changed to the 7:15. That was just a guess."
+    ],
+    "required": [
+      0
+    ],
+    "category": "family"
+  },
+  {
+    "id": "J111",
+    "type": "ambiguous",
+    "query": "bedroom blinds quote",
+    "texts": [
+      "Bedroom blinds quote is $360.",
+      "A neighbour thought he could do it for half the quote, pending measurements."
+    ],
+    "required": [
+      0
+    ],
+    "category": "household"
+  },
+  {
+    "id": "J112",
+    "type": "ambiguous",
+    "query": "beekeeping club venue",
+    "texts": [
+      "The beekeeping club venue is the annex.",
+      "The chess club meets in the main building.",
+      "They've asked us to use the shed instead, but I have no idea which club sent that."
+    ],
+    "required": [
+      0
+    ],
+    "category": "community"
+  },
+  {
+    "id": "J113",
+    "type": "ambiguous",
+    "query": "race registration cutoff",
+    "texts": [
+      "Race registration cutoff is Friday at noon.",
+      "I wrote 'now extended to Monday' in a draft in case they approve the change."
+    ],
+    "required": [
+      0
+    ],
+    "category": "sports"
+  },
+  {
+    "id": "J114",
+    "type": "ambiguous",
+    "query": "astronomy talk date",
+    "texts": [
+      "Our astronomy talk is on June 20.",
+      "What if we postponed the stargazing talk to the next clear night?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "lecture"
+  },
+  {
+    "id": "J115",
+    "type": "ambiguous",
+    "query": "Arabic class teacher",
+    "texts": [
+      "Salim teaches our Arabic class.",
+      "His colleague could take over the class if Salim wins the fellowship."
+    ],
+    "required": [
+      0
+    ],
+    "category": "course"
+  },
+  {
+    "id": "J116",
+    "type": "ambiguous",
+    "query": "train departure Lisbon",
+    "texts": [
+      "Our train departure from Lisbon is at 9 am.",
+      "Don't take the 8 am departure printed on the old schedule as an update."
+    ],
+    "required": [
+      0
+    ],
+    "category": "travel"
+  },
+  {
+    "id": "J117",
+    "type": "ambiguous",
+    "query": "bike basket colour",
+    "texts": [
+      "I ordered the bike basket in cream.",
+      "The store asked whether I'd accept grey as a substitute. I'm thinking about it."
+    ],
+    "required": [
+      0
+    ],
+    "category": "shopping"
+  },
+  {
+    "id": "J118",
+    "type": "ambiguous",
+    "query": "gardener visit",
+    "texts": [
+      "The gardener's next visit is the 14th.",
+      "I may have misheard the date. Was that the fourth? Better ask."
+    ],
+    "required": [
+      0
+    ],
+    "category": "scheduling"
+  },
+  {
+    "id": "J119",
+    "type": "ambiguous",
+    "query": "missing lunch bag",
+    "texts": [
+      "The missing lunch bag was last seen in the cafeteria.",
+      "Someone spotted a similar bag by the swings, though that could belong to anybody."
+    ],
+    "required": [
+      0
+    ],
+    "category": "lost property"
+  },
+  {
+    "id": "J120",
+    "type": "ambiguous",
+    "query": "fossil workshop fee",
+    "texts": [
+      "The fossil workshop fee is $20 at the door.",
+      "An email example in our training guide says 'Workshop fee now $25'. It's imaginary."
+    ],
+    "required": [
+      0
+    ],
+    "category": "museum"
+  }
+]

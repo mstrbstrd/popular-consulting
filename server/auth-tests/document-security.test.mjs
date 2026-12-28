@@ -30,3 +30,15 @@ test('public documents may post only to the Formspree contact inbox; private rou
   assert.match(PRIVATE_HEADERS['Content-Security-Policy'], /form-action 'self'(;|$)/);
   assert(!PRIVATE_HEADERS['Content-Security-Policy'].includes('formspree'));
 });
+
+test('only the exact Recall worker may compile local WASM and it cannot contact telemetry', () => {
+  const entry = '/static/recall/v1/worker.js';
+  const policy = path => documentSecurityHeaders('https://metrics.example/collect', path)['Content-Security-Policy'];
+  assert.match(policy(entry), /script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none';/);
+  assert(!policy(entry).includes('metrics.example'));
+  assert(!policy(entry).includes("'unsafe-eval'"));
+  assert(!PRIVATE_HEADERS['Content-Security-Policy'].includes('wasm-unsafe-eval'));
+  for (const path of ['/', '/orb', '/home', entry + '/', entry + '.js', '/static/recall/v1/other.js']) {
+    assert(!policy(path).includes('wasm-unsafe-eval'));
+  }
+});

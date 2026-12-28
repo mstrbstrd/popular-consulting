@@ -6,5 +6,6 @@ import { documentSecurityHeaders } from './server/document-security.mjs';
 export default async function middleware(request) {
   const denial = await protectInvoiceRequest(request);
   if (denial) return denial;
-  return next({ headers: isPrivatePath(new URL(request.url).pathname) ? PRIVATE_HEADERS : documentSecurityHeaders(process.env.REACT_APP_TELEMETRY_ENDPOINT) });
+  const pathname = new URL(request.url).pathname;
+  return next({ headers: isPrivatePath(pathname) ? PRIVATE_HEADERS : documentSecurityHeaders(process.env.REACT_APP_TELEMETRY_ENDPOINT, pathname) });
 }

@@ -90,3 +90,20 @@
   outline: 2px solid var(--aetheris-teal);
   outline-offset: 3px;
 }
+.metabloom-recall__meaning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.metabloom-recall__meaning small {
+  flex: 1 1 160px;
+  color: var(--aetheris-ink-2);
+  line-height: 1.45;
+}
+.orb-page .metabloom-reactions .metabloom-recall__meaning button[aria-pressed="true"] {
+  border-color: var(--aetheris-teal);
+  background: var(--aetheris-teal-soft);
+  color: var(--aetheris-ink);
+}
+.metabloom-recall__progress { margin-bottom: 4px; }

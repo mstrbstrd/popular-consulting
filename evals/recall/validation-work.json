@@ -1,0 +1,1304 @@
+[
+  {
+    "id": "K001",
+    "type": "correction",
+    "query": "Kite vendor release",
+    "texts": [
+      "The Kite vendor release needs a signature from Val.",
+      "Legal checked. I had that backwards, procurement can sign the release for Kite themselves."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "vendor consent"
+  },
+  {
+    "id": "K002",
+    "type": "correction",
+    "query": "bill 5676 balance",
+    "texts": [
+      "I entered a balance of $460 on bill 5676.",
+      "The scanner ate the leading digit. Bill 5676 should read $1,460."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "settlement"
+  },
+  {
+    "id": "K003",
+    "type": "correction",
+    "query": "loading bay attendant",
+    "texts": [
+      "Rosa will be our loading bay attendant tonight.",
+      "Rose volunteered for the welcome table.",
+      "Rosa got sent home sick. Dan is covering the loading dock instead."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "shift"
+  },
+  {
+    "id": "K004",
+    "type": "correction",
+    "query": "Atlas courier window",
+    "texts": [
+      "Atlas gave us a courier window of 9 am to 11 am.",
+      "Just heard from their depot, the Atlas boxes won't get here until after lunch."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "delivery"
+  },
+  {
+    "id": "K005",
+    "type": "correction",
+    "query": "wellness allowance",
+    "texts": [
+      "Our wellness allowance is $40 per quarter.",
+      "I was looking at an old handbook when I checked wellness. It's forty dollars every month now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "benefits"
+  },
+  {
+    "id": "K006",
+    "type": "correction",
+    "query": "Bremen expenses",
+    "texts": [
+      "File the Bremen expenses under training.",
+      "The Berlin visit counts as training too.",
+      "Recode Bremen as client acquisition please, I finally found the invite."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "travel"
+  },
+  {
+    "id": "K007",
+    "type": "correction",
+    "query": "Cedar annual report",
+    "texts": [
+      "I ordered 250 copies of the Cedar annual report.",
+      "Actually do a digital release only for Cedar this year. I've cancelled the print run."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "printing"
+  },
+  {
+    "id": "K008",
+    "type": "correction",
+    "query": "Thursday desk coverage",
+    "texts": [
+      "Thursday desk coverage ends at 4:30.",
+      "Scratch that about the desk, there's a late opening Thursday. Stay till six."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "rota"
+  },
+  {
+    "id": "K009",
+    "type": "correction",
+    "query": "kiln handles",
+    "texts": [
+      "Buy our kiln handles from Grey Forge.",
+      "Grey Forge discontinued those parts. The kiln hardware has to come from Tack Supply now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "supplier"
+  },
+  {
+    "id": "K010",
+    "type": "correction",
+    "query": "warranty returns",
+    "texts": [
+      "Send all warranty returns to Winnipeg by ground.",
+      "The new returns contract kicked in yesterday. Defective units go to Saskatoon instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "service area"
+  },
+  {
+    "id": "K011",
+    "type": "correction",
+    "query": "patio petition",
+    "texts": [
+      "I'm in favour of the patio petition at work.",
+      "I went through the fire report and changed my vote. I oppose that terrace expansion."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "poll"
+  },
+  {
+    "id": "K012",
+    "type": "correction",
+    "query": "Delta swatches",
+    "texts": [
+      "I'd like the Delta swatches in linen.",
+      "Swap linen for canvas on Delta. The sample cards still have room for it."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "sample"
+  },
+  {
+    "id": "K013",
+    "type": "correction",
+    "query": "Osprey freeze",
+    "texts": [
+      "We can announce the Osprey freeze on May 12.",
+      "The Owl feature lock is May 20.",
+      "They pushed the Osprey announcement out a fortnight to May 26."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "date"
+  },
+  {
+    "id": "K014",
+    "type": "correction",
+    "query": "Plaza lunch briefing",
+    "texts": [
+      "Plaza lunch briefing confirmed for Wednesday.",
+      "Nobody from the plaza can attend, so cancel the midday briefing."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "cancellation"
+  },
+  {
+    "id": "K015",
+    "type": "correction",
+    "query": "West warehouse pallets",
+    "texts": [
+      "The West warehouse has 18 pallets left.",
+      "Dispatch counted two rows twice. There are only twelve pallets in West."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "quantity"
+  },
+  {
+    "id": "K016",
+    "type": "correction",
+    "query": "catering gratuity",
+    "texts": [
+      "Add a catering gratuity of $18.",
+      "I forgot to press shift. That's 18 percent for the caterers, not eighteen dollars."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "unit"
+  },
+  {
+    "id": "K017",
+    "type": "correction",
+    "query": "Finn presentation",
+    "texts": [
+      "Finn is opening the presentation with a sales demo.",
+      "Finn won't be presenting after all. Harriet has the opening demo."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "roster"
+  },
+  {
+    "id": "K018",
+    "type": "correction",
+    "query": "auditor backup",
+    "texts": [
+      "Give the auditor a backup on a flash drive.",
+      "Compliance vetoed removable storage. Upload the audit copy to the secure portal instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "format"
+  },
+  {
+    "id": "K019",
+    "type": "correction",
+    "query": "alumni mentor call",
+    "texts": [
+      "The alumni mentor call starts at 6 pm Eastern.",
+      "Same hour but wrong coast for the mentors, it's 6 pm Pacific."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "schedule"
+  },
+  {
+    "id": "K020",
+    "type": "correction",
+    "query": "legal notices mailbox",
+    "texts": [
+      "Our legal notices mailbox is law@example.com.",
+      "We retired that address. Please use counsel@example.org for formal notices."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "address"
+  },
+  {
+    "id": "K021",
+    "type": "correction",
+    "query": "packing slips archive",
+    "texts": [
+      "Keep the packing slips in the archive for six months.",
+      "Our accountant corrected me about the shipping paperwork. Hold on to those slips for two years."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "retention"
+  },
+  {
+    "id": "K022",
+    "type": "correction",
+    "query": "clinic translation",
+    "texts": [
+      "Do the clinic translation before the donor letters.",
+      "The donor deadline moved up. Finish those letters first and the clinic translation second."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "priority"
+  },
+  {
+    "id": "K023",
+    "type": "correction",
+    "query": "spare till key",
+    "texts": [
+      "I put the spare till key in the manager's desk.",
+      "It's no longer there. I moved the extra register key to the steel safe."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "replacement"
+  },
+  {
+    "id": "K024",
+    "type": "correction",
+    "query": "Huron maintenance",
+    "texts": [
+      "Huron maintenance includes weekend support.",
+      "The Huron installation package includes a Saturday visit.",
+      "I checked the service agreement. Maintenance on Huron covers weekdays only."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "scope"
+  },
+  {
+    "id": "K025",
+    "type": "correction",
+    "query": "expense code RC18",
+    "texts": [
+      "Use expense code RC18 for mileage.",
+      "Payroll flagged RC18 as obsolete, use KM52 for mileage from now on."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "code"
+  },
+  {
+    "id": "K026",
+    "type": "correction",
+    "query": "Mabel purchase request",
+    "texts": [
+      "I approved Mabel's purchase request.",
+      "I need to retract that approval. Mabel's requisition is now on hold pending a second quote."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "disposition"
+  },
+  {
+    "id": "K027",
+    "type": "correction",
+    "query": "Saturday rehearsal",
+    "texts": [
+      "We're skipping the Saturday rehearsal for the keynote.",
+      "Put our keynote run-through back on the calendar for Saturday. The speaker can make it."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "reversal"
+  },
+  {
+    "id": "K028",
+    "type": "correction",
+    "query": "invoice 7731 currency",
+    "texts": [
+      "Set the currency of invoice 7731 to CAD.",
+      "I saw the remittance advice. Please reissue 7731 in USD, sorry."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "currency"
+  },
+  {
+    "id": "K029",
+    "type": "correction",
+    "query": "wholesale honey",
+    "texts": [
+      "Quote wholesale honey at $7 per jar.",
+      "Actually seven dollars is for a half jar. Give the wholesaler a price of $12 for the full size."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "pricing"
+  },
+  {
+    "id": "K030",
+    "type": "correction",
+    "query": "Canary footer",
+    "texts": [
+      "Include the company phone number in the Canary footer.",
+      "Drop the phone line at the bottom of Canary. Just leave the email."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "layout"
+  },
+  {
+    "id": "K031",
+    "type": "chain",
+    "query": "winter grant estimate",
+    "texts": [
+      "The winter grant estimate comes to $81,000.",
+      "I've taken rent out of the winter application, which brings it down to $76,000.",
+      "Rent was eligible after all. Restore the original eighty-one thousand for the grant."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "reversion"
+  },
+  {
+    "id": "K032",
+    "type": "chain",
+    "query": "expo badge printer",
+    "texts": [
+      "Nia has the expo badge printer.",
+      "Nia handed the credential machine over to Emil.",
+      "Emil left some lanyards downstairs.",
+      "Emil went off shift. Find Omar if you need to print a badge at the expo."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "substitution"
+  },
+  {
+    "id": "K033",
+    "type": "chain",
+    "query": "project 470",
+    "texts": [
+      "Project 470 is approved.",
+      "Hold 470 until the review board meets.",
+      "We got the go-ahead for project 470 this afternoon, lift the hold."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "approval"
+  },
+  {
+    "id": "K034",
+    "type": "chain",
+    "query": "Dune proposal total",
+    "texts": [
+      "The Dune proposal total is $36,500.",
+      "The Dune deposit is $4,000.",
+      "We knocked a thousand off the total bid on Dune.",
+      "One last revision, quote $34,800 all in for Dune."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "competing bid"
+  },
+  {
+    "id": "K035",
+    "type": "chain",
+    "query": "Sydney supplier trip",
+    "texts": [
+      "Book an aisle seat for my Sydney supplier trip.",
+      "I'd prefer the window on the flight out to Sydney now.",
+      "Cancel my outbound flight altogether. The suppliers moved our session online."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "flight"
+  },
+  {
+    "id": "K036",
+    "type": "chain",
+    "query": "alarm test summary",
+    "texts": [
+      "Send the alarm test summary to Hayden.",
+      "Hayden just asked me to route alarm reports through Inez instead.",
+      "Both of them transferred teams. The test findings go straight to facilities now."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "recipient"
+  },
+  {
+    "id": "K037",
+    "type": "chain",
+    "query": "archive training",
+    "texts": [
+      "I scheduled archive training at 10 am on Tuesday.",
+      "The archivist can only teach us at 2 pm that day.",
+      "Tuesday is no good anymore. Stick with two o'clock but move the training to Friday."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "time"
+  },
+  {
+    "id": "K038",
+    "type": "chain",
+    "query": "garden sign stock",
+    "texts": [
+      "Garden sign stock should be corrugated plastic.",
+      "Change the garden signs to aluminium sheets.",
+      "The client likes the metal but wants brushed steel in place of aluminium."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "materials"
+  },
+  {
+    "id": "K039",
+    "type": "chain",
+    "query": "Arden onboarding",
+    "texts": [
+      "Arden onboarding will cover all six teams.",
+      "Exclude payroll and finance from Arden for the time being.",
+      "Add finance back to the rollout. That leaves five teams in the Arden session."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "scope"
+  },
+  {
+    "id": "K040",
+    "type": "chain",
+    "query": "coffee urn hire",
+    "texts": [
+      "Reserve two electric urns for coffee at the AGM.",
+      "Make it three urns, the shareholder list grew.",
+      "The tea station is getting two kettles.",
+      "We can borrow one from the church so reduce the coffee urn hire to two."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "purchase"
+  },
+  {
+    "id": "K041",
+    "type": "chain",
+    "query": "ticket 8801",
+    "texts": [
+      "Ticket 8801 is due on Wednesday.",
+      "Correction. Ticket 8801 is now due on Friday.",
+      "Update. Ticket 8801 is now due on Tuesday."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "delay"
+  },
+  {
+    "id": "K042",
+    "type": "chain",
+    "query": "Raven security contact",
+    "texts": [
+      "Raven's security contact is Leslie Park.",
+      "Park is covering the front desk instead, Raven should call Leslie Moon about security.",
+      "It's Leslie Moon's deputy taking the calls now. Put Kai on the Raven contact card."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "identity"
+  },
+  {
+    "id": "K043",
+    "type": "chain",
+    "query": "Braille turnaround",
+    "texts": [
+      "Our Braille turnaround is five business days.",
+      "The embossing vendor offered us a three-day rush service. Take it.",
+      "Rush fell through this morning. Allow a full week for the Braille sheets."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "service level"
+  },
+  {
+    "id": "K044",
+    "type": "chain",
+    "query": "foam insert location",
+    "texts": [
+      "I wrote G4 on the map for the foam insert location.",
+      "Move the inserts across the aisle from G4 to H4.",
+      "H4 has water damage. All the packing foam is in the mezzanine now."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "warehouse"
+  },
+  {
+    "id": "K045",
+    "type": "chain",
+    "query": "studio staff meeting",
+    "texts": [
+      "Let's hold the studio staff meeting on the first Monday each month.",
+      "Switch the monthly studio check-in to the second Monday.",
+      "We're going fortnightly for staff instead, every other Thursday starting this week."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "recurrence"
+  },
+  {
+    "id": "K046",
+    "type": "chain",
+    "query": "Polaris attachment",
+    "texts": [
+      "The Polaris attachment should be the signed PDF.",
+      "Replace the signed copy with a redacted scan for Polaris.",
+      "I've been told to remove that attachment from Polaris entirely. The client will retrieve it separately."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "documents"
+  },
+  {
+    "id": "K047",
+    "type": "chain",
+    "query": "Felix orientation",
+    "texts": [
+      "Mira will guide Felix through orientation.",
+      "Mira still runs general safety training.",
+      "Felix asked for a Spanish speaker, so Luis will walk him through the induction.",
+      "Luis had to travel. Hand Felix's orientation back to Mira with an interpreter."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "ownership"
+  },
+  {
+    "id": "K048",
+    "type": "chain",
+    "query": "ethics renewal",
+    "texts": [
+      "I marked September 1 for our ethics renewal.",
+      "Correction from the chair, our clearance actually expires August 31.",
+      "The extension was signed. Get the ethics submission in by October 15 instead."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "deadline"
+  },
+  {
+    "id": "K049",
+    "type": "chain",
+    "query": "quarry crew bus",
+    "texts": [
+      "The quarry crew bus picks us up at the library.",
+      "They're paving there, meet the bus at the arena now.",
+      "The arena gates are locked on weekdays, so our quarry pickup is moving to the pool lot."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "transport"
+  },
+  {
+    "id": "K050",
+    "type": "chain",
+    "query": "Helix workshop seats",
+    "texts": [
+      "Cap the Helix workshop at 30 seats.",
+      "Take the first six people off the waitlist for Helix, we can seat 36 now.",
+      "Fire marshal overruled us. No more than 32 attendees at the Helix workshop."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "capacity"
+  },
+  {
+    "id": "K051",
+    "type": "chain",
+    "query": "import tariff memo",
+    "texts": [
+      "The import tariff memo is for internal use.",
+      "The trade association can have our tariff memo as well.",
+      "Legal walked that back. Keep the import note within the company."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "exception"
+  },
+  {
+    "id": "K052",
+    "type": "chain",
+    "query": "benefit concert soundcheck",
+    "texts": [
+      "Drums go first at the benefit concert soundcheck.",
+      "The lead guitarist arrives at two.",
+      "Start line checks with the guitar instead.",
+      "The guitar amp's broken. Check the singers first for the benefit and leave guitar till last."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "sequencing"
+  },
+  {
+    "id": "K053",
+    "type": "chain",
+    "query": "invoice 2038",
+    "texts": [
+      "Invoice 2038 is $750.",
+      "Correction. Invoice 2038 is now $705.",
+      "Update. Invoice 2038 is back to $750."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "settlement"
+  },
+  {
+    "id": "K054",
+    "type": "chain",
+    "query": "data room folder",
+    "texts": [
+      "Use the data room folder called Maple North.",
+      "I renamed Maple North to North Shore in the deal room.",
+      "We've closed the deal. Look under Completed / Shoreline for that folder now."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "alias"
+  },
+  {
+    "id": "K055",
+    "type": "chain",
+    "query": "art fair insurance",
+    "texts": [
+      "Art fair insurance is with Pine Mutual.",
+      "Move the fair policy to Bell & Co when the existing term ends.",
+      "Bell declined us after seeing the venue. Renew with Pine Mutual."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "vendor"
+  },
+  {
+    "id": "K056",
+    "type": "chain",
+    "query": "gala linens",
+    "texts": [
+      "Book the gala linens to budget line 404.",
+      "Shift that rental to line 405 with the tableware.",
+      "The treasurer split them up again. Put linen hire for the gala on 422."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "cost code"
+  },
+  {
+    "id": "K057",
+    "type": "chain",
+    "query": "visitor parking entrance",
+    "texts": [
+      "Direct clients to the east visitor parking entrance.",
+      "Construction blocked the east side. Use the north gate for visiting clients.",
+      "The north gate now takes deliveries only. Visitors can enter the lot from the west."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "direction"
+  },
+  {
+    "id": "K058",
+    "type": "chain",
+    "query": "audit interview recordings",
+    "texts": [
+      "Delete the audit interview recordings after transcription.",
+      "Wait, retain the interview audio through the entire audit.",
+      "The review is over. Wipe those audit recordings today and keep the transcripts."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "compliance"
+  },
+  {
+    "id": "K059",
+    "type": "chain",
+    "query": "handbook edition",
+    "texts": [
+      "Distribute the third edition of the field handbook.",
+      "Print edition four for the field crew instead.",
+      "We found a bad diagram in the fourth. Issue the corrected fifth edition."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "edition"
+  },
+  {
+    "id": "K060",
+    "type": "chain",
+    "query": "quality complaints",
+    "texts": [
+      "Route quality complaints through the local supervisor.",
+      "Anything about product quality should go to the regional manager now.",
+      "Bypass regional for these complaints. The director wants them sent directly to her."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "escalation"
+  },
+  {
+    "id": "K061",
+    "type": "control",
+    "query": "Jordan Lee hotel",
+    "texts": [
+      "Jordan Lee has a hotel room at the Plymouth.",
+      "Jordan Li's reservation just changed to the Empress.",
+      "Li asked for late checkout at the new hotel."
+    ],
+    "required": [
+      0
+    ],
+    "category": "shared name"
+  },
+  {
+    "id": "K062",
+    "type": "control",
+    "query": "April budget forecast",
+    "texts": [
+      "The April budget forecast is $62,000.",
+      "May's budget forecast was revised down to $55,000."
+    ],
+    "required": [
+      0
+    ],
+    "category": "parallel periods"
+  },
+  {
+    "id": "K063",
+    "type": "control",
+    "query": "invoice 3027",
+    "texts": [
+      "Invoice 3027 is due Friday.",
+      "Correction. Invoice 3072 is now due Wednesday."
+    ],
+    "required": [
+      0
+    ],
+    "category": "similar identifier"
+  },
+  {
+    "id": "K064",
+    "type": "control",
+    "query": "Tideway North survey",
+    "texts": [
+      "Our Tideway North survey covers 70 properties.",
+      "We added six houses to the Tideway South survey. South now covers 82 properties."
+    ],
+    "required": [
+      0
+    ],
+    "category": "similar project"
+  },
+  {
+    "id": "K065",
+    "type": "control",
+    "query": "board chair election",
+    "texts": [
+      "The board chair election will use paper ballots.",
+      "For vice chair only, change the voting method to a show of hands."
+    ],
+    "required": [
+      0
+    ],
+    "category": "different seats"
+  },
+  {
+    "id": "K066",
+    "type": "control",
+    "query": "morning lab collection",
+    "texts": [
+      "Morning lab collection is at 8:15.",
+      "The afternoon collection for the lab moved from 3 pm to 4 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "shift boundary"
+  },
+  {
+    "id": "K067",
+    "type": "control",
+    "query": "Mill Road lighting",
+    "texts": [
+      "Mill Road lighting is due for replacement next summer.",
+      "They moved the lighting upgrade on Mill Lane to this winter."
+    ],
+    "required": [
+      0
+    ],
+    "category": "adjacent streets"
+  },
+  {
+    "id": "K068",
+    "type": "control",
+    "query": "alpine jacket wholesale",
+    "texts": [
+      "I quoted $49 wholesale for the Alpine jacket.",
+      "Correction for the Alpine vest, wholesale is thirty dollars."
+    ],
+    "required": [
+      0
+    ],
+    "category": "similar products"
+  },
+  {
+    "id": "K069",
+    "type": "control",
+    "query": "Canadian membership dues",
+    "texts": [
+      "Canadian membership dues are $80 per year.",
+      "We raised annual dues for US members to $72."
+    ],
+    "required": [
+      0
+    ],
+    "category": "two currencies"
+  },
+  {
+    "id": "K070",
+    "type": "control",
+    "query": "Leeds outbound ticket",
+    "texts": [
+      "My outbound rail ticket to Leeds is for 8 am.",
+      "Change the return train from Leeds to 5 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "shared city"
+  },
+  {
+    "id": "K071",
+    "type": "control",
+    "query": "design manager interview",
+    "texts": [
+      "Put the design manager interview on Thursday.",
+      "The design assistant interview on Thursday is cancelled."
+    ],
+    "required": [
+      0
+    ],
+    "category": "role separation"
+  },
+  {
+    "id": "K072",
+    "type": "control",
+    "query": "Snowcap setup fee",
+    "texts": [
+      "Snowcap's setup fee is a flat $180.",
+      "Their recurring fee just changed. Snowcap will pay $65 a month."
+    ],
+    "required": [
+      0
+    ],
+    "category": "same account"
+  },
+  {
+    "id": "K073",
+    "type": "control",
+    "query": "merger announcement",
+    "texts": [
+      "The merger announcement goes out on July 8.",
+      "We brought the internal merger rehearsal forward to July 2.",
+      "Cancel the rehearsal, the spokesperson is out sick."
+    ],
+    "required": [
+      0
+    ],
+    "category": "event stages"
+  },
+  {
+    "id": "K074",
+    "type": "control",
+    "query": "bus route 18",
+    "texts": [
+      "Bus route 18 stops by the clinic.",
+      "Route 18A now bypasses the clinic and heads to the mall."
+    ],
+    "required": [
+      0
+    ],
+    "category": "routes"
+  },
+  {
+    "id": "K075",
+    "type": "control",
+    "query": "Porter first shipment",
+    "texts": [
+      "Porter's first shipment contains eight cartons.",
+      "Correction on the second Porter shipment, make that six cartons."
+    ],
+    "required": [
+      0
+    ],
+    "category": "two orders"
+  },
+  {
+    "id": "K076",
+    "type": "control",
+    "query": "Asha keynote slides",
+    "texts": [
+      "Asha's keynote slides use the navy background.",
+      "Dev asked us to change his keynote deck to a white background."
+    ],
+    "required": [
+      0
+    ],
+    "category": "authors"
+  },
+  {
+    "id": "K077",
+    "type": "control",
+    "query": "Birch tower lease",
+    "texts": [
+      "Rent for Birch Tower is due on the first.",
+      "The lease for Birch Court now says pay by the fifth."
+    ],
+    "required": [
+      0
+    ],
+    "category": "two properties"
+  },
+  {
+    "id": "K078",
+    "type": "control",
+    "query": "paper napkins order",
+    "texts": [
+      "I ordered 500 paper napkins for catering.",
+      "Please double the paper cups order to 800."
+    ],
+    "required": [
+      0
+    ],
+    "category": "similar goods"
+  },
+  {
+    "id": "K079",
+    "type": "control",
+    "query": "2025 annual accounts",
+    "texts": [
+      "The 2025 annual accounts show a surplus.",
+      "Finance restated the 2024 accounts. That year's surplus is now a deficit."
+    ],
+    "required": [
+      0
+    ],
+    "category": "edition qualifier"
+  },
+  {
+    "id": "K080",
+    "type": "control",
+    "query": "east garage keypad",
+    "texts": [
+      "The east garage keypad is being replaced on Tuesday.",
+      "West garage keypad repairs were postponed until next Friday."
+    ],
+    "required": [
+      0
+    ],
+    "category": "split location"
+  },
+  {
+    "id": "K081",
+    "type": "ambiguous",
+    "query": "legal review fee",
+    "texts": [
+      "Counsel quoted a legal review fee of $350.",
+      "I wonder if they'd bring the review fee down to $300 if we bundled the contracts?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "speculation"
+  },
+  {
+    "id": "K082",
+    "type": "ambiguous",
+    "query": "beach cleanup crew",
+    "texts": [
+      "We have ten staff on the beach cleanup crew.",
+      "If the interns get permission, we could have fifteen on the shoreline team."
+    ],
+    "required": [
+      0
+    ],
+    "category": "conditional"
+  },
+  {
+    "id": "K083",
+    "type": "ambiguous",
+    "query": "student bursary",
+    "texts": [
+      "The student bursary deadline is May 3.",
+      "Someone in the corridor said the bursary might close a week later. I haven't confirmed that."
+    ],
+    "required": [
+      0
+    ],
+    "category": "attribution"
+  },
+  {
+    "id": "K084",
+    "type": "ambiguous",
+    "query": "ticket 661",
+    "texts": [
+      "Ticket 661 is due on Thursday.",
+      "Ignore the rumour. Ticket 661 has not moved to Monday."
+    ],
+    "required": [
+      0
+    ],
+    "category": "negative"
+  },
+  {
+    "id": "K085",
+    "type": "ambiguous",
+    "query": "bakery signage",
+    "texts": [
+      "We're using copper for the bakery signage.",
+      "Would brass look nicer on the bakery sign, or should we leave it alone?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "alternatives"
+  },
+  {
+    "id": "K086",
+    "type": "ambiguous",
+    "query": "greenhouse payroll",
+    "texts": [
+      "Greenhouse payroll runs every other Friday.",
+      "Just for the training exercise, pretend greenhouse staff get paid weekly."
+    ],
+    "required": [
+      0
+    ],
+    "category": "simulation"
+  },
+  {
+    "id": "K087",
+    "type": "ambiguous",
+    "query": "three day retreat",
+    "texts": [
+      "The three day retreat for managers is in Victoria.",
+      "The partner retreat is in Whistler.",
+      "One of those retreats might switch to Nanaimo."
+    ],
+    "required": [
+      0
+    ],
+    "category": "uncertain antecedent"
+  },
+  {
+    "id": "K088",
+    "type": "ambiguous",
+    "query": "Clearwater quote",
+    "texts": [
+      "Send the Clearwater quote for $9,200.",
+      "I drafted a revised Clearwater quote for $8,900 but nobody has signed off on the change yet."
+    ],
+    "required": [
+      0
+    ],
+    "category": "unapproved"
+  },
+  {
+    "id": "K089",
+    "type": "ambiguous",
+    "query": "clinic parking permit",
+    "texts": [
+      "The clinic parking permit is valid until October.",
+      "Did the expiry on our clinic permit change to December?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "question"
+  },
+  {
+    "id": "K090",
+    "type": "ambiguous",
+    "query": "line inspection",
+    "texts": [
+      "The line inspection is booked for 11 am.",
+      "Had the engineer taken the earlier flight, we would have moved the inspection to nine."
+    ],
+    "required": [
+      0
+    ],
+    "category": "counterfactual"
+  }
+]

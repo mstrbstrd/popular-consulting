@@ -1,0 +1,2754 @@
+[
+  {
+    "id": "R01",
+    "query": "soccer jersey number",
+    "start": 0,
+    "texts": [
+      "For the spring soccer order, put number 14 on the jersey for our new keeper, Pip.",
+      "Is the lemon tree still dropping leaves?",
+      "I found a table for six at Lark for Friday.",
+      "There's a clean towel in the dryer.",
+      "The tram to the museum is the 22.",
+      "Pip just heard back from the coach. Put 31 on the back of her shirt instead. Someone already has 14."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R02",
+    "query": "birthday cupcakes",
+    "start": 29,
+    "texts": [
+      "I ordered raspberry filling for the birthday cupcakes with the tiny sugar planets.",
+      "Can we give the old bookcase to Mari?",
+      "The nature walk starts at 10 on Sunday.",
+      "I bought a pack of 24 tea lights for the patio.",
+      "The dog finally figured out the flap.",
+      "The bakery called about the little planets. I switched the centers to lemon curd."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R03",
+    "query": "waterfall hike",
+    "start": 58,
+    "texts": [
+      "Let's take the ridge trail for our waterfall hike. I want a photo from the old fire tower.",
+      "Lee can lend us two folding tables.",
+      "Will you put the recycling out tonight?",
+      "The first chess lesson is on May 8.",
+      "I put a fresh battery in the kitchen scale.",
+      "Forget the ridge. We'll follow the creek up to the falls because the fire tower is closed."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R04",
+    "query": "weekend dog sitter",
+    "start": 87,
+    "texts": [
+      "I asked Gina to be our dog sitter for the weekend. She's met Biscuit a few times.",
+      "There's a new noodle shop by the station.",
+      "I think the sofa is 82 inches wide.",
+      "My brother got tickets for the Sunday matinee.",
+      "We can donate the spare fan to Cara.",
+      "Change of plans for Biscuit. Omar's going to stay with him while we're away. Gina has to work."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R05",
+    "query": "sunflower seed swap",
+    "start": 21,
+    "texts": [
+      "For the seed swap, let's make 30 packets of sunflower seeds from the giants against the shed.",
+      "Has the bread dough risen yet?",
+      "The street fair drew 400 people last year.",
+      "Tuesday works for my haircut.",
+      "June wants to borrow our ladder.",
+      "Make that 18 envelopes from the giants by the shed. The birds beat us to most of the good seeds."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R06",
+    "query": "retirement dinner seating",
+    "start": 50,
+    "texts": [
+      "On the seating chart for the retirement dinner, put Uncle Hal at table 3 with his old bowling team.",
+      "Which kettle did you end up buying?",
+      "The bus for camp leaves from bay 8.",
+      "I gave Frances the spare apartment key.",
+      "Nobody picked up the blue scarf at the pool.",
+      "Hal wants to sit with his sisters after all. Move him from the bowlers to table 5."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R07",
+    "query": "courtyard movie night",
+    "start": 79,
+    "texts": [
+      "For courtyard movie night we'll show the fox cartoon dubbed in English. The kids picked it.",
+      "Our basil is finally sprouting.",
+      "Two parcels came for Martin this morning.",
+      "I think the blue paint works in the hallway.",
+      "The library closes at 6 on Thursdays.",
+      "The kids want to hear the original voices in the fox cartoon. Let's play it in French with English subtitles."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R08",
+    "query": "family portrait finish",
+    "start": 13,
+    "texts": [
+      "I picked a glossy finish for the family portrait, the one where Grandpa is holding a watermelon.",
+      "The tent sleeps four if we leave the bags outside.",
+      "Anita can feed the fish on Monday.",
+      "Do you want the last slice of pie?",
+      "I set aside 12 empty jars for jam.",
+      "I changed the watermelon shot to matte at the print counter. There's too much glare on that wall."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R09",
+    "query": "pirate costume hat",
+    "start": 42,
+    "texts": [
+      "Let's use the red felt hat for the pirate costume in Bea's school play. She's Captain Squid.",
+      "I signed us up for lane 7 at the bowling alley.",
+      "Have you seen my green water bottle?",
+      "The next train leaves at noon.",
+      "Finley brought back the hedge clippers.",
+      "Captain Squid is getting a striped bandana instead. The felt brim keeps covering Bea's eyes."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R10",
+    "query": "book club pick",
+    "start": 71,
+    "texts": [
+      "Our book club pick for June is The Orchard Map. It's the mystery set in a cider mill.",
+      "Will the old curtains fit in the den?",
+      "Lena booked court 2 for doubles.",
+      "Those peaches should be ripe by Friday.",
+      "The garden center has the tall planters back in stock.",
+      "We dropped the cider mill mystery and settled on A Winter Postcard for June. Everyone can get a copy."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R11",
+    "query": "airport pickup terminal",
+    "start": 5,
+    "texts": [
+      "Meet Niko at terminal 2 for the airport pickup. He's coming in on flight WX731 with a cello.",
+      "Did we leave the porch light on?",
+      "The quiz starts at 7 tonight.",
+      "I found the missing earring under the rug.",
+      "Rae signed up for the 5K race.",
+      "WX731 is coming into T4 now. Tell Niko we'll meet him there by the oversized baggage belt."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R12",
+    "query": "laundry detergent scent",
+    "start": 34,
+    "texts": [
+      "For the laundry detergent, get the lavender scent in the big refill pouch with the whale on it.",
+      "Vera wants to try making pasta from scratch.",
+      "We need 18 stamps for the holiday cards.",
+      "The bike rack fits behind the stairs.",
+      "The first recital is on November 3.",
+      "Actually, grab the unscented version of that whale pouch. Lavender lingers on the sheets for days."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R13",
+    "query": "borrowed projector return",
+    "start": 63,
+    "texts": [
+      "Can you return the borrowed projector to Joel's office? It's in a black case with a comet sticker.",
+      "Do we have enough onions for soup?",
+      "The twins wear size 6 now.",
+      "The market moved to the town square.",
+      "Kit can take the early shift on Saturday.",
+      "Joel just texted. Leave the case with the comet on it at the front desk instead of taking it upstairs to him."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R14",
+    "query": "nursery paint color",
+    "start": 92,
+    "texts": [
+      "We chose Sea Glass as the paint color for the nursery wall behind the crib.",
+      "The yoga class has three spots left.",
+      "Does Tom still want the extra computer monitor?",
+      "The bakery opens at 8 on Saturdays.",
+      "I finally got the new printer working.",
+      "We tried the samples behind the crib in daylight. We're going with Warm Oat now. Sea Glass looks icy."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R15",
+    "query": "Pine Hollow camping",
+    "start": 26,
+    "texts": [
+      "I listed six people on our camping reservation at Pine Hollow. We got the spot beside the owl carving.",
+      "Can you take a picture of the laundry label?",
+      "My aunt flies home on the 14th.",
+      "The upstairs neighbors are getting a puppy.",
+      "Kyle found a set of eight matching glasses.",
+      "Just updated the booking for the spot by the carved owl to four people. The cousins can't come."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "R16",
+    "query": "quilt ground shipping",
+    "start": 55,
+    "texts": [
+      "I chose ground shipping for the quilt with the little sailboats. The label is going on the long box.",
+      "Can you help me repot the fern?",
+      "Drew wants to start the game at 4.",
+      "We've got ten clean beach towels.",
+      "The new cafe makes a good mushroom omelet.",
+      "I upgraded the long box with the sailboats to overnight delivery so it'll get there before the baby shower."
+    ],
+    "required": [
+      0,
+      5
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "C01",
+    "query": "Rowan picnic table",
+    "start": 4,
+    "texts": [
+      "I reserved table 14 by the pond at Juniper Park for the Rowan family picnic.",
+      "Rowen from the hardware store offered to lend me his folding chairs. How many can I get in a hatchback?",
+      "I'm making zucchini muffins tonight. Can I freeze half the batter?",
+      "Della's put us at table 8 for the retirement lunch, right next to the windows.",
+      "I've moved the Rowan family picnic to table 22 at Juniper Park so we'll have some shade.",
+      "Can you help me write a thank-you card for the neighbor who watered my tomatoes?",
+      "Our booth at the flea market is number 14 this year. I need a sign for the cash box.",
+      "I found a green scarf on the bus. Where do I usually turn in lost property?",
+      "The park office just sent the corrected reservation for the Rowan family picnic. We have table 18 under the big oak."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C02",
+    "query": "Milo costume",
+    "start": 33,
+    "texts": [
+      "Milo picked a fox costume for the storybook parade. I said I'd make the tail.",
+      "Mila needs rabbit ears for her class play. What's a good way to attach them to a headband?",
+      "Could you suggest a filling for a lunch wrap that won't go soggy?",
+      "I put the owl costume from last Halloween in the neighborhood giveaway box.",
+      "Milo changed his mind about the storybook parade. He's going as a badger, so I need black and white felt.",
+      "Is it possible to grow basil on a windowsill that faces north?",
+      "The library wants a fox on the summer reading poster. Can you think of a short slogan?",
+      "My sister's knitting a striped blanket and wants to know how to hide the ends.",
+      "Milo tried on the fox costume at the thrift shop and loved it. We bought it for the storybook parade and dropped the badger idea."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C03",
+    "query": "Alder guest towels",
+    "start": 62,
+    "texts": [
+      "I've picked sage green for the guest towels at Alder Cottage. We need four bath sheets and four hand towels.",
+      "The Alden Inn sent a photo of its ivory bedspreads. Do you think they'd work with oak floors?",
+      "I promised to bring a board game on Sunday. What works well for six adults?",
+      "My swim team chose navy towels with white initials for the end-of-season gifts.",
+      "I switched the guest towels at Alder Cottage to ivory to match the new tile.",
+      "Can I make an apple crumble with rolled oats if I'm out of flour?",
+      "The paint sample for our downstairs hall dries a lot darker than that little square of sage green on the card.",
+      "I'd like to teach my dog to bring me his leash. Where should I start?",
+      "I just placed the bath linen order for Alder Cottage. We're back to sage green for all eight pieces in the visitors' bathroom."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C04",
+    "query": "Juno feeder breakfast",
+    "start": 91,
+    "texts": [
+      "I set Juno's automatic feeder to give her breakfast at 6:30 every morning.",
+      "June takes her terrier out at 7:15. Can you help me write a note asking if I can join them tomorrow?",
+      "My blue sweater shrank in the wash. Is there a way to stretch the sleeves back out?",
+      "The sprinkler timer in the herb bed is set for 6:45 in the morning.",
+      "I moved Juno's first meal of the day to 7:15 on the timer so she'll sleep a little longer.",
+      "The bread machine has a delay setting. How do I work out when to start a four-hour loaf?",
+      "Breakfast at the guesthouse is at 8:00 even on weekends. I'll tell everyone before we leave.",
+      "What can I do with the empty cardboard tubes from wrapping paper?",
+      "Juno kept waking me up hungry. I've reprogrammed her kibble dispenser for 6:50 a.m. every day and left the portion size alone."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C05",
+    "query": "Otis airport pickup",
+    "start": 28,
+    "texts": [
+      "For the airport pickup on Friday, I told Otis I'd meet him outside door 6 at arrivals.",
+      "Otto is meeting us at gate 3 of the stadium for the soccer game.",
+      "Do you know a good way to keep the corners of a rug from curling up?",
+      "I booked a taxi for my mother. The train station pickup is outside door 4.",
+      "Change of plan for the airport pickup. Otis and I agreed to use door 3 on Friday because it's closer to baggage claim.",
+      "The gallery is using entrance 6 for the opening party. Can you work that into the invitation?",
+      "I'd like a recipe for a small batch of peach jam.",
+      "My cousin flies out on Tuesday and wants to know how much time to allow for breakfast at the terminal.",
+      "Otis has the updated airport pickup instructions for Friday now. We're meeting outside arrivals door 6 after all."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C06",
+    "query": "Clover cake filling",
+    "start": 57,
+    "texts": [
+      "I asked Clover Bakery to put cherry filling in the cake for my aunt's retirement party.",
+      "Cloverleaf Cafe brought back its lemon tarts. I'd like to try making something similar at home.",
+      "My dad found a box of slides from his school days. What's the best way to label them?",
+      "The chocolate cake for the charity raffle will have raspberry filling. I just printed the ingredient card.",
+      "I called Clover Bakery and switched the middle layer of my aunt's retirement order to lemon curd.",
+      "We decided to hang the hallway mirror vertically. How high should the center be?",
+      "My niece needs a bright red fruit for a still life in art class. Would cherries last a few days?",
+      "A friend gave me two tickets to a matinee. Can you write a quick thank-you text?",
+      "Clover Bakery read back the retirement cake order to me. I made one last change to the filling and they've put down apricot jam."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C07",
+    "query": "Maple book club",
+    "start": 86,
+    "texts": [
+      "The Maple Lane book club picked The Salt Orchard for next month's discussion. I offered to find copies.",
+      "Maple Leaf Books has a window display for The Winter Attic. Can you help me think of a caption for the shop's photo?",
+      "I'm looking for an easy way to organize loose packets of seeds.",
+      "My sister's reading group chose Paper Moons for their autumn retreat.",
+      "The Maple Lane book club has switched next month's pick to The Winter Attic because the library has a whole set.",
+      "I'd like to make tea sandwiches for my grandmother's birthday. Which ones can I prepare the night before?",
+      "The local theater is doing a stage adaptation of Paper Moons in April.",
+      "Could you help me word a note asking people to keep bikes out of the laundry room?",
+      "Good news from Maple Lane. A neighbor found enough copies of The Salt Orchard for everyone, so we're going back to that for next month's discussion."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C08",
+    "query": "Tess swim bag",
+    "start": 23,
+    "texts": [
+      "I'll leave the blue swim bag for Tess in locker 32 at the pool this afternoon.",
+      "Tessa asked me to put her tennis racket in cubby 18 at the sports hall.",
+      "Can I substitute plain yogurt for sour cream in a coffee cake?",
+      "I've put my own gym bag in locker 24 for the spin class. I always forget the number.",
+      "Locker 32 is occupied, so I've told Tess to collect the blue bag with her goggles and towel from locker 18 instead.",
+      "I'd like to make the lettering on a birthday banner look like waves. Any ideas?",
+      "The parcel shop put my order in compartment 32 and sent me a collection code.",
+      "My neighbor gave me a bag of pears. How can I tell when they're ready to eat?",
+      "I caught Tess before she got to the pool and told her I'd handed her blue bag to the front desk. That's where she'll collect it this afternoon."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C09",
+    "query": "Linden movie night",
+    "start": 52,
+    "texts": [
+      "We've booked the school courtyard for the Linden Street movie night on Saturday.",
+      "Lyndon Street is holding a craft fair on the library lawn that morning. I might take my uncle.",
+      "I'd like to learn how to fold fitted sheets without ending up with a ball.",
+      "The gardening group moved its seed swap into the school gym because of the wind.",
+      "We're moving the Linden Street movie night to the library lawn on Saturday. It's easier to set up the screen there.",
+      "I need a way to tell the sweet popcorn from the salty batch at my son's sleepover.",
+      "The school courtyard has a little free library now. Can you help me choose a few books to donate?",
+      "Someone gave me a bag of mismatched buttons. What could I make with them?",
+      "I sent out the new venue for Saturday's Linden Street movie night. The rain has pushed us into the community hall."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C10",
+    "query": "Nina scarf yarn",
+    "start": 81,
+    "texts": [
+      "I'm going to use merino yarn for the scarf I'm knitting for Nina.",
+      "Nia likes the cotton hat in the shop window. How would I get that rolled edge?",
+      "My little lemon tree has finally produced two lemons. What can I bake with them?",
+      "The yarn for my nephew's mittens is a wool and acrylic blend. I've already cast on.",
+      "Nina asked for something lighter around her neck, so I've changed her scarf to pure cotton.",
+      "Can you draft a friendly note about returning borrowed garden tools?",
+      "I found an old silk scarf in a trunk and would like to display it in a frame.",
+      "The curtains for the spare room are linen. Should I wash them before I hem them?",
+      "I took Nina to the yarn shop to settle the scarf question. We bought a bamboo and cotton blend and I've started knitting with it."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C11",
+    "query": "Reed wedding print",
+    "start": 18,
+    "texts": [
+      "I chose an 8 by 10 inch print of the Reed wedding portrait for the mantel.",
+      "The Reid family wants a 5 by 7 photo of their dog for a holiday card.",
+      "Can you think of a savory breakfast I can eat on the train?",
+      "My sister ordered an 11 by 14 inch print of the lake at sunrise for her office.",
+      "Make the Reed wedding print 11 by 14 inches. I found a larger frame in the attic.",
+      "I want to turn a few old maps into envelopes. How much overlap do I need for the flap?",
+      "The school photos come in a pack with two 8 by 10s and a sheet of wallet sizes.",
+      "My cousin is looking for a polite way to ask wedding guests to put their phones away.",
+      "The framer measured the opening in the mat for the Reed portrait. I've confirmed the mantel photo at 9 by 12 inches and canceled the larger size."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C12",
+    "query": "Sasha chess ride",
+    "start": 47,
+    "texts": [
+      "Uncle Ben will give Sasha a ride to the chess tournament on Sunday morning.",
+      "Sachi is taking the bus to the spelling bee with her dad on Sunday.",
+      "How can I get crayon marks off a wooden desk without dulling the finish?",
+      "Aunt Lou offered to drive the twins to soccer practice this weekend.",
+      "Ben has to work, so Aunt Lou is taking Sasha to Sunday's chess tournament in her car.",
+      "The school needs another chess set for the lunchtime games. What size board fits on a small desk?",
+      "I signed up to give my neighbor a ride to the farmers market on Saturday.",
+      "My brother's birthday cake is cooling. How long should I wait before I frost it?",
+      "Ben got his shift covered. He's back on for driving Sasha to the tournament on Sunday morning, and I've told Lou she's free."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C13",
+    "query": "Harbor quiz teams",
+    "start": 76,
+    "texts": [
+      "For the Harbor Cafe quiz on Thursday, we've agreed on teams of four people each.",
+      "Harbour House is seating six people at each table for its poetry dinner.",
+      "What kind of pen works on the glossy side of a postcard?",
+      "Our bowling league is trying teams of five this season.",
+      "The host at Harbor Cafe wants teams of six for Thursday's quiz, so I've changed the signup sheet.",
+      "I'm putting together a list of easy riddles for a long car trip with the kids.",
+      "The picnic baskets come with four cups each. I need enough for ten people.",
+      "Can you suggest a way to sort my old postcards by city without writing on them?",
+      "I just printed the official rules for Thursday's Harbor Cafe quiz. All teams will have exactly five players, and I've updated the sheet to match."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C14",
+    "query": "Felix party balloons",
+    "start": 13,
+    "texts": [
+      "I ordered gold balloons for the party we're throwing for Felix on his birthday.",
+      "Felicia picked silver streamers for her graduation dinner. Would they go with dark blue napkins?",
+      "I want to make a two-person batch of waffles on Sunday. Can I mix the batter ahead?",
+      "The balloons in the shop window are all orange for the fall festival.",
+      "Felix saw the gold sample and wanted blue instead, so I changed the birthday balloon order to blue.",
+      "I need some ideas for keeping wrapping paper rolls upright in a closet.",
+      "We're using green and white for the school garden party invitations.",
+      "The cat keeps trying to sit in my laundry basket. What could I make into a little bed?",
+      "Felix picked out the balloons for his birthday party in person today. The shop replaced our blue order with a mix of gold and white."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C15",
+    "query": "Birch trail lunch",
+    "start": 42,
+    "texts": [
+      "On the Birch Ridge trail this Sunday, we'll stop for lunch at the old fire tower.",
+      "Birch River Park has a picnic shelter by the waterfall. I'm thinking of renting it for the family reunion.",
+      "Can you help me narrow down a packing list for an overnight train trip?",
+      "The running group meets at the south lookout for a snack halfway through its Saturday route.",
+      "Let's move Sunday's lunch stop on the Birch Ridge trail to the south lookout so we can eat a bit earlier.",
+      "My cousin drew a little fire tower on the cover of his nature journal. How could he protect the pencil marks?",
+      "We're having lunch at the visitor center during the school outing on Monday.",
+      "I'd like to press a few autumn leaves between the pages of a book. How long does that take?",
+      "I checked the map with everyone coming to Birch Ridge on Sunday. We've settled on eating our sandwiches at the cedar grove just past mile two."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "C16",
+    "query": "Iris piano lesson",
+    "start": 71,
+    "texts": [
+      "I booked a weekly piano lesson for Iris on Tuesdays at four in the afternoon.",
+      "Idris takes a drawing class every Thursday at five. What would make a good first sketchbook?",
+      "I have a big bunch of mint left over from the weekend. Can I freeze it in ice cubes?",
+      "Our upstairs neighbor gives piano lessons on Monday afternoons. I'm looking for a quieter spot to work then.",
+      "The teacher moved Iris to the Thursday slot at five for her weekly piano class.",
+      "I'm trying to choose between a desk lamp and a floor lamp for the reading corner.",
+      "The library's story hour is back on Tuesdays at four. My nephew is excited.",
+      "My friend is starting violin lessons and asked if I'd go with her to pick up a music stand.",
+      "Iris and her piano teacher have settled on Wednesdays at 4:30 p.m. every week. The Thursday slot has gone to another student."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "D01",
+    "query": "nell ortiz cake",
+    "start": 73,
+    "texts": [
+      "Nell Ortiz wants a lemon cake with raspberry filling for her retirement lunch. Can you jot that down?",
+      "What does a flashing snowflake on a car dashboard mean?",
+      "Give me a funny title for a photo of two sleeping dogs.",
+      "How do I get wrinkles out of linen curtains?",
+      "I've got a cake order from Nell Quinn for her twins' birthday. She picked lemon with vanilla frosting.",
+      "Correction on Nell Quinn's cake. The twins picked chocolate with vanilla frosting."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D02",
+    "query": "linden chess tournament",
+    "start": 7,
+    "texts": [
+      "The junior chess tournament at Linden Hall has 24 players signed up. How many boards should I bring?",
+      "What's a good way to freeze fresh ginger?",
+      "Help me write a thank you to the neighbor who watered my plants.",
+      "Why do phone photos look grainy at night?",
+      "I'm doing equipment for the junior chess tournament at Beacon Hall too. Their list shows 32 players.",
+      "Beacon Hall just sent a corrected list for the chess tournament. They've got 36 players."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D03",
+    "query": "2018 reunion album",
+    "start": 36,
+    "texts": [
+      "For the 2018 reunion album, put the big group shot on the cover and the picnic on the last page.",
+      "Does rosemary grow well in a window box?",
+      "What's the difference between a moth and a butterfly?",
+      "Can you turn 'let me know when you're free' into something more formal?",
+      "Let's lay out the 2019 reunion album. Start with the picnic and finish with the cousins on the steps.",
+      "Actually, open the 2019 reunion album with the cousins on the steps. The picnic can go at the end."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D04",
+    "query": "kestrel mini pouch",
+    "start": 65,
+    "texts": [
+      "The Kestrel Mini camera fits the small padded pouch. Add that pairing to my packing notes.",
+      "How long does it take to learn the basics of backgammon?",
+      "Suggest a topping for carrot soup.",
+      "Why do some old windows look wavy?",
+      "I'm packing the Kestrel Pro camera for the weekend. I think it'll fit the medium padded pouch.",
+      "Just tried it. The Kestrel Pro needs the large pouch once the grip is on."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D05",
+    "query": "route 47 pickup",
+    "start": 94,
+    "texts": [
+      "Sam's pickup for route 47 is at the south gate at 7:10. Help me draft a note to the parents.",
+      "How many tablespoons are in half a cup?",
+      "What should I call a gray kitten with white paws?",
+      "Is there a quick way to sort a spreadsheet by last name?",
+      "Sam also drives route 74. Put the pickup at the south gate at 8:20 in that group's note.",
+      "I read the map backwards. The pickup for route 74 is at the north gate at 8:20."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D06",
+    "query": "adult printmaking workshop",
+    "start": 28,
+    "texts": [
+      "The adult printmaking workshop will use black ink on cream paper. Can you start a supply list?",
+      "What is a good opening line for a wedding toast?",
+      "Give me a simple lentil salad recipe.",
+      "Why does the moon sometimes look orange?",
+      "For the teen printmaking workshop, I have black ink and blue paper on the supply list.",
+      "Change the teen printmaking workshop to white ink. It'll show up better on the blue paper."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D07",
+    "query": "spanish driftwood poster",
+    "start": 57,
+    "texts": [
+      "Marina signed off on the Spanish poster for Driftwood. The tagline goes above the title.",
+      "How do I clean a sticky remote control?",
+      "What can I make with a few leftover egg whites?",
+      "Can you suggest a quiet game for a long train ride?",
+      "On the French poster for Driftwood, let's put the tagline right beneath the title.",
+      "Marina wants the tagline at the very bottom of the French Driftwood poster after all."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D08",
+    "query": "atlas payroll export",
+    "start": 86,
+    "texts": [
+      "For the Atlas payroll export, keep the employee ID in the first column. I'm writing a quick handover.",
+      "Do I need to soak split peas before cooking them?",
+      "Which way should a ceiling fan spin in summer?",
+      "Help me make a friendly sign asking guests to take their shoes off.",
+      "I'm writing the Atlas inventory export instructions now. Put the product code first and the bin number second.",
+      "I had the Atlas inventory export backwards. Bin number first, then product code."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D09",
+    "query": "front yard maple",
+    "start": 20,
+    "texts": [
+      "The maple in the front yard measured 42 inches around this spring. Keep that for my garden journal.",
+      "How do I teach a kid to shuffle cards?",
+      "What's a good substitute for dill in a yogurt dip?",
+      "Could you shorten 'we look forward to seeing everyone there'?",
+      "Just measured the maple in the back yard for the journal. I got 56 inches around.",
+      "Sorry, 65 inches. I flipped the digits."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D10",
+    "query": "riley chen jersey",
+    "start": 49,
+    "texts": [
+      "Riley Chen needs a medium jersey, number 12. Add that to our team order.",
+      "Why do onions make people cry?",
+      "Could you suggest three names for a tiny sailboat?",
+      "How do I hang a framed photo on a brick wall?",
+      "One more for the team order. Riley Chase wants a large jersey with number 31.",
+      "Oops, make that 13. Still a large."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D11",
+    "query": "outbound train seats",
+    "start": 78,
+    "texts": [
+      "Our outbound train seats are 14A and 14B in coach C. Can you keep a little itinerary here?",
+      "What spices work well in hot apple cider?",
+      "How can I tell if a sweater is wool?",
+      "Write a one-line caption for a photo of a fox in the snow.",
+      "Just pulled up our return train tickets. The seats are 18A and 18B in coach F.",
+      "Wait, it's 18C and 18D. Same coach."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D12",
+    "query": "apricot granola batch",
+    "start": 12,
+    "texts": [
+      "My apricot granola batch came out great with 75 grams of honey. Save that in my recipe notes.",
+      "What's an easy way to label charging cables?",
+      "Is there a word for the smell after rain?",
+      "Give me a polite way to decline a game night invite.",
+      "I'm logging the cranberry granola batch now. I used 90 grams of honey and a pinch of cinnamon.",
+      "Scratch the 90. It was 60 grams."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D13",
+    "query": "unit 3B paint",
+    "start": 41,
+    "texts": [
+      "For unit 3B, the kitchen paint is Soft Sage in an eggshell finish. I'm keeping a list for the owner.",
+      "Can you explain a double play in baseball?",
+      "What goes into a classic Greek salad?",
+      "How do I stop my earbuds from tangling in my bag?",
+      "Here's the kitchen paint for unit 3D. Pale Moss in a satin finish.",
+      "Actually it's Pale Mint. Satin was right."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D14",
+    "query": "matinee usher count",
+    "start": 70,
+    "texts": [
+      "Our usher count for the Saturday matinee is six, split evenly between the two entrances.",
+      "What's a fun way to wrap a birthday present shaped like a ball?",
+      "Can I grow basil from a cutting?",
+      "Remind me how to calculate the area of a circle.",
+      "For the Saturday evening show, my usher count is nine. Five at the main entrance and four at the side.",
+      "Make it ten. Five at each entrance."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D15",
+    "query": "festival cut runtime",
+    "start": 4,
+    "texts": [
+      "The festival cut of Paper Birds has a runtime of 11 minutes and 40 seconds. Can you draft a short program entry?",
+      "What's a good way to keep apples crisp in a lunch box?",
+      "How do I fold a fitted sheet?",
+      "Give me a couple of icebreaker questions for new volunteers.",
+      "The classroom cut of Paper Birds has a runtime of 8 minutes and 15 seconds. I need that for the teacher guide.",
+      "Sorry, 8 minutes 50 seconds. I misheard the last bit."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "D16",
+    "query": "navy suitcase weight",
+    "start": 33,
+    "texts": [
+      "The weight of the navy suitcase is 19 kilos with the hiking boots inside. Keep track while I finish packing.",
+      "How do I stop a cutting board from sliding around?",
+      "Why do owls turn their heads so far?",
+      "Suggest a short inscription for a graduation gift.",
+      "The weight of the plum suitcase is 17 kilos with the books in it.",
+      "Down to 15 now. Took two books out."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P01A",
+    "query": "Priya York train",
+    "start": 12,
+    "texts": [
+      "Priya booked the 8:10 morning train to York for her conference.",
+      "I'm looking for a good way to store fresh ginger.",
+      "Our walking group meets at 8:30 by the fountain.",
+      "Can you help me name a gray kitten?",
+      "Priya booked the 9:20 morning train to Oxford for her cousin's graduation.",
+      "I found my old stamp album in the loft.",
+      "The bakery opens at seven on weekends.",
+      "What flowers do well in a shady window box?",
+      "Priya changed her Oxford train to the 10:15 departure so she can have breakfast here."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P01B",
+    "query": "Priya Oxford train",
+    "start": 12,
+    "texts": [
+      "Priya booked the 8:10 morning train to York for her conference.",
+      "I'm looking for a good way to store fresh ginger.",
+      "Our walking group meets at 8:30 by the fountain.",
+      "Can you help me name a gray kitten?",
+      "Priya booked the 9:20 morning train to Oxford for her cousin's graduation.",
+      "I found my old stamp album in the loft.",
+      "The bakery opens at seven on weekends.",
+      "What flowers do well in a shady window box?",
+      "Priya changed her Oxford train to the 10:15 departure so she can have breakfast here."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P02A",
+    "query": "Cal birthday bouquet",
+    "start": 41,
+    "texts": [
+      "Cal ordered a birthday bouquet for his sister with yellow roses.",
+      "My bike needs a new bell.",
+      "The cafe has pink tulips on every table this week.",
+      "How do I keep leftover rice from drying out?",
+      "Cal ordered an anniversary bouquet for his parents with white lilies.",
+      "I want to teach the dog to fetch a ball.",
+      "The wallpaper samples are mostly cream and green.",
+      "We found a secondhand desk for the study.",
+      "Cal called the florist about his parents' anniversary and switched their flowers to purple irises."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P02B",
+    "query": "Cal anniversary bouquet",
+    "start": 41,
+    "texts": [
+      "Cal ordered a birthday bouquet for his sister with yellow roses.",
+      "My bike needs a new bell.",
+      "The cafe has pink tulips on every table this week.",
+      "How do I keep leftover rice from drying out?",
+      "Cal ordered an anniversary bouquet for his parents with white lilies.",
+      "I want to teach the dog to fetch a ball.",
+      "The wallpaper samples are mostly cream and green.",
+      "We found a secondhand desk for the study.",
+      "Cal called the florist about his parents' anniversary and switched their flowers to purple irises."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P03A",
+    "query": "Leila baking class",
+    "start": 70,
+    "texts": [
+      "Leila signed up for the Saturday baking class at the arts center.",
+      "I'm planning a Friday dinner for four.",
+      "Can I use a damp cloth to clean my keyboard?",
+      "The red suitcase is still in the attic.",
+      "Leila signed up for the Tuesday sewing class at the same arts center.",
+      "I have two spare tickets to the comedy show.",
+      "The recycling truck comes on Wednesday now.",
+      "My houseplants could use bigger pots.",
+      "Leila moved her sewing class to Thursday because she works late on Tuesdays."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P03B",
+    "query": "Leila sewing class",
+    "start": 70,
+    "texts": [
+      "Leila signed up for the Saturday baking class at the arts center.",
+      "I'm planning a Friday dinner for four.",
+      "Can I use a damp cloth to clean my keyboard?",
+      "The red suitcase is still in the attic.",
+      "Leila signed up for the Tuesday sewing class at the same arts center.",
+      "I have two spare tickets to the comedy show.",
+      "The recycling truck comes on Wednesday now.",
+      "My houseplants could use bigger pots.",
+      "Leila moved her sewing class to Thursday because she works late on Tuesdays."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P04A",
+    "query": "Hugo concert posters",
+    "start": 7,
+    "texts": [
+      "Hugo asked the copy shop for 30 posters for the winter concert.",
+      "The market sells eggs in trays of 24.",
+      "I need a quick way to wrap a round gift.",
+      "Can you suggest a title for my travel diary?",
+      "Hugo asked the copy shop for 50 posters for the spring carnival.",
+      "We planted a row of peas behind the shed.",
+      "The dining room clock is ten minutes slow.",
+      "I picked up 40 paper cups for the picnic.",
+      "Hugo cut the spring carnival print run to 35 copies after checking the display space."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P04B",
+    "query": "Hugo carnival posters",
+    "start": 7,
+    "texts": [
+      "Hugo asked the copy shop for 30 posters for the winter concert.",
+      "The market sells eggs in trays of 24.",
+      "I need a quick way to wrap a round gift.",
+      "Can you suggest a title for my travel diary?",
+      "Hugo asked the copy shop for 50 posters for the spring carnival.",
+      "We planted a row of peas behind the shed.",
+      "The dining room clock is ten minutes slow.",
+      "I picked up 40 paper cups for the picnic.",
+      "Hugo cut the spring carnival print run to 35 copies after checking the display space."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P05A",
+    "query": "Mei Brighton hotel",
+    "start": 36,
+    "texts": [
+      "Mei chose a twin room for her hotel stay in Brighton in May.",
+      "I'm making tomato soup tonight.",
+      "My cousin wants a double bed for his spare room.",
+      "Which knot works well for tying up a bundle of newspapers?",
+      "Mei chose a single room for her hotel stay in Bristol in June.",
+      "The little bookshop has reopened on King Street.",
+      "My new suitcase has a broken wheel.",
+      "I'd like some ideas for a rainy afternoon with the grandkids.",
+      "Mei upgraded her Bristol hotel booking to a double room because her partner is joining her."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P05B",
+    "query": "Mei Bristol hotel",
+    "start": 36,
+    "texts": [
+      "Mei chose a twin room for her hotel stay in Brighton in May.",
+      "I'm making tomato soup tonight.",
+      "My cousin wants a double bed for his spare room.",
+      "Which knot works well for tying up a bundle of newspapers?",
+      "Mei chose a single room for her hotel stay in Bristol in June.",
+      "The little bookshop has reopened on King Street.",
+      "My new suitcase has a broken wheel.",
+      "I'd like some ideas for a rainy afternoon with the grandkids.",
+      "Mei upgraded her Bristol hotel booking to a double room because her partner is joining her."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P06A",
+    "query": "Dev football shirt",
+    "start": 65,
+    "texts": [
+      "Dev chose number 17 for his football shirt this season.",
+      "The library has 12 new puzzles to borrow.",
+      "I want to paint the garden bench blue.",
+      "Can I make pancakes with oat milk?",
+      "Dev chose number 23 for his cricket shirt this season.",
+      "We sat in row 17 at the theater.",
+      "The cat has taken over the laundry basket.",
+      "I'm looking for a shorter route to the park.",
+      "Dev found out 23 was taken on the cricket squad, so he'll wear number 8 instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P06B",
+    "query": "Dev cricket shirt",
+    "start": 65,
+    "texts": [
+      "Dev chose number 17 for his football shirt this season.",
+      "The library has 12 new puzzles to borrow.",
+      "I want to paint the garden bench blue.",
+      "Can I make pancakes with oat milk?",
+      "Dev chose number 23 for his cricket shirt this season.",
+      "We sat in row 17 at the theater.",
+      "The cat has taken over the laundry basket.",
+      "I'm looking for a shorter route to the park.",
+      "Dev found out 23 was taken on the cricket squad, so he'll wear number 8 instead."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P07A",
+    "query": "Rosa alumni dinner",
+    "start": 2,
+    "texts": [
+      "Rosa reserved a table for eight at Bell House for the alumni dinner.",
+      "Is there a trick to folding a paper crane?",
+      "Our neighbors just adopted two rabbits.",
+      "I bought a set of six mugs at the charity shop.",
+      "Rosa reserved a table for twelve at Bell House for the staff dinner.",
+      "I need to return a borrowed ladder.",
+      "The bookcase has room for ten storage boxes.",
+      "What can I make with half a jar of pesto?",
+      "Rosa phoned Bell House and reduced the staff dinner booking to nine people."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P07B",
+    "query": "Rosa staff dinner",
+    "start": 2,
+    "texts": [
+      "Rosa reserved a table for eight at Bell House for the alumni dinner.",
+      "Is there a trick to folding a paper crane?",
+      "Our neighbors just adopted two rabbits.",
+      "I bought a set of six mugs at the charity shop.",
+      "Rosa reserved a table for twelve at Bell House for the staff dinner.",
+      "I need to return a borrowed ladder.",
+      "The bookcase has room for ten storage boxes.",
+      "What can I make with half a jar of pesto?",
+      "Rosa phoned Bell House and reduced the staff dinner booking to nine people."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "P08A",
+    "query": "Owen outbound taxi",
+    "start": 31,
+    "texts": [
+      "Owen booked his outbound taxi to the airport with Elm Cars.",
+      "The dentist's office has moved to Pine Street.",
+      "I want to set up a birdbath on the patio.",
+      "My aunt found a good deal on a used kayak.",
+      "Owen booked his return taxi from the airport with Lake Cabs.",
+      "The post office is closed on Sunday.",
+      "Could you suggest a simple dressing for a bean salad?",
+      "Our new curtains arrived in two boxes.",
+      "Owen canceled Lake Cabs and hired Hill Cars to pick him up when his return flight lands."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "P08B",
+    "query": "Owen return taxi",
+    "start": 31,
+    "texts": [
+      "Owen booked his outbound taxi to the airport with Elm Cars.",
+      "The dentist's office has moved to Pine Street.",
+      "I want to set up a birdbath on the patio.",
+      "My aunt found a good deal on a used kayak.",
+      "Owen booked his return taxi from the airport with Lake Cabs.",
+      "The post office is closed on Sunday.",
+      "Could you suggest a simple dressing for a bean salad?",
+      "Our new curtains arrived in two boxes.",
+      "Owen canceled Lake Cabs and hired Hill Cars to pick him up when his return flight lands."
+    ],
+    "required": [
+      4,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B01",
+    "query": "maya swim pickup",
+    "start": 60,
+    "texts": [
+      "Maya has swim on Friday, pickup is at 4 by the main doors.",
+      "Did that rug fit under your table?",
+      "Yep! Just had to move a chair.",
+      "We're out of coffee btw",
+      "I'll grab some on the way back.",
+      "Did you see the dog next door in his little boots?",
+      "haha I thought he hated those",
+      "He still does.",
+      "Coach just texted. Friday swim pickup for Maya is 4:45 now."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B02",
+    "query": "cedar loft wifi",
+    "start": 89,
+    "texts": [
+      "Cedar Loft wifi is on the guest network, look for LoftEast.",
+      "Anyone know a good place to get noodles?",
+      "Corner by the station, the one with the red sign",
+      "do they take cards?",
+      "Yeah, I paid with my phone.",
+      "That drummer downstairs is really going for it",
+      "He plays every afternoon apparently.",
+      "at least he's good lol",
+      "Oops I sent the old network name for Cedar Loft. Use LoftWest."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B03",
+    "query": "oak st delivery",
+    "start": 26,
+    "texts": [
+      "Oak St delivery is booked for the 18th, someone has to sign.",
+      "Are we still doing lunch with Pat?",
+      "Pretty sure, she saved us a booth.",
+      "Great. The printer's flashing yellow again",
+      "Give it a minute, it does that after a refill",
+      "That worked, thanks",
+      "Has the payroll link come through yet?",
+      "Check junk, mine ended up there.",
+      "Got the courier on the phone. They've moved the Oak Street drop to the 20th."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B04",
+    "query": "rohan cake",
+    "start": 55,
+    "texts": [
+      "Rohan wants a lemon cake for his birthday.",
+      "How's your back today?",
+      "Loads better, finally slept",
+      "Good! I got a seat on the train for once",
+      "Buy a lottery ticket while you're at it",
+      "lol",
+      "Auntie sent me those garden pics, have you seen the tomatoes?",
+      "Yeah they're huge!",
+      "Scrap the lemon, Rohan just asked for chocolate instead."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B05",
+    "query": "lark poster count",
+    "start": 84,
+    "texts": [
+      "Lark poster count is 80 for the first print run.",
+      "Is the kettle working yet?",
+      "Yep, the outlet was tripped.",
+      "Nice. Could you put the mail in my tray?",
+      "Already there",
+      "Do we have a new intern starting?",
+      "Two on Monday. I'm showing them around.",
+      "Perfect, thanks!",
+      "Correction on the Lark poster count, make it 60. I counted the lobby twice."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B06",
+    "query": "devon train",
+    "start": 21,
+    "texts": [
+      "Devon is getting the 7:12 train down tomorrow.",
+      "Can you water my basil?",
+      "Done, it's looking pretty good",
+      "Finally! How was trivia?",
+      "Came third. Lost on the sports round again",
+      "Next time bring Jess",
+      "Good call. Your parcel's on the stairs btw.",
+      "Thanks for grabbing it",
+      "Change of plan, Dev's on the 8:30 tomorrow. He missed the cheap fare for 7:12."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B07",
+    "query": "marina gate code",
+    "start": 50,
+    "texts": [
+      "Marina gate code for the club is 5137 this weekend.",
+      "Any luck with the old bike?",
+      "Chain's back on, still squeaks though",
+      "I've got some oil if you need it",
+      "Cheers. What was that podcast you mentioned?",
+      "Little Histories",
+      "Found it. Wow there's a lot of episodes",
+      "Start with the one about stamps.",
+      "Just checked the notice, I flipped two digits. Marina gate is 5317."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B08",
+    "query": "neha lab demo",
+    "start": 79,
+    "texts": [
+      "Neha booked room 12 for our lab demo.",
+      "The vending machine ate my change again",
+      "Try the one near reception",
+      "Will do. Did you hand in your essay?",
+      "At midnight. Never doing that again.",
+      "That's what you said last time",
+      "lol fair. Is your flatmate still selling a desk?",
+      "I'll ask him tonight.",
+      "Neha says they've bumped us to 14 for the demo. Room 12 has a leak."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B09",
+    "query": "azalea refund",
+    "start": 16,
+    "texts": [
+      "The Azalea refund should go back on my card.",
+      "Got any plans for the long weekend?",
+      "Painting the hall if it stops raining",
+      "What colour did you go for?",
+      "That dark green you liked.",
+      "Nice. Your sister left her scarf here",
+      "I'll let her know",
+      "It's hanging by the door.",
+      "Just read the email properly. Azalea's giving me store credit after all."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B10",
+    "query": "quinn vet appt",
+    "start": 45,
+    "texts": [
+      "Quinn has a vet appt Wednesday at noon.",
+      "Have we got any rice left?",
+      "Half a bag in the big tin",
+      "Found it. That new pan is great",
+      "Right? Nothing sticks to it.",
+      "Also your headphones are in the car",
+      "Oh good I was turning the place upside down",
+      "Under the passenger seat",
+      "The clinic called, Quinn's checkup is Thursday at noon now."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B11",
+    "query": "harbor cleanup gloves",
+    "start": 74,
+    "texts": [
+      "Bring your own gloves for the Harbor cleanup on Sunday.",
+      "Did the group photo come out ok?",
+      "Mostly. I had my eyes shut in all three",
+      "Classic",
+      "Anyone watching the match tonight?",
+      "At home if the kids go down early",
+      "Kickoff's at 8, right?",
+      "Yep",
+      "Update from the Harbor cleanup crew, gloves will be provided so leave yours at home."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B12",
+    "query": "ellis booth fee",
+    "start": 11,
+    "texts": [
+      "Ellis quoted a booth fee of $35 for the spring fair.",
+      "Which app do you use to scan receipts?",
+      "Just the camera on my phone",
+      "Oh I didn't know that worked",
+      "Yeah it finds the edges for you",
+      "Has anyone seen my blue pen?",
+      "There's one by the sink",
+      "That's mine! Thanks",
+      "Ellis got back to me. It's $50 for a stall this spring, $35 was last year."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "B13",
+    "query": "jules airport ride",
+    "start": 40,
+    "texts": [
+      "Jules needs a ride to the airport at 6 am Saturday.",
+      "I think I left the window open in my room",
+      "I closed it when the rain started.",
+      "thank you!",
+      "Jules says make that 5 for the airport run, she's checking a bag.",
+      "Are you having leftovers for dinner?",
+      "Yeah, there's plenty if you want some",
+      "Save me a bit please",
+      "Back to 6 am for Jules after all, she's going carry-on only."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B14",
+    "query": "spruce chair rental",
+    "start": 69,
+    "texts": [
+      "Spruce Hall chair rental is for 40 folding chairs.",
+      "Do we need a new bulb in the office?",
+      "Already put one in",
+      "Ah lovely, I can see my desk again",
+      "Quick correction on Spruce Hall, I upped the chair order to 50.",
+      "Can you forward that job ad to my cousin?",
+      "Sure, same email as last time?",
+      "Yep!",
+      "Rental place just confirmed the final count for Spruce is 46. Four people dropped out."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B15",
+    "query": "milo walk",
+    "start": 6,
+    "texts": [
+      "I'll take Milo for his evening walk today.",
+      "The wifi keeps dropping upstairs",
+      "I'll restart it after this call",
+      "ok",
+      "Actually can you walk Milo tonight? I'm stuck here till late.",
+      "Did you ever find the lid for that green box?",
+      "In the dishwasher of all places",
+      "Nice!",
+      "Ignore my last ask about Milo, I'm off early so I'll take him out myself."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B16",
+    "query": "ivy sale link",
+    "start": 35,
+    "texts": [
+      "Use the Ivy sale link ending in /friends for the newsletter.",
+      "My laptop fan sounds like a plane",
+      "Same, the whole room's boiling",
+      "Opening a window",
+      "Wait, wrong link for the Ivy sale. Swap /friends for /early.",
+      "Did you get my expenses?",
+      "Yep, sent them on to accounts",
+      "Thanks a bunch",
+      "Scratch /early too. Ivy wants /spring in the email. That's the public one."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B17",
+    "query": "wes guitar lesson",
+    "start": 64,
+    "texts": [
+      "Wes has his guitar lesson on Tuesday this week.",
+      "Can I borrow your umbrella?",
+      "Sure it's by the shoes",
+      "Got it thanks",
+      "Change for Wes, guitar's moved to Thursday.",
+      "That soup was amazing btw",
+      "I'll send you the recipe",
+      "Please do",
+      "His teacher found a slot so we're back on for Tuesday for the lesson."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B18",
+    "query": "rio pickup spot",
+    "start": 1,
+    "texts": [
+      "Rio pickup spot for the gig is the library steps.",
+      "Did you get any pics of the fox?",
+      "Just a blurry tail",
+      "Better than I managed!",
+      "Rio says meet by the clock tower instead, the library's fenced off.",
+      "Does your landlord still have that spare fridge?",
+      "I think he gave it to his son",
+      "Ah ok I'll keep looking",
+      "One more change for picking up Rio. Pull in at the bakery, there's nowhere to stop by the clock."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B19",
+    "query": "atlas slide deck",
+    "start": 30,
+    "texts": [
+      "Please send the Atlas slide deck as a PDF.",
+      "Coffee run, anyone?",
+      "Oat latte for me please",
+      "Got it",
+      "Hold up, they need to edit the Atlas slides. Send the pptx instead.",
+      "Does the heating kick in on its own?",
+      "No, little switch by the door",
+      "Found it, ta",
+      "Back to PDF for Atlas, turns out they're just printing copies."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B20",
+    "query": "mina library shift",
+    "start": 59,
+    "texts": [
+      "Mina's library shift starts at 10 on Sunday.",
+      "Is the little cinema still open?",
+      "Think so, they just put up a new sign",
+      "Great, I love that place",
+      "Oops, Mina starts at 11 at the library, I read the wrong row.",
+      "Someone left oranges on my porch",
+      "That was me, our tree's gone wild",
+      "Best surprise all week",
+      "New rota just landed, Mina's on the desk from noon Sunday now."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B21",
+    "query": "bayside camp deposit",
+    "start": 88,
+    "texts": [
+      "Bayside camp deposit is due May 2.",
+      "How'd the driving test go?",
+      "Passed! Only stalled once",
+      "Congrats!!",
+      "Sorry I got the Bayside deposit deadline wrong, it's April 30.",
+      "Did the twins like the books?",
+      "They're fighting over the dinosaur one",
+      "Ha, should've bought two",
+      "Camp office just gave us an extension. We have until May 2 again to pay Bayside."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B22",
+    "query": "niko bike size",
+    "start": 25,
+    "texts": [
+      "Niko needs a size M bike for the trail day.",
+      "How long did you bake those rolls?",
+      "About 20 mins in our oven",
+      "Thanks, giving them a go",
+      "Hang on, switch Niko's bike to a large. He's grown a ton.",
+      "Did you get the tickets for the play?",
+      "Yes, fourth row right in the middle",
+      "Perfect",
+      "They measured him at the shop. Stick with medium for Niko after all."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B23",
+    "query": "rhea lunch order",
+    "start": 54,
+    "texts": [
+      "Rhea wants falafel for the lunch order.",
+      "How's the new starter getting on?",
+      "She fixed the copier in about two minutes",
+      "She's hired twice over",
+      "Rhea changed her mind, swap the falafel for the veggie wrap.",
+      "Can you let me into the shared folder?",
+      "Try now",
+      "All good!",
+      "Last lunch change I swear, Rhea's going with the tomato soup instead of the wrap."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B24",
+    "query": "juniper van return",
+    "start": 83,
+    "texts": [
+      "Juniper van return is at 3, same depot as last time.",
+      "Whose sunglasses are on my desk?",
+      "Mine, I'll come by in a sec",
+      "Cool",
+      "Just got an extra hour on the Juniper rental, we can bring the van back at 4.",
+      "New kettle arrived btw",
+      "Does it fit under the shelf?",
+      "Just about",
+      "Bad news, they took back that extra hour. Juniper van return is 3 again."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "B25",
+    "query": "sana piano pickup",
+    "start": 20,
+    "texts": [
+      "Sana needs pickup from piano at 4 today.",
+      "Can you hang the towels out?",
+      "Done, it's lovely out there",
+      "Might sit outside for a bit",
+      "Sana needs pickup from dance at 6 tomorrow as well.",
+      "Is your phone charging properly now?",
+      "Yeah it was lint in the port",
+      "That easy huh",
+      "Dance pickup for Sana tomorrow is 6:30 actually, they're doing an extra run through."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B26",
+    "query": "birch van booking",
+    "start": 49,
+    "texts": [
+      "Birch van booking is for the full day on Friday.",
+      "How long's the queue for coffee?",
+      "Just two people ahead of me",
+      "Grab me a flat white?",
+      "The Birch truck booking is all day Monday for the big shelves.",
+      "Did the new shelves come with screws?",
+      "Yep, and a tiny wrench",
+      "Love those little kits",
+      "Change to the Birch truck booking, we only need it Monday morning."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B27",
+    "query": "arlo red jersey",
+    "start": 78,
+    "texts": [
+      "Arlo's red jersey is a medium, ordering that tonight.",
+      "Who won the raffle?",
+      "My neighbour won the big hamper",
+      "No way!",
+      "Getting Arlo the blue jersey in medium too.",
+      "Your keys are on the counter btw",
+      "Thanks, did I leave my wallet there?",
+      "Nope just the keys",
+      "Ah the blue ones run small. Make Arlo's blue jersey a large instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B28",
+    "query": "glen rd bins",
+    "start": 15,
+    "texts": [
+      "Glen Rd bins go out Monday night.",
+      "Did you see the photos from the picnic?",
+      "Yeah that one of the twins is a keeper",
+      "I'm getting it framed",
+      "Park Rd bins go out Monday night too if you're at Mum's.",
+      "How's she doing with the new tablet?",
+      "Calls me on video about ten times a day",
+      "haha that's sweet",
+      "Council text just came through for Park Road. Put the bins out Tuesday night instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B29",
+    "query": "hazel dentist",
+    "start": 44,
+    "texts": [
+      "Hazel has the dentist at 9 on the 14th.",
+      "Do you remember where we parked?",
+      "Level two by the lift",
+      "Got it",
+      "Harvey has the dentist at 9 on the 15th.",
+      "Think I'll make tacos tonight",
+      "We have some wraps in the freezer",
+      "Lovely",
+      "They just moved Harvey's dentist appointment to 11 on the 15th."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B30",
+    "query": "piper invoice 804",
+    "start": 73,
+    "texts": [
+      "Piper invoice 804 covers the windows, total is $240.",
+      "Any stamps left in the drawer?",
+      "Only a couple",
+      "I'll pick up a sheet later",
+      "Piper invoice 840 is for the screens, that's $120.",
+      "It's getting dark out there",
+      "Yeah I brought the cushions in",
+      "Good thinking",
+      "Piper sent a revised total for 840. The screens are $95 after the discount."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B31",
+    "query": "tess airport drop",
+    "start": 10,
+    "texts": [
+      "Tess has an airport drop booked for 5 on Friday.",
+      "Did the plumber show?",
+      "Yep, took him five minutes",
+      "Bet he charged for the hour",
+      "Tess booked an airport pickup for 5 on Sunday too.",
+      "Got a spare charger in your bag?",
+      "One with a short cord",
+      "That'll do",
+      "Flight home got pushed back, Tess needs her Sunday airport pickup at 7 instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B32",
+    "query": "orchid room chairs",
+    "start": 39,
+    "texts": [
+      "Set out 24 chairs in the Orchid room for the morning class.",
+      "Anyone want a muffin?",
+      "I'll take a blueberry one",
+      "Saving you the last one",
+      "The Olive room needs 24 chairs for its morning class too.",
+      "Who's got the office key?",
+      "Mo has it, he's upstairs",
+      "Thanks",
+      "Update for the Olive room, only set out 16 chairs. A few people signed up online instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B33",
+    "query": "erin sat shift",
+    "start": 68,
+    "texts": [
+      "Erin's Sat shift at the cafe is 8 to 2.",
+      "Did you try that new running route?",
+      "Yeah, nearly died on the hill",
+      "Worth it for the view though",
+      "Erin's Sun shift at the cafe is also 8 to 2.",
+      "Has anyone picked up the post?",
+      "I did, there's a postcard for you",
+      "Oh nice!",
+      "Erin swapped her Sunday shift, she's doing noon to six now."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B34",
+    "query": "north pier ferry",
+    "start": 5,
+    "texts": [
+      "North Pier ferry leaves at 10 for the island.",
+      "Any sunscreen in the hall cupboard?",
+      "Just an empty bottle",
+      "I'll get some on the way",
+      "South Pier ferry leaves at 10 for the island as well.",
+      "Is the camera charged?",
+      "Yep and I packed the spare battery",
+      "Nice",
+      "Just saw the board, South Pier sailing is delayed till 10:40."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B35",
+    "query": "cal wedding photos",
+    "start": 34,
+    "texts": [
+      "Cal wants the wedding photos on a USB stick.",
+      "Did you call the garage?",
+      "They're shut for lunch",
+      "Ah try after one",
+      "Cal wants his graduation photos on a USB stick too.",
+      "Is that your jacket on the bench?",
+      "No, mine's black",
+      "I'll put it in lost property",
+      "Cal changed his mind about the grad pics, send those as a link instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "B36",
+    "query": "reid flat key",
+    "start": 63,
+    "texts": [
+      "Reid's flat key goes back to the landlord on Thursday.",
+      "Did you manage to sell the lamp?",
+      "Someone's collecting it tonight",
+      "Great, gets it out of the way",
+      "Reid's garage key goes back to the landlord on Thursday too.",
+      "Got any more bubble wrap?",
+      "There's a roll in the car",
+      "Perfect",
+      "Landlord says hang on to Reid's garage key until Saturday so we can get the bikes out."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F01",
+    "query": "ferry pickup clock",
+    "start": 0,
+    "texts": [
+      "For the ferry pickup, wait by the clock on Pier Six.",
+      "Did you order Mum's flowers yet?",
+      "Yep, they had the little yellow ones she likes.",
+      "I got that weird echo on my calls again.",
+      "Try taking the case off.",
+      "Also, please leave the laundry out. It's still damp.",
+      "Sure. Want a bowl of soup when you get in?",
+      "I'd love that.",
+      "Scratch the clock for pickup. They're sending everyone out through the fish market."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F02",
+    "query": "reading room sage",
+    "start": 29,
+    "texts": [
+      "Let's do sage green for the reading room walls.",
+      "Did the twins take their lunches?",
+      "Both bags are gone, so fingers crossed.",
+      "The plumber left his big red wrench here.",
+      "I'll drop it at his shop.",
+      "Can you see if the bakery has rye while you're out?",
+      "Sure. Any news on your audition?",
+      "I made the next round!",
+      "Just held the swatch up in there. Forget sage, let's paint the reading room cream."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F03",
+    "query": "Falcons photo Saturday",
+    "start": 58,
+    "texts": [
+      "The Falcons team photo is Saturday at nine.",
+      "Your glove is still in my car btw.",
+      "I was wondering where that went!",
+      "How's that new job treating you?",
+      "Nice people, terrible coffee.",
+      "Anyone else have no hot water this morning?",
+      "Ours was cold too. Landlord's on it.",
+      "I'll take the dog around the block while we wait.",
+      "Coach just texted. Pictures got pushed to Sunday at noon instead."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F04",
+    "query": "potluck mango salsa",
+    "start": 87,
+    "texts": [
+      "I'll bring mango salsa to the potluck.",
+      "Do you have my little step stool?",
+      "Yep, used it to hang the curtains.",
+      "Nice! Did your neighbors ever turn that music down?",
+      "Finally, around midnight.",
+      "Just saw a fox in the alley!",
+      "The one with the white tail?",
+      "Yeah, it went under Jo's fence.",
+      "Change of plan for the potluck. The mangoes are rock hard so I'm making bean dip."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F05",
+    "query": "otter poster matte",
+    "start": 24,
+    "texts": [
+      "Please order the otter poster on matte paper.",
+      "Can I use your desk when you leave?",
+      "All yours, I'm heading to a dentist appointment.",
+      "Any idea who's got the spare bike lock?",
+      "Kit borrowed it on Friday.",
+      "Thanks. Payroll finally fixed my hours!",
+      "About time. We're grabbing noodles if you're around later.",
+      "Save me a seat.",
+      "Wait, I read the print brief wrong. That otter needs a glossy finish instead."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F06",
+    "query": "shelter towels basement",
+    "start": 53,
+    "texts": [
+      "Put the donated towels for the shelter in the basement.",
+      "What's the score?",
+      "Two all with a minute left.",
+      "Can you send me the recipe for those biscuits?",
+      "I'll get a pic from Gran when she wakes up.",
+      "Did that storm hit you guys?",
+      "Just a few drops. The porch is dry already.",
+      "Sweet, I might walk home then.",
+      "Actually keep the shelter towels upstairs in the hall closet. There's a leak down below."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F07",
+    "query": "Lin guest wifi",
+    "start": 82,
+    "texts": [
+      "Lin can use the guest wifi in the annex for her interview.",
+      "Got any more of those mint teabags?",
+      "Check the ceramic jar by the sink.",
+      "How was the play last night?",
+      "Funny, and somehow only an hour long.",
+      "Did you leave a green scarf in the cab?",
+      "That's mine! Did they find it?",
+      "Yep, I can pick it up on my way back.",
+      "Update on Lin's interview. The annex network is down, so send her to my office instead."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F08",
+    "query": "coffee cart fountain",
+    "start": 19,
+    "texts": [
+      "Our coffee cart will be beside the fountain tomorrow.",
+      "How did the driving test go?",
+      "I passed, barely lol.",
+      "Any chance you still have that folding cot?",
+      "Yeah, remind me to put it in your trunk.",
+      "Is the upstairs place still for rent?",
+      "They took the sign down yesterday.",
+      "Ah well, I'll keep looking.",
+      "New spot for the coffee cart tomorrow! Parks moved us to the east gate."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F09",
+    "query": "bouldering pass locker",
+    "start": 48,
+    "texts": [
+      "I left your bouldering pass in locker 18.",
+      "Do we owe Vik anything for gas?",
+      "He said he was happy to cover it.",
+      "Have you heard the new episode yet?",
+      "Halfway through. No spoilers please!",
+      "Think I can repot the basil now?",
+      "I'd go for it, those roots are huge.",
+      "Cool, I have a spare pot.",
+      "Oops, I flipped the digits earlier. Your gym card's in 81."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F10",
+    "query": "cello movers Monday",
+    "start": 77,
+    "texts": [
+      "The movers are taking the cello on Monday.",
+      "Do you want my old microwave?",
+      "No thanks, the flat came with one.",
+      "Your dad's on TV again!",
+      "Ha, the same interview about the pond?",
+      "Yep, caught it during lunch.",
+      "Will you be around for trivia tonight?",
+      "I'll come for the first round.",
+      "Cancel what I said about the cello. I'm taking it in my own car."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F11",
+    "query": "quilt baby June",
+    "start": 14,
+    "texts": [
+      "Stitch June on the baby quilt, please.",
+      "How are you getting to class?",
+      "I'm on the bus already.",
+      "Can you grab a bottle of milk after?",
+      "Yep. Also found the missing puzzle piece.",
+      "Don't tell me it was in the vacuum.",
+      "Inside my slipper, somehow.",
+      "That is so much worse haha.",
+      "Hold up on the embroidery! I misread her text. The baby's name is Jane."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F12",
+    "query": "oral history WAV",
+    "start": 43,
+    "texts": [
+      "Send the oral history recordings to the archive as WAV files.",
+      "Is that new projector any good?",
+      "Looks great if we shut the blinds.",
+      "I've got your train receipt here.",
+      "Thanks, put it in my tray?",
+      "Done. Someone left peaches in the break room.",
+      "Take a couple for me if they're ripe.",
+      "Found three good ones.",
+      "Correction from the archive folks, they want FLAC instead for those interviews."
+    ],
+    "required": [
+      0,
+      8
+    ],
+    "type": "correction"
+  },
+  {
+    "id": "F13",
+    "query": "reunion table eight",
+    "start": 72,
+    "texts": [
+      "I booked a table for eight for the reunion.",
+      "Your parcel got here. It's on the bench.",
+      "Great, I hope the mug survived.",
+      "Also the garden hose has a split near the tap.",
+      "Make that ten for the reunion, both cousins are coming now.",
+      "I can get a hose patch at work.",
+      "Thanks! Do you want to watch the match later?",
+      "Only if we can mute the announcers.",
+      "The cousins bailed again. We're back to eight for dinner."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F14",
+    "query": "heron survey marsh",
+    "start": 9,
+    "texts": [
+      "Start the heron survey at the salt marsh.",
+      "How's your shoulder doing?",
+      "Pretty good since I switched pillows.",
+      "By the way I posted those tax forms today.",
+      "Switch the survey start to the footbridge. Tide's coming in early.",
+      "Perfect, thanks for mailing them.",
+      "Did you see the pie contest results?",
+      "Third place! Didn't expect that with a soggy crust.",
+      "One more change for the heron count. Meet at the boat ramp, the bridge is closed."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F15",
+    "query": "choir alto Thursday",
+    "start": 38,
+    "texts": [
+      "Choir update, you're covering alto this Thursday.",
+      "Is anyone still selling raffle tickets?",
+      "I've got a whole roll in my bag.",
+      "Save me two. And how was your bike ride?",
+      "Actually sing tenor on Thursday, Wes just called in sick.",
+      "Ride was great until I swallowed a bug.",
+      "Yikes. Are the elevators working today?",
+      "Just the one at the back.",
+      "Wes is feeling better. Go back to alto for Thursday's rehearsal."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F16",
+    "query": "retirement cake lemon",
+    "start": 67,
+    "texts": [
+      "Get a lemon cake for Pat's retirement party.",
+      "Where'd you park?",
+      "Across from the laundromat.",
+      "Can I borrow a phone charger for a bit?",
+      "Pat's sister says chocolate would be better. Let's change the cake to that.",
+      "There's a cable in my top drawer.",
+      "Cheers. I heard the building got sold.",
+      "Yeah, new owner takes over next week.",
+      "Final word from Pat himself, he'd like carrot cake instead of chocolate."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F17",
+    "query": "ridge hike zoom",
+    "start": 4,
+    "texts": [
+      "Pack the big zoom lens for the ridge hike.",
+      "Is your kitten still hiding?",
+      "She's out! Currently attacking my shoelace.",
+      "The guy from the garage left a voicemail.",
+      "On second thought take the little prime instead. It'll save weight on the trail.",
+      "Bet it's about those tires.",
+      "Did the landlord ever agree to a compost bin?",
+      "Yep, as long as we keep it out back.",
+      "Just saw there's a nesting pair across the ravine. Bring the big zoom after all."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F18",
+    "query": "pear jam jars",
+    "start": 33,
+    "texts": [
+      "Let's sell the jars of pear jam for $6 each.",
+      "Anyone seen the broom?",
+      "It's propping up the back door.",
+      "My brother got into art school!",
+      "Actually put $7 on the pear jam. I forgot the cost of the lids.",
+      "That's brilliant, where's he going?",
+      "Leeds. Also is your train still delayed?",
+      "Finally boarding now.",
+      "I ran the figures again. Set the pear jars at $8 each, sorry for the fuss."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F19",
+    "query": "film club projector Friday",
+    "start": 62,
+    "texts": [
+      "Rent the projector for film club on Friday.",
+      "Was that your car alarm just now?",
+      "Probably, the key fob's in my pocket.",
+      "Any thoughts on a present for Nell?",
+      "Shift the projector rental to Saturday. The hall's double booked.",
+      "Maybe a beginner pottery class?",
+      "Nice. I found a mouse in the shed again.",
+      "That explains the hole in the seed bag.",
+      "Hall mixup sorted. Move our film gear booking back to Friday."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F20",
+    "query": "bagels delivery seven",
+    "start": 91,
+    "texts": [
+      "Bagels are down for delivery at seven tomorrow morning.",
+      "What's the code word for trivia this week?",
+      "Flamingo, for some reason.",
+      "Did the new aprons arrive?",
+      "Bakery just called, they're moving our delivery up to six.",
+      "Yep, but half the straps are missing.",
+      "Ugh. Can you cover my shift next Wednesday?",
+      "I'll check with my sitter.",
+      "Forget six, the driver says our bagels won't get here till half past eight."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F21",
+    "query": "camp swim otters",
+    "start": 28,
+    "texts": [
+      "They put Eli in the Otters swim group at camp.",
+      "You left your umbrella here.",
+      "Keep it till we see you next.",
+      "That concert sold out in five minutes!",
+      "Quick correction, Eli's with the Seals for swimming. I had last year's list.",
+      "Guess I'll catch them next tour.",
+      "Is the refund showing on your card yet?",
+      "Yeah, came through this morning.",
+      "Camp called after the swim test. They've moved Eli up to Dolphins now."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F22",
+    "query": "mailbox key florist",
+    "start": 57,
+    "texts": [
+      "I'm leaving the mailbox key with the florist.",
+      "How'd you do on the crossword?",
+      "Stuck on the last two clues.",
+      "Did you hear the neighbors got a puppy?",
+      "Florist shut early, so I'll leave the key at the deli instead.",
+      "That would explain the squeaking all night!",
+      "Do we still have a spare shower curtain?",
+      "Should be one with the towels.",
+      "Change of plan again. I handed the mailbox key to your sister outside the deli."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F23",
+    "query": "newsletter lighthouse photo",
+    "start": 86,
+    "texts": [
+      "Use the lighthouse photo on the newsletter cover.",
+      "Are you done with the scanner?",
+      "Nearly, got a stack of invoices left.",
+      "I finally fixed that squeaky chair.",
+      "Swap the cover to the harbor shot please. It crops better.",
+      "You'll have to show me how you did it.",
+      "Just a drop of oil. Want my extra theater ticket?",
+      "Yes please, I'd love to go.",
+      "Found the wide original. Let's put the lighthouse back on the front."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F24",
+    "query": "shuttle library stop",
+    "start": 23,
+    "texts": [
+      "The evening shuttle is picking us up at the library stop.",
+      "Got the lab results for your soil sample?",
+      "Yep, apparently my yard is all clay.",
+      "I picked up that dumpling sauce you like.",
+      "Driver says to wait outside the bank instead for our ride home.",
+      "Thanks, I'll make a batch this weekend.",
+      "Your team won by a point last night!",
+      "Still can't believe that last throw.",
+      "Shuttle driver just rang again. Skip the bank and head to the post office."
+    ],
+    "required": [
+      0,
+      4,
+      8
+    ],
+    "type": "chain"
+  },
+  {
+    "id": "F25",
+    "query": "Ada birthday balloons",
+    "start": 52,
+    "texts": [
+      "Ada's birthday balloons go to the school office.",
+      "Did you end up watching the finale?",
+      "I fell asleep ten minutes in.",
+      "Can you put the bins out before you go?",
+      "The balloons for Max's birthday go to the gym.",
+      "Done, recycling too.",
+      "I got a spot in that ceramics course!",
+      "Nice, make me a wonky mug.",
+      "Correction for Max, drop his balloons at the pool instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F26",
+    "query": "York train coach",
+    "start": 81,
+    "texts": [
+      "Our train to York is booked in coach C.",
+      "Is the kettle supposed to sound like that?",
+      "Nope. I think it's on its last legs.",
+      "Your aunt sent a postcard from Lisbon.",
+      "For the train back to Leeds we're in coach F.",
+      "What's on the front of the card?",
+      "Little yellow tram. Did you sort the vet bill?",
+      "Just paid it online.",
+      "Oops, we're in coach B on the return to Leeds. I was reading the seat row."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F27",
+    "query": "plums orchard crates",
+    "start": 18,
+    "texts": [
+      "Use the blue crates for the orchard plums.",
+      "Did June find her glasses?",
+      "She'd put them in the fridge somehow.",
+      "Your phone keeps buzzing on the counter.",
+      "The orchard pears can go in the green crates.",
+      "That's probably my running group.",
+      "They still doing laps in this heat?",
+      "Yeah. Any ice left for my water?",
+      "Scratch green for the pears, those crates have cracked handles. Use red."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F28",
+    "query": "salsa lesson Tuesday",
+    "start": 47,
+    "texts": [
+      "The Tuesday salsa lesson starts at 6 pm.",
+      "How did that cake turn out?",
+      "Bit flat, tastes great though.",
+      "Did you renew your parking permit yet?",
+      "Friday's salsa lesson kicks off at 7 pm.",
+      "Just did it this morning.",
+      "I've got a spare copy of the book if you want one.",
+      "Please, the library queue is huge.",
+      "Time change for Friday salsa, it's 8 pm now."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F29",
+    "query": "Birch flyers porch",
+    "start": 76,
+    "texts": [
+      "Leave the Birch Street flyers on my porch.",
+      "Are those new boots comfy?",
+      "First pair I've had that didn't need breaking in.",
+      "Has anyone got the council meeting notes?",
+      "Drop the Cedar Street flyers in the lobby.",
+      "I emailed the notes to everyone.",
+      "Thanks! What's that song playing in your car?",
+      "My nephew made it for his final project.",
+      "Actually take the Cedar flyers to the front desk, the lobby's being painted."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F30",
+    "query": "Pepper grooming appointment",
+    "start": 13,
+    "texts": [
+      "Pepper's grooming appointment is at 10 tomorrow.",
+      "I burned the toast again.",
+      "Open a window before the alarm goes off lol.",
+      "Did Sam get his passport?",
+      "Moose has his grooming appointment at noon tomorrow.",
+      "It finally showed up by courier.",
+      "Are you doing the charity run this year?",
+      "Just volunteering at the finish.",
+      "The groomer moved Moose to 3 tomorrow. Noon was a mistake."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F31",
+    "query": "astronomy talk upstairs",
+    "start": 42,
+    "texts": [
+      "We've got the upstairs room for the astronomy talk.",
+      "Does your bike still have a flat?",
+      "Fixed it on my lunch break.",
+      "Someone brought in homemade pickles.",
+      "The geology talk will be in the downstairs room.",
+      "Save me a jar if there's enough.",
+      "I think I left my hat at your place.",
+      "Found it behind the sofa.",
+      "Room change for the geology talk, it's in the courtyard now."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F32",
+    "query": "junior jersey orange",
+    "start": 71,
+    "texts": [
+      "Order orange jersey sets for the junior squad.",
+      "Any update on the dishwasher?",
+      "New pump gets here tomorrow.",
+      "The cafe across the road does lunch now.",
+      "Order white jersey sets for the senior squad.",
+      "I tried their fish tacos yesterday. Pretty decent.",
+      "How did your driving lesson go?",
+      "I can finally parallel park!",
+      "Change the senior jerseys to navy. White clashes with the away team."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F33",
+    "query": "Mina podcast remote",
+    "start": 8,
+    "texts": [
+      "Mina's doing her podcast interview remote from home.",
+      "Where are you getting those stickers made?",
+      "A little shop near the station.",
+      "Your parking meter has about five minutes left.",
+      "Jules is coming into the studio for his podcast interview.",
+      "Thanks, I can top it up on my phone.",
+      "Think it's going to snow tonight?",
+      "Already started out here.",
+      "Jules just switched to a video call for his interview. Roads are getting bad."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F34",
+    "query": "north bed garlic",
+    "start": 37,
+    "texts": [
+      "Plant garlic in the north bed this fall.",
+      "How was your first day at the museum?",
+      "Spent most of it trying to remember names.",
+      "Any wrapping paper left over?",
+      "The south bed is getting onions this fall.",
+      "Just a roll with snowmen on it.",
+      "That'll do. Have you seen the moon tonight?",
+      "Yep, huge and orange!",
+      "Actually let's put spinach in the south bed instead of onions."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F35",
+    "query": "Ravi ring silver",
+    "start": 66,
+    "texts": [
+      "Ravi wants a plain silver ring for the wedding.",
+      "Can I use your printer this afternoon?",
+      "Sure, bring paper though.",
+      "Your sister got that job she wanted!",
+      "Dev asked for a brushed gold ring for the wedding.",
+      "She called me this morning, so proud of her.",
+      "Do we need anything from the grocer?",
+      "Limes and a bunch of mint please.",
+      "Dev changed his mind about his ring. Polished gold instead of brushed."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  },
+  {
+    "id": "F36",
+    "query": "sunrise kayak dock",
+    "start": 3,
+    "texts": [
+      "The sunrise kayak tour leaves from the wooden dock.",
+      "Any luck finding a flatmate?",
+      "Two people coming by after work.",
+      "There's a free piano on the noticeboard!",
+      "The sunset kayak tour leaves from the floating dock.",
+      "Imagine carrying that up three flights.",
+      "How much did we spend on fuel?",
+      "About forty dollars all up.",
+      "Update for the sunset group only, launch from the beach instead."
+    ],
+    "required": [
+      0
+    ],
+    "type": "control"
+  }
+]

@@ -1,2 +1,7 @@
 # Keep source-text assertions deterministic across Linux and Windows runners.
 *.css text eol=lf
+
+# Preserve upstream Recall model bytes across platforms and keep data out of diffs.
+public/static/recall/v1/*.onnx binary
+public/static/recall/v1/tokenizer*.json -text -diff
+public/static/recall/v1/ThirdPartyNotices-onnxruntime.txt -diff

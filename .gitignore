@@ -50,3 +50,6 @@ yarn-error.log*
 
 # Private evaluation inputs, provider traces and unreviewed guidance candidates
 /.metabloom-improvement/
+
+# Copied from pinned npm dependencies for the local Recall worker.
+/public/static/recall/v1/runtime/

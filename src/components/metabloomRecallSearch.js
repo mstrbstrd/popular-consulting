@@ -2,6 +2,7 @@
 const { MAX_METABLOOM_THREAD_MESSAGES } = require('./metabloomThreadProtocol');
 const { describeFacts, normalizeSpokenTime } = require('./metabloomRecallFacts');
 const { describeSubject, createSubjectIndex } = require('./metabloomRecallSubjects');
+const { related, reviewEvidence, unsure, validSemantic, facets, differentSubject, reversedRoles } = require('./metabloomRecallEvidence');
 const MAX_RECALL_CHARS = 1600;
 const MAX_QUOTES = 6;
 const ignored = new Set(('a an and are did do does for how i in is it of on our should the to was we what '
@@ -165,7 +166,8 @@ function createRecallSearch(notes) {
       last.set(field, item);
     }
   }
-  return (query, limit = 2) => {
+  return (query, limit = 2, semantic) => {
+    if (!validSemantic(semantic, indexed.length)) semantic = null;
     const stop = status => ({ status, quotes: [] });
     if (!indexed.length) return stop('none');
     if (typeof query !== 'string' || query.length > MAX_RECALL_CHARS
@@ -189,7 +191,7 @@ function createRecallSearch(notes) {
       const matches = word => item.words.has(word) || (word === 'boat' && queryTerms.has('departure')
         && item.words.has('departure') && item.words.has('ferry'));
       const inScope = (!target || (item.reference && sameReference(target, item.reference)))
-        && topics.every(matches);
+        && topics.every(matches) && !(semantic && reversedRoles(text, item.note.text));
       const hits = inScope ? words.filter(matches).length : 0;
       // Keyword mass is diagnostic only. Adding a hundred irrelevant notes
       // must not hide a pair of good sources or suppress a weak correction.
@@ -198,7 +200,9 @@ function createRecallSearch(notes) {
       total += weight;
       if (hits >= 2 && hits * 2 >= words.length) kept.add(item);
     }
-    if (!kept.size) return stop('weak');
+    if (!kept.size) return semantic
+      ? { ...stop('weak'), related: related(indexed, semantic, target, topics, text) }
+      : stop('weak');
     if (kept.size > MAX_QUOTES) return stop('widen');
 
     // A generic field search can cover multiple events. Do not compare their
@@ -211,14 +215,20 @@ function createRecallSearch(notes) {
     const roots = new Set([...kept].flatMap(item => [...item.details]));
     const direct = new Set(kept);
     const searches = new Map();
+    const queryFacets = semantic && facets(words);
+    // An excluded alternative must not act as a bridge to a third subject.
+    const outside = item => semantic && !direct.has(item)
+      && [...direct].every(source => differentSubject(source, item, queryFacets));
     for (const match of kept) {
-      for (const candidate of possible.get(match) || []) unresolved.add(candidate);
+      for (const candidate of possible.get(match) || []) {
+        if (!outside(candidate)) unresolved.add(candidate);
+      }
       const alternatives = index.alternatives(match);
       searches.set(match, alternatives);
       for (const item of indexed) {
         if (kept.has(item) || (target && item.reference && !sameReference(target, item.reference))) continue;
         const link = relation(match, item, alternatives.get(item) || [], topics, index, roots);
-        if (!link) continue;
+        if (!link || outside(item)) continue;
         // A newly discovered detail cannot override the original scope.
         if (!direct.has(match) && [...direct].every(original =>
           index.differentPlan(original, item, topics) || index.competing(original, item, topics))) continue;
@@ -231,6 +241,13 @@ function createRecallSearch(notes) {
       }
     }
     const ordered = [...kept].sort((a, b) => a.note.position - b.note.position);
+    // Treat a tentative or denied follow-up as evidence to check, even
+    // when it repeats every keyword. It must never replace an earlier fact.
+    if (semantic) {
+      for (let i = ordered.length - 1; i > 0; i--) {
+        if (unsure(ordered[i])) unresolved.add(ordered.splice(i, 1)[0]);
+      }
+    }
     const quotes = ordered.map(item => item.note);
     if (quotes.reduce((sum, note) => sum + note.text.length, 0) > MAX_RECALL_CHARS) return stop('too-long');
     // For a broad search like "office meeting", two differently qualified
@@ -239,7 +256,7 @@ function createRecallSearch(notes) {
     const qualifiersByNote = named.map(item => item.subjects.filter(word => !topics.includes(word)));
     if (named.length > 1 && qualifiersByNote.every(list => list.length === 1)
       && !qualifiersByNote[0].some(word => named.every(item => item.words.has(word)))) return stop('widen');
-    if (kept.size > limit) return { ...stop('widen'), nextLimit: kept.size };
+    if (ordered.length > limit) return { ...stop('widen'), nextLimit: ordered.length };
     const changes = new Set();
     const updates = [];
     const links = [];
@@ -263,9 +280,11 @@ function createRecallSearch(notes) {
         for (const key of differences(earlier, item)) changes.add(key);
       }
     }
+    const evidence = semantic && reviewEvidence({ indexed, ordered, unresolved, topics, index, semantic, links, differences, query: queryFacets });
     const mass = Math.min(1, ordered.reduce((sum, item) => sum + weights.get(item), 0) / total);
     return { status: 'preview', quotes, mass, kl: mass === 1 ? 0 : -Math.log(mass),
-      unresolved: indexed.filter(item => unresolved.has(item) && !kept.has(item)).map(item => item.note),
+      ...(semantic && { evidence }),
+      unresolved: indexed.filter(item => unresolved.has(item) && !ordered.includes(item)).map(item => item.note),
       changes: [...changes], updates, links };
   };
 }
