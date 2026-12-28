@@ -381,8 +381,10 @@ test("each story can carry one credited related subject photo found by the host"
     imageUrl: `https://upload.wikimedia.org/${name}.jpg`, fileUrl: `https://commons.wikimedia.org/wiki/File:${name}.jpg`,
     width: 640, height: 480, license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
     artist: "Fictional Photographer", alt: `${name} exterior`, source: "wikimedia" });
-  mock.method(imageSearch, "findMetabloomImage", async (subject) => {
+  mock.method(imageSearch, "findMetabloomImage", async (subject, { exact, type }) => {
     looked.push(subject);
+    assert.equal(exact, true, "A related photo never comes from a neighbouring search result");
+    assert.equal(type, subject === "Fictional_City" ? "place" : "organization");
     return ["Fictional_Agency", "Fictional_City"].includes(subject) ? photo(subject) : { found: false };
   });
   const calls = installProvider({
@@ -390,8 +392,9 @@ test("each story can carry one credited related subject photo found by the host"
       { headers: { "content-type": "text/event-stream" } }),
     formatter: body => {
       const value = candidate(JSON.parse(body.input.at(-1).content).dateEvidenceCatalog, [1, 2, 3]);
-      value.items.forEach((item, index) => { item.imageSubjects = [["Fictional_Agency", "Fictional_City"],
-        ["Unknown subject", "Fictional_City"], ["fictional_agency"]][index]; });
+      const agency = { title: "Fictional_Agency", type: "organization" }, city = { title: "Fictional_City", type: "place" };
+      value.items.forEach((item, index) => { item.imageSubjects = [[agency, city],
+        [{ title: "Unknown subject", type: "organization" }, city], [{ ...agency, title: "fictional_agency" }]][index]; });
       return briefReply(value);
     },
   });
@@ -415,7 +418,7 @@ test("each story can carry one credited related subject photo found by the host"
     { headers: { "content-type": "text/event-stream" } }),
   formatter: body => {
     const value = candidate(JSON.parse(body.input.at(-1).content).dateEvidenceCatalog, [1, 2, 3]);
-    value.items.forEach(item => { item.imageSubjects = ["Fictional_Agency"]; });
+    value.items.forEach(item => { item.imageSubjects = [{ title: "Fictional_Agency", type: "organization" }]; });
     return briefReply(value);
   } });
   const old = response(); await handler(request({ streamResearchMedia: false }), old);
@@ -428,13 +431,13 @@ test("a slow subject lookup only omits the photo", async () => {
   const identity = { owner: "a".repeat(64), subject: "b".repeat(64), scope: "c".repeat(64) };
   const brief = { kind: "news", items: [{ headline: "A" }] };
   let aborted = false;
-  const result = await handler._internals.attachResearchSubjectImages(brief, [["Slow subject"]], sources, identity, {
+  const result = await handler._internals.attachResearchSubjectImages(brief, [[{ title: "Slow subject", type: "other" }]], sources, identity, {
     budgetMs: 20, findImage: (_subject, { signal }) => new Promise((_resolve, reject) => {
       signal.addEventListener("abort", () => { aborted = true; reject(new Error("aborted")); });
     }) });
   assert.equal(result, brief);
   assert.equal(aborted, true);
-  assert.equal(await handler._internals.attachResearchSubjectImages(brief, [["x"], ["y"]], sources, identity), brief);
+  assert.equal(await handler._internals.attachResearchSubjectImages(brief, [[{ title: "x" }], [{ title: "y" }]], sources, identity), brief);
 });
 
 test("optional media failures and old clients retain the complete paid brief", async () => {

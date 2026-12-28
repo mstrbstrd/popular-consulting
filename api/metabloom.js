@@ -352,7 +352,8 @@ const attachResearchMedia = async (brief, sources, identity) => {
 // Each story may also carry one freely licensed Wikimedia photo of its named
 // subject. The formatter lists up to three candidates per story, most specific
 // first; the host takes the first that has a usable photo not already shown
-// for an earlier story. The browser shows it, labelled "Related photo" with
+// for an earlier story. Only the named article itself counts, checked against
+// the subject's type, so a namesake is skipped. The browser shows it, labelled "Related photo" with
 // full credit, only when none of the story's cited articles offers a photo.
 // All distinct lookups run in parallel under one short budget; a slow or
 // failed lookup only omits that candidate.
@@ -363,7 +364,7 @@ const attachResearchSubjectImages = async (brief, subjects, sources, identity, {
   if (!["news", "research"].includes(brief?.kind) || !Array.isArray(brief.items) || !identity
     || !Array.isArray(subjects) || subjects.length !== brief.items.length) return brief;
   const wanted = subjects.map(list => (Array.isArray(list) ? list : [list]).slice(0, 3)
-    .map(subject => typeof subject === "string" ? subject.trim() : "").filter(Boolean));
+    .filter(subject => typeof subject?.title === "string" && subject.title.trim()));
   const requested = wanted.filter(list => list.length).length;
   if (!requested) return brief;
   const controller = new AbortController();
@@ -371,11 +372,11 @@ const attachResearchSubjectImages = async (brief, subjects, sources, identity, {
   signal?.addEventListener("abort", stop, { once: true });
   const timer = setTimeout(stop, budgetMs);
   const lookups = new Map(), startedAt = Date.now();
-  const lookup = subject => {
-    const key = subject.toLocaleLowerCase("en-US");
+  const lookup = ({ title, type = null }) => {
+    const key = `${type}:${title.trim().toLocaleLowerCase("en-US")}`;
     if (!lookups.has(key)) {
       if (lookups.size >= MAX_RESEARCH_SUBJECT_LOOKUPS) return Promise.resolve(null);
-      lookups.set(key, Promise.resolve().then(() => findImage(subject, { signal: controller.signal })).catch(() => null));
+      lookups.set(key, Promise.resolve().then(() => findImage(title.trim(), { signal: controller.signal, exact: true, type })).catch(() => null));
     }
     return lookups.get(key);
   };

@@ -99,6 +99,32 @@ test('reports no image instead of guessing when the subject has no usable free p
   }
 });
 
+test('an exact lookup never shows a namesake or a neighbouring article', async () => {
+  // A boat accident near Tachina, Ecuador, was illustrated with the fly genus Tachina.
+  const fly = page({ title: 'Tachina', index: undefined, fullurl: 'https://en.wikipedia.org/wiki/Tachina', pageimage: 'Tachina.jpg' });
+  const town = { ...fly, coordinates: [{ lat: 0.97, lon: -79.62, primary: true, globe: 'earth' }] };
+  const find = async (result, options, subject = 'Tachina') => {
+    const { calls, fetchImpl } = fixture(searchResult([result]));
+    return { calls, image: await findMetabloomImage(subject, { exact: true, fetchImpl, ...options }) };
+  };
+  const rejected = await find(fly, { type: 'place' });
+  assert.deepEqual(rejected.image, { found: false });
+  assert.equal(rejected.calls.length, 1);
+  const params = rejected.calls[0].url.searchParams;
+  assert.equal(params.get('titles'), 'Tachina');
+  assert.equal(params.get('generator'), null, 'Only the named article is read, not search results');
+  assert.match(params.get('prop'), /\bcoordinates\b/);
+  assert.equal((await find(town, { type: 'place' })).image.found, true);
+  assert.equal((await find(fly, { type: 'species' })).image.found, true);
+  assert.equal((await find(town, { type: 'species' })).image.found, false);
+  assert.equal((await find(town, { type: 'person' })).image.found, false);
+  for (const type of ['organization', 'other', null]) assert.equal((await find(town, { type })).image.found, true);
+  assert.equal((await find({ ns: 0, title: 'Tachina, Ecuador', missing: true }, { type: 'place' })).image.found, false);
+  assert.equal((await find({ ...fly, ns: 14 }, { type: 'other' })).image.found, false);
+  const several = await find(fly, { type: 'other' }, 'Tachina|Rome');
+  assert.deepEqual([several.image, several.calls.length], [{ found: false }, 0]);
+});
+
 test('falls back to the credit line and rejects unsafe licence links', async () => {
   const { fetchImpl } = fixture(searchResult([page()]), imageInfo({}, { Artist: undefined,
     Credit: { value: 'Own work by <b>Example</b>' }, LicenseUrl: { value: 'javascript:alert(1)' } }));

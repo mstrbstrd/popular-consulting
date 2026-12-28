@@ -161,6 +161,7 @@ const object = (properties) => ({ type: "object", additionalProperties: false, r
 const text = (maxLength) => ({ type: "string", maxLength });
 const array = (items, maxItems, minItems = 0) => ({ type: "array", items, maxItems, minItems });
 const optionalDateSchema = { anyOf: [{ type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, { type: "null" }] };
+const IMAGE_SUBJECT_TYPES = ["person", "organization", "place", "species", "other"];
 function researchBriefSchema(sources, dateEvidenceCatalog = []) {
   const sourceId = { type: "integer", enum: sources.map((source) => source.id) };
   const sourceIds = array(sourceId, 8, 1);
@@ -173,7 +174,7 @@ function researchBriefSchema(sources, dateEvidenceCatalog = []) {
         ? { anyOf: [object({ evidenceId: { type: "string", enum: dateEvidenceCatalog.map((entry) => entry.id) } }), { type: "null" }] }
         : { type: "null" },
       evidenceStatus: { type: "string", enum: ["announced", "reported", "disputed", "uncertain"] },
-      imageSubjects: array(text(120), 3),
+      imageSubjects: array(object({ title: text(120), type: { type: "string", enum: IMAGE_SUBJECT_TYPES } }), 3),
     }), MAX_METABLOOM_RESEARCH_BRIEF_ITEMS),
     sourceDetails: array(object({ sourceId, publisher: text(120), publishedDate: optionalDateSchema,
       dateEvidence: text(600), sourceType: { type: "string", enum: ["official", "reporting", "syndicated", "analysis", "unknown"] },
@@ -191,7 +192,7 @@ const briefInstructions = [
   "dateEvidence selects a supplied dateEvidenceCatalog entry by evidenceId, or is null. Each entry contains a host-copied excerpt, its explicit date and supporting canonical sourceId. Select only the entry that supports the specific development in this item's headline and summary, and include that sourceId in the item's sourceIds. The host copies the selected date and exact excerpt into the result; do not retype them, create IDs, return developmentDate or dateBasis fields, or select a different claim from the same publisher merely because its date fits. A faithful cited paraphrase is eligible; no original-webpage quotation or original publication date is required. If no supplied entry supports this development, select null. Never infer a date from the requested interval, a source ID or another nearby event.",
   "The catalog establishes consistency with the supplied research, not independent confirmation of the original source. Compare its excerpt with the whole report before selecting it. The eligible date is when the specific actual development or announcement happened, not when older background was published or discussed, and not a future scheduled milestone. A Monday article about Sunday's result does not make that result a Monday event; a separately supported Monday objection or certification is a different development. A planned trip or a statement that someone is heading to a place is not evidence that the trip was completed. Distinguish a present announcement from its scheduled future event and keep scheduledDate separate. Never rewrite an older result, a plan or ambiguous timing as a completed event today. Navigation, wrapper, copyright, crawl and unrelated page-update dates remain ineligible.",
   "sourceDetails describes only sources used by the selected items. publishedDate is an explicitly supported original article/publication date, not a wrapper, crawl, copyright or unrelated update date. Its dateEvidence copies the supporting excerpt from the cited research report; an attributed paraphrase in the report is sufficient and no original-webpage quotation is required. Use dateBasis=article-publication only for that support; otherwise publishedDate=null, dateEvidence='', dateBasis=unknown. A missing publication date does not invalidate an independently supported development date. If the publisher is not identified in the supplied evidence or canonical title, use an empty string. Do not infer publication dates from URLs. Source classification describes the cited material; it is not a certification that it is true.",
-  "imageSubjects lists up to three clearly photographable public subjects for the item, each as an exact English Wikipedia article title, from most specific to broadest. Start with what the story is about (a well-known public figure, organization, building, vehicle, event or object), then a broader fallback such as the place where it happened or the general topic (for example [\"Pan American Health Organization\", \"Measles\", \"Mexico\"] or [\"Federal Aviation Administration\", \"Boeing 737 MAX\"]). Countries, cities, diseases, species and widely known organizations usually have a free photo, so include one when it fits. The host uses these only to find one freely licensed related photo when no cited article offers one; they are never evidence and never shown as a claim. Never list a private individual, a minor, a crime victim, a reporter, or a person who is not a public figure. Use an empty array when nothing fits.",
+  "imageSubjects lists up to three clearly photographable public subjects for the item, from most specific to broadest. title is the exact English Wikipedia article title and type says what the story means by it (place covers countries, regions, cities and buildings; other covers events, objects, diseases and topics). Start with what the story is about (a well-known public figure, organization, building, vehicle, event or object), then a broader fallback such as the place where it happened or the general topic (for example \"Pan American Health Organization\" as organization, \"Measles\" as other, \"Mexico\" as place). A name can belong to several articles: use the qualified title of the one the story means (\"Georgia (country)\", not \"Georgia\"), and if a small or obscure place may not have its own article, use its province or the nearest major city instead (a country article often leads with a flag, which is not a photo). Cities, diseases, species and widely known organizations usually have a free photo, so include one when it fits. The host uses these only to find one freely licensed related photo when no cited article offers one; they are never evidence and never shown as a claim. Never list a private individual, a minor, a crime victim, a reporter, or a person who is not a public figure. Use an empty array when nothing fits.",
   "Write reader-facing limitations about actual evidence gaps and domain uncertainty. Do not mention JSON fields, schema names, null values, report.notes, report.sources, dateBasis, developmentDate, the formatter, or internal generation steps. Do not claim to have covered a requested number if fewer eligible items are available.",
 ].join("\n\n");
 
@@ -380,7 +381,12 @@ const ITEM_KEYS = ["headline", "summary", "sourceIds", "background", "whyItMatte
   "watchNext", "scheduledDate", "dateEvidence", "evidenceStatus"];
 // A subject is only a lookup phrase for an optional related photo. It never
 // reaches the presentation, and anything that is not a short plain name is dropped.
-const imageSubjectList = (value) => (Array.isArray(value) ? value : [value]).slice(0, 3).map(imageSubjectText).filter(Boolean);
+// Older output is a bare title, which carries no type to check.
+const imageSubjectList = (value) => (Array.isArray(value) ? value : [value]).slice(0, 3).map((entry) => {
+  const typed = entry && typeof entry === "object";
+  const title = imageSubjectText(typed ? entry.title : entry);
+  return title && { title, type: typed && IMAGE_SUBJECT_TYPES.includes(entry.type) ? entry.type : null };
+}).filter(Boolean);
 const imageSubjectText = (value) => typeof value === "string" && value.trim().length <= 120
   && !hasUrl(value) && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(value) ? value.trim() : "";
 

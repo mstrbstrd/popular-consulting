@@ -74,25 +74,41 @@ async function readApi(params, { signal, fetchImpl }) {
   try { return JSON.parse(body); } catch { throw searchError('image_api_json'); }
 }
 
+const matchesSubjectType = (page, type) => {
+  const located = Array.isArray(page.coordinates) && page.coordinates.length > 0;
+  if (type === 'place') return located;
+  return !(located && (type === 'person' || type === 'species'));
+};
+
 // Returns { found: false } when no suitable free image exists, or a frozen
 // record with the host-selected page, raster, dimensions and attribution.
-async function findMetabloomImage(subject, { signal, fetchImpl = globalThis.fetch } = {}) {
+//
+// By default the subject is a search phrase and the best match wins. With
+// `exact`, it must be an article's own title or a redirect to it, so a page
+// without a photo never yields a different article's photo. `type` then rules
+// out a namesake: a place has coordinates, a person or species does not (the
+// town of Tachina, Ecuador, is not the fly genus Tachina).
+async function findMetabloomImage(subject, { signal, exact = false, type = null, fetchImpl = globalThis.fetch } = {}) {
   const query = text(subject, 200);
   if (!query) throw searchError('image_subject');
+  // `|` separates several titles in this API and is never part of one.
+  if (exact && query.includes('|')) return { found: false };
   const controller = new AbortController(), abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) controller.abort();
   const timer = setTimeout(abort, IMAGE_SEARCH_TIMEOUT_MS); timer.unref?.();
   const options = { signal: controller.signal, fetchImpl };
   try {
-    const search = await readApi({ action: 'query', generator: 'search', gsrsearch: query, gsrnamespace: '0', gsrlimit: '3',
-      prop: 'pageimages|info|pageprops', piprop: 'thumbnail|name', pithumbsize: String(IMAGE_WIDTH), pilicense: 'free',
+    const search = await readApi({ action: 'query',
+      ...(exact ? { titles: query } : { generator: 'search', gsrsearch: query, gsrnamespace: '0', gsrlimit: '3' }),
+      prop: exact ? 'pageimages|info|pageprops|coordinates' : 'pageimages|info|pageprops', piprop: 'thumbnail|name', pithumbsize: String(IMAGE_WIDTH), pilicense: 'free',
       ppprop: 'disambiguation', inprop: 'url', redirects: '1' }, options);
     const pages = Array.isArray(search?.query?.pages) ? search.query.pages : [];
     const page = pages.filter(item => item && typeof item === 'object'
       // The API marks disambiguation pages with an empty-string property.
       && !Object.prototype.hasOwnProperty.call(item.pageprops || {}, 'disambiguation')
-      && typeof item.pageimage === 'string' && item.thumbnail && Number.isSafeInteger(item.index))
+      && typeof item.pageimage === 'string' && item.thumbnail
+      && (exact ? item.ns === 0 && matchesSubjectType(item, type) : Number.isSafeInteger(item.index)))
       .sort((a, b) => a.index - b.index)[0];
     if (!page) return { found: false };
     const pageUrl = httpsUrl(page.fullurl, ['wikipedia.org']);

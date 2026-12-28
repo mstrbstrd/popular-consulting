@@ -621,6 +621,8 @@ test("the replacement writer makes exactly one bounded provider request with no 
   assert.match(calls[0].body.instructions, /up to two additional items after the requested ones/);
   assert.match(calls[0].body.instructions, /title is a short editorial headline/);
   assert.match(calls[0].body.instructions, /imageSubjects lists up to three clearly photographable public subjects/);
+  assert.match(calls[0].body.instructions, /A name can belong to several articles: use the qualified title/);
+  assert.deepEqual(calls[0].body.text.format.schema.properties.items.items.properties.imageSubjects.items.required, ["title", "type"]);
   assert.match(calls[0].body.input[0].content, /World coverage/);
   const data = JSON.parse(calls[0].body.input.at(-1).content);
   assert.equal(data.temporalContext.localDate, "2026-10-23");
@@ -782,20 +784,22 @@ test("the research pass receives the same local date evidence instructions witho
 test("image subjects are ordered lookup candidates aligned with the delivered items and never enter the presentation", () => {
   const value = referenceCandidate(candidate());
   value.items = value.items.map((entry, index) => ({ ...entry, imageSubjects: [
-    ["Agency One", "Measles", "Mexico", "Extra"], ["https://example.com/not-a-name", "Vancouver"], [" "]][index] }));
+    [{ title: "Agency One", type: "organization" }, { title: " Measles ", type: "other" }, { title: "Mexico", type: "place" },
+      { title: "Extra", type: "other" }], [{ title: "https://example.com/not-a-name", type: "other" }, { title: "Vancouver", type: "unlisted" }], [null, " "]][index] }));
   let subjects;
   const result = extractMetabloomResearchBrief(value, { report: report(), temporalContext: context("Top 2 news events today"),
     onImageSubjects: (list) => { subjects = list; } });
   assert.equal(result.items.length, 2);
   assert.ok(result.items.every((entry) => !Object.hasOwn(entry, "imageSubjects")));
-  assert.deepEqual(subjects, [["Agency One", "Measles", "Mexico"], ["Vancouver"]]);
+  assert.deepEqual(subjects, [[{ title: "Agency One", type: "organization" }, { title: "Measles", type: "other" },
+    { title: "Mexico", type: "place" }], [{ title: "Vancouver", type: null }]]);
   // Older output with one subject, or none, remains valid.
   const single = referenceCandidate(candidate());
   single.items = single.items.map((entry) => ({ ...entry, imageSubject: "Agency One" }));
   let legacySingle;
   extractMetabloomResearchBrief(single, { report: report(), temporalContext: context(),
     onImageSubjects: (list) => { legacySingle = list; } });
-  assert.deepEqual(legacySingle, [["Agency One"], ["Agency One"], ["Agency One"]]);
+  assert.deepEqual(legacySingle, Array.from({ length: 3 }, () => [{ title: "Agency One", type: null }]));
   let legacy;
   extractMetabloomResearchBrief(referenceCandidate(candidate()), { report: report(), temporalContext: context(),
     onImageSubjects: (list) => { legacy = list; } });
