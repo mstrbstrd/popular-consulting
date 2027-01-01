@@ -36,12 +36,20 @@ function arrange(c, seed) {
 }
 
 function scenarios(suite) {
-  const cases = suite === 'replay' ? replay : suite === 'validation'
-    ? [...require('./validation-personal.json'), ...require('./validation-work.json')]
-    : [...require('./personal.json'), ...require('./work.json')];
-  assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
-  assert.equal(new Set(cases.map(c => JSON.stringify([c.query, c.texts]))).size, cases.length);
-  return cases.map((c, i) => arrange(c, 7919 * (i + (suite === 'validation' ? 317 : 1))));
+  // Pin each suite's seed range to preserve all prior transcript layouts.
+  const suites = {
+    replay: { offset: 1, load: () => replay },
+    fresh: { offset: 1, load: () => [...require('./personal.json'), ...require('./work.json')] },
+    validation: { offset: 317, load: () => [...require('./validation-personal.json'), ...require('./validation-work.json')] },
+    'v6-challenge': { offset: 527, load: () => require('./v6-challenge.json') },
+    'v6-final': { offset: 627, load: () => require('./v6-final.json') },
+  };
+  assert(Object.hasOwn(suites, suite), 'Unknown Recall suite');
+  const { offset, load } = suites[suite];
+  const rows = load();
+  assert.equal(new Set(rows.map(c => c.id)).size, rows.length);
+  assert.equal(new Set(rows.map(c => JSON.stringify([c.query, c.texts]))).size, rows.length);
+  return rows.map((c, i) => arrange(c, 7919 * (i + offset)));
 }
 
 module.exports = { scenarios };

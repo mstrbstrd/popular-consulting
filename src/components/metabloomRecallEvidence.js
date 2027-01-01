@@ -1,11 +1,21 @@
-// V5. Similarity proposes sources for inspection. Only explicit evidence in
+const { readRecord } = require('./metabloomRecallReflection');
+// Similarity proposes sources for inspection. Only explicit evidence in
 // the original messages can verify a link. Never infer which statement is true.
 const change = /\b(?:cancel|shifted|pushed|delay(?:ed)?|skip|misread|wrong|mix[ -]?up|mistake|replace|change|swapping|moving|messed up|hold (?:on|up)|final word|turns out|got (?:it|that) wrong|meant|read (?:it|that) wrong|no more|rather than|on second thought|back (?:on|to)|swap|make (?:it|that)|scrap|disregard|actually)\b/i;
 const uncertain = /\b(?:suppose|imagine|hypothetically|considering|tentative(?:ly)?|rumou?r|unsure|not sure|would|should we|may (?:still|now)|never mind|no change|unchanged|has not|have not|is not|was not|unconfirmed|pending|proposed|for example|as an example|draft only)\b/i;
-const reschedule = /\b(?:pushed|moved|moving|rescheduled|postponed|shifted|delayed|switched)\b.{0,36}\b(?:to|until|from)\b/i;
+const reschedule = /\b(?:push(?:ed)?|moved|moves|moving|move the|rescheduled|postponed|shifted|shift the|delayed|switched)\b.{0,36}\b(?:to|until|from)\b/i;
+// A reversal, handover or replacement may not use an explicit correction
+// marker. Only use these weaker cues with independent subject evidence.
+const handover = /\b(?:(?:hand(?:ed|ing)?|pass(?:ed)?) .{0,42}\b(?:over|to)|(?:take|taking|took) over|resigned|transfer(?:red)?|reassign(?:ed)?)\b/i;
+const transition = /\b(?:revert(?:ed)?|reversed|restored|withdr(?:aw|ew)|call(?:ed|ing)? off|replac(?:ing|es)|ran out|sold out|in (?:its|their|his|her) place|reopen(?:ed|ing)?|typo|out of date|backwards|final (?:choice|decision)|mark (?:it|the)|renamed?|lock in|add .{0,30}back|as originally planned)\b/i;
+const adjustment = /\b(?:raise[ds]?|lowered|bump(?:ed)?|narrowed|increase[ds]?|decrease[ds]?|cut (?:it|the)|(?:down|up) to|bring .{0,32}forward|approved|rejected|against|switching|clarified|confirmed|again|this time|in the end)\b/i;
+const numbers = new Set(('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen '
+  + 'fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand').split(' '));
+const quantity = word => numbers.has(word) || /^\d+(?:st|nd|rd|th)?$/.test(word);
+const proposal = /\b(?:wish|hoping|drafting|waiting (?:on|for|to)|talks are ongoing|would like|obsolete|hypothetical|proposal only|not yet approved)\b/i;
 
 function unsure(item) {
-  return item.tentative || item.denied || uncertain.test(item.note.text);
+  return item.tentative || item.denied || uncertain.test(item.note.text) || proposal.test(item.note.text);
 }
 
 function similarity(a, b) {
@@ -35,18 +45,29 @@ function identity(item, topics) {
 // Only compare a dimension present in the search and the original. A message
 // explicitly mentioning both alternatives can itself describe a switch.
 const dimensions = [
-  ['height', 'width', 'depth', 'length', 'weight', 'volume'],
+  ['height', 'width', 'depth', 'length', 'weight', 'volume', 'diameter', 'radius', 'circumference'],
+  ['rent', 'insurance', 'utilities', 'maintenance', 'mortgage'],
+  ['total', 'subtotal', 'deposit', 'balance', 'tax', 'interest'],
   ['quantity', 'price', 'amount'],
   ['arrival', 'departure'],
   ['morning', 'afternoon', 'evening', 'night'],
   ['north', 'south', 'east', 'west', 'ne', 'nw', 'se', 'sw'],
   ['front', 'back'], ['member', 'nonmember'],
   ['rehearsal', 'launch'], ['start', 'end', 'duration'],
+  ['first', 'second', 'third', 'fourth'], ['breakfast', 'lunch', 'dinner'],
+  ['foreground', 'background'], ['junior', 'senior'], ['opening', 'closing', 'inspection'],
+  ['adult', 'child'],
+  ['daily', 'weekly', 'monthly', 'annual', 'season'],
+  ['northbound', 'southbound', 'eastbound', 'westbound'],
 ];
 const facetAliases = new Map([
   ['eastern', 'east'], ['western', 'west'], ['northern', 'north'], ['southern', 'south'],
   ['members', 'member'], ['nonmembers', 'nonmember'], ['arriving', 'arrival'], ['arrive', 'arrival'],
   ['ends', 'end'], ['finishes', 'end'], ['count', 'quantity'], ['length', 'duration'],
+  ['high', 'height'], ['tall', 'height'], ['wide', 'width'], ['deep', 'depth'],
+  ['rental', 'rent'], ['taxes', 'tax'], ['downpayment', 'deposit'],
+  ['matinee', 'afternoon'], ['text', 'foreground'], ['day', 'daily'],
+  ['adults', 'adult'], ['children', 'child'], ['kids', 'child'], ['kid', 'child'],
 ]);
 function facets(words) {
   const result = new Set(words);
@@ -72,6 +93,10 @@ function differentSubject(source, item, query) {
 }
 
 function reversedRoles(first, second) {
+  // "My reservation" and "my daughter's reservation" share every keyword.
+  const relative = /^my (?:son|daughter|partner|child|mother|father|wife|husband|brother|sister|friend|colleague)\b/;
+  if (/^my\b/i.test(first) && /^my\b/i.test(second)
+    && first.toLowerCase().match(relative)?.[0] !== second.toLowerCase().match(relative)?.[0]) return true;
   // Opposite directions of the same relation, e.g. a transfer between
   // two people, can have perfect word overlap.
   const directed = /\b(\p{L}+)\s+(owes|paid|sent|called|invited|hired)\s+(\p{L}+)\b/iu;
@@ -102,7 +127,10 @@ function conflicts(source, item, topics, index, profiles) {
     && !(reschedule.test(item.note.text) && item.facts.date && source.facts.date)) return true;
   for (const word of topics) {
     if (item.words.has(word) || !source.words.has(word)) continue;
-    if (/^\d+$/.test(word)) return true;
+    // A quantity named in the search can be an identity, such as a shoe
+    // size. A different quantity alone cannot justify merging the plans.
+    if (/^\d+$/.test(word) || (numbers.has(word) && item.tokens.some(quantity)
+      && !item.revision && !change.test(item.note.text))) return true;
     // Compare adjacent modifiers before a common noun, e.g. two variants
     // of a product. An adjective elsewhere in a sentence isn't a conflict.
     const noun = source.tokens[source.tokens.indexOf(word) + 1];
@@ -114,49 +142,42 @@ function conflicts(source, item, topics, index, profiles) {
   return false;
 }
 
-// Accept a single, positive assertion about one named field. A reference
-// elsewhere in the sentence, an incidental price or a second clause cannot
-// establish a correction. The verified label concerns the link, not truth.
-const assertion = /^(?:(?:correction|update|actually)[.,:]?\s+)?(?:the )?(?:invoice|bill|order|case|ticket|project)\s*(?:(?:number|no\.?)\s*)?#?\s*(?:[a-z]+[-/]?)?\d[\w/-]*\s+(?:(total|amount|price|deadline|due date|time|status)\s+)?(?:(?:is|was|has been|starts?|moved|changed|revised|rescheduled)\s+)?(?:(due)\s+)?(?:(?:now|back to|to|at|on)\s+){0,2}(.+?)\.?$/i;
-const values = {
-  amount: /^(?:(?:cad|usd|eur|gbp)\s*[$£€]?|[$£€])\s*\d+(?:,\d{3})*(?:\.\d+)?(?:\s*(?:cad|usd|eur|gbp))?$/i,
-  date: /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{4}-\d\d-\d\d|[a-z]{3,9} \d{1,2}(?:,? \d{4})?)$/i,
-  time: /^(?:(?:\d{1,2}:\d\d|\d{1,2})\s*(?:am|pm)?|noon|midnight)$/i,
-  status: /^(?:confirmed|cancell?ed)$/i,
-};
+// Later messages sometimes use just the case code. Never treat a price, a
+// partial ID or a code reused for another kind of record as the same subject.
+function bareReference(source, item, indexed, profiles) {
+  const ref = source.reference;
+  if (!ref?.kind || item.reference || profiles.get(item).labels.length || !/^[a-z]+[-/]?\d[\w-]*$/.test(ref.id)) return false;
+  if (!/\b(?:transfer(?:red)?|(?:re)?open(?:ed|ing)?|close[ds]?|(?:re)?assign(?:ed)?|resolve[ds]?|escalated|cancelled|canceled)\b/i.test(item.note.text)) return false;
+  const codes = item.note.text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_/-]+/gu) || [];
+  return codes.includes(ref.id) && !codes.some(code => /\d/.test(code) && code !== ref.id)
+    && !indexed.some(other => other.reference?.id === ref.id && other.reference.kind && other.reference.kind !== ref.kind);
+}
 
+// Share the same record, field and currency boundaries with reflection.
 function history(ordered, links) {
   const seen = new Map();
   for (const item of ordered) {
-    const ref = item.reference;
-    if (!ref?.kind || unsure(item)) continue;
-    const match = assertion.exec(item.note.text.trim().toLowerCase());
-    if (!match) continue;
-    const [, label, due, value] = match;
-    const field = Object.keys(values).find(k => item.facts[k] !== undefined && values[k].test(value));
-    if (!field || (due && field !== 'date' && field !== 'time')) continue;
-    if (label && !({ amount: ['total', 'amount', 'price'], date: ['deadline', 'due date'],
-      time: ['time', 'deadline'], status: ['status'] })[field].includes(label)) continue;
-    const unit = field === 'amount' ? item.facts.amount.split(':')[0] : '';
-    const key = [ref.kind, ref.id, label === 'price' ? label : field, unit].join(':');
+    const claim = readRecord(item.note.text);
+    if (!claim || unsure(item)) continue;
+    const { key, field, value } = claim;
     const prior = seen.get(key) || [];
     const previous = prior[prior.length - 1];
     const link = links.find(l => l.to === item.note.id);
-    if (previous && link?.reason === 'reference' && item.revision && previous.facts[field] !== item.facts[field]) {
-      const restored = prior.slice().reverse().find(n => n.facts[field] === item.facts[field]);
+    if (previous && link?.reason === 'reference' && claim.revised && previous.value !== value) {
+      const restored = prior.slice().reverse().find(n => n.value === value);
       link.verified = true;
       link.from = previous.note.id;
       link.field = field;
       if (restored) link.restored = restored.note.id;
     }
-    prior.push(item);
+    prior.push({ value, note: item.note });
     seen.set(key, prior);
   }
 }
 
 function validSemantic(value, count) {
   const valid = vector => (vector instanceof Float32Array || Array.isArray(vector))
-    && vector.length === 384 && Math.abs(Math.hypot(...vector) - 1) < 0.001;
+    && vector.length === 384 && vector.every(Number.isFinite) && Math.abs(Math.hypot(...vector) - 1) < 0.001;
   return Array.isArray(value?.vectors) && value.vectors.length === count
     && valid(value.queryVector) && Array.from(value.vectors).every(valid);
 }
@@ -174,7 +195,7 @@ function reviewEvidence({ indexed, ordered, unresolved, topics, index, semantic,
   // comparison. Follow existing links, never a coincidental value in the chat.
   const byId = new Map(ordered.map(item => [item.note.id, item]));
   for (const link of links) {
-    if (link.verified) continue;
+    if (link.verified || link.reason === 'reference') continue;
     const item = byId.get(link.to), previous = byId.get(link.from);
     const fields = differences(previous, item);
     let earlier = links.find(l => l.to === link.from);
@@ -204,11 +225,26 @@ function reviewEvidence({ indexed, ordered, unresolved, topics, index, semantic,
     const score = Math.max(best.score, similarity(vector, semantic.queryVector));
     if (score < 0.32 || best.score < 0.2) continue;
     const source = best.source;
-    if (differentSubject(source, item, query) || conflicts(source, item, topics, index, profiles)) continue;
+    if (differentSubject(source, item, query)) continue;
+    if (!unsure(item) && score >= 0.49 && bareReference(source, item, indexed, profiles)) {
+      candidates.push({ source, item, score, shared: [source.reference.id] });
+      continue;
+    }
+    if (conflicts(source, item, topics, index, profiles)) continue;
     const shared = [...source.details].filter(w => item.details.has(w));
-    const revised = item.revision || change.test(item.note.text);
-    if (unsure(item) && !change.test(item.note.text) && !differences(source, item).length) continue;
-    if (!revised && !(shared.length >= 2 && differences(source, item).length)) continue;
+    const changed = differences(source, item).length > 0;
+    const revised = item.revision || change.test(item.note.text) || reschedule.test(item.note.text);
+    // A changed quantity alone is particularly easy to match against a
+    // parallel plan. Require both a shared query detail and source similarity.
+    const quantified = source.tokens.some(quantity) && item.tokens.some(w => quantity(w) && !source.words.has(w));
+    const grounded = !unsure(item) && shared.some(w => topics.includes(w)) && best.score >= 0.4
+      && !/\b(?:also|as well|another|separate)\b/i.test(item.note.text)
+      && !index.competing(source, item, topics)
+      && profiles.get(source).names.every(w => !topics.includes(w) || item.words.has(w))
+      && (transition.test(item.note.text) || handover.test(item.note.text)
+        || (best.score >= 0.52 && (changed || quantified || adjustment.test(item.note.text))));
+    if (unsure(item) && !change.test(item.note.text) && !changed) continue;
+    if (!revised && !grounded && !(shared.length >= 2 && changed)) continue;
     if (!shared.length && (score < 0.49 || !revised)) continue;
     // A single shared owner (or supplier) is weak evidence when the query
     // identifies a specific activity that has disappeared from the update.

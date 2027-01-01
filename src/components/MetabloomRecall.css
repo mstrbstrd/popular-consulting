@@ -107,3 +107,52 @@
   color: var(--aetheris-ink);
 }
 .metabloom-recall__progress { margin-bottom: 4px; }
+
+.metabloom-recall__review, .metabloom-recall__check, .metabloom-recall__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.metabloom-recall__review small {
+  display: block;
+  color: var(--aetheris-ink-2);
+  font-size: 13px;
+}
+.metabloom-recall__review small:empty { display: none; }
+.metabloom-recall__history, .metabloom-recall__entry + .metabloom-recall__entry {
+  border-top: 1px solid var(--aetheris-line);
+}
+.metabloom-recall__history summary { font-weight: 600; }
+.metabloom-recall__history summary small { font-weight: 400; }
+.metabloom-recall__entry, .metabloom-recall__check { padding: 10px 0; }
+.metabloom-recall__entry blockquote { white-space: pre-wrap; }
+.metabloom-recall__review .metabloom-recall__verdict {
+  border-inline-start: 3px solid var(--aetheris-teal);
+  padding-inline-start: 8px;
+  font-weight: 600;
+}
+.metabloom-recall__sources { display: flex; flex-wrap: wrap; gap: 6px; }
+.orb-page .metabloom-reactions .metabloom-recall__review button {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+}
+.orb-page .metabloom-reactions .metabloom-recall__review button[aria-pressed="true"] {
+  border-color: var(--aetheris-teal);
+  background: var(--aetheris-teal-soft);
+  color: var(--aetheris-ink);
+}
+.metabloom-recall__history summary:focus-visible, .metabloom-recall__review button:focus-visible {
+  outline: 2px solid var(--aetheris-teal);
+  outline-offset: -2px;
+}
+.metabloom-recall__check pre {
+  padding: 8px;
+  background: var(--aetheris-glass-panel-raised);
+  border-radius: var(--aetheris-radius-md);
+  font: 400 12px/1.5 var(--aetheris-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

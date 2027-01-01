@@ -53,3 +53,7 @@ yarn-error.log*
 
 # Copied from pinned npm dependencies for the local Recall worker.
 /public/static/recall/v1/runtime/
+
+# Locally exported Orb Recall checks contain private subjects and values.
+*.recall-check*.json
+/.recall-private/

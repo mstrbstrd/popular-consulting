@@ -1,0 +1,1171 @@
+[
+  {
+    "id": "Z001",
+    "type": "correction",
+    "query": "Oriole press embargo",
+    "texts": [
+      "The Oriole press embargo lifts at 6 am Pacific.",
+      "My bad, I gave you the west coast zone for Oriole. The release can go public at six Eastern."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "timezone"
+  },
+  {
+    "id": "Z002",
+    "type": "correction",
+    "query": "stroller wheels",
+    "texts": [
+      "We need two replacement stroller wheels.",
+      "The repair counter quoted forty dollars for each wheel.",
+      "Actually only the left caster on the pushchair needs changing. Buy one."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "count versus cost"
+  },
+  {
+    "id": "Z003",
+    "type": "correction",
+    "query": "Blue Room soundcheck",
+    "texts": [
+      "The Blue Room soundcheck starts at 4 pm.",
+      "The Blue Moon bar will do a line check at 5 pm.",
+      "The Blue Room engineer had to take a second gig. Have the players plugged in there by three instead."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "venue owner"
+  },
+  {
+    "id": "Z004",
+    "type": "correction",
+    "query": "lilac wedding favours",
+    "texts": [
+      "I ordered 40 boxes of lilac wedding favours.",
+      "The shop counts the lavender sachets in sets of four. Cut the favour order to ten boxes to get forty."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "pack size"
+  },
+  {
+    "id": "Z005",
+    "type": "correction",
+    "query": "overnight depot key",
+    "texts": [
+      "The overnight depot key stays with the foreman.",
+      "An email came from operations. The night shift lead has to hand the depot keys to security before leaving now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "responsibility"
+  },
+  {
+    "id": "Z006",
+    "type": "correction",
+    "query": "Beacon invoices rounding",
+    "texts": [
+      "For Beacon invoices, round sales tax on each item.",
+      "We are keeping line item rounding for the Bistro account.",
+      "Correction for Beacon only. Calculate tax once on the invoice subtotal and then round to two decimals."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "policy scope"
+  },
+  {
+    "id": "Z007",
+    "type": "correction",
+    "query": "Order 237 price",
+    "texts": [
+      "Order 237 price is EUR 1,450.",
+      "Order 273 price is EUR 1,540.",
+      "Actually, order 237 price is EUR 1,405."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "currency"
+  },
+  {
+    "id": "Z008",
+    "type": "correction",
+    "query": "Ada skate hire",
+    "texts": [
+      "Ada wants size 7 for skate hire.",
+      "I was looking at Bea's shoe size. Ada takes a six in rental skates."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "different owner"
+  },
+  {
+    "id": "Z009",
+    "type": "correction",
+    "query": "grant committee quorum",
+    "texts": [
+      "The grant committee quorum is one third of voting members.",
+      "Our secretary found the latest bylaws. We need half of the grant panel present to vote."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "ratio"
+  },
+  {
+    "id": "Z010",
+    "type": "correction",
+    "query": "piano stem export",
+    "texts": [
+      "The piano stem export should include the room reverb.",
+      "Keep that room sound on the violin track too.",
+      "The mix engineer wants the keys printed dry after all. Leave the piano ambience on a separate track."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "signal path"
+  },
+  {
+    "id": "Z011",
+    "type": "correction",
+    "query": "Harrow courier insurance",
+    "texts": [
+      "Harrow courier insurance covers parcels up to $300.",
+      "The premium for Harrow is $6 per parcel.",
+      "Misread the coverage table. Harrow will reimburse as much as $3,000 for lost packages."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "cost versus limit"
+  },
+  {
+    "id": "Z012",
+    "type": "correction",
+    "query": "tent lot 804",
+    "texts": [
+      "Tent lot 804 goes to the scout hall.",
+      "The labels for lot 804 were put on the wrong pallet. Divert those tents to the flood relief warehouse."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "leading digits"
+  },
+  {
+    "id": "Z013",
+    "type": "correction",
+    "query": "Inez gallery talk",
+    "texts": [
+      "Inez is giving the gallery talk during lunch on Sunday.",
+      "The museum emailed to say Inez lost her voice. Cross the lunchtime talk off Sunday's programme."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "cancellation"
+  },
+  {
+    "id": "Z014",
+    "type": "correction",
+    "query": "shipping manifest format",
+    "texts": [
+      "Use A4 for the shipping manifest printout.",
+      "The warehouse labels fit US letter paper.",
+      "Receiving in Oakport can't feed metric sheets. Send the packing manifest on letter stock instead."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "export"
+  },
+  {
+    "id": "Z015",
+    "type": "correction",
+    "query": "Celia lunch allowance",
+    "texts": [
+      "Celia gets a lunch allowance of $45 a day.",
+      "Payroll confirmed the meal benefit for Celia. That forty five is per week, sorry."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "budget period"
+  },
+  {
+    "id": "Z016",
+    "type": "correction",
+    "query": "rehearsal 42 room",
+    "texts": [
+      "Rehearsal 42 will be in room 24.",
+      "The director moved our forty-second run through to the black box studio."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "ordinal versus location"
+  },
+  {
+    "id": "Z017",
+    "type": "correction",
+    "query": "Westbrook guest rooms",
+    "texts": [
+      "We reserved the Westbrook guest rooms for four nights.",
+      "The rooms at Eastbrook are for one night.",
+      "Change of plans for Westbrook. Everyone leaves the inn a day early, so we only need three nights."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "duration"
+  },
+  {
+    "id": "Z018",
+    "type": "correction",
+    "query": "jury film subtitles",
+    "texts": [
+      "I want English subtitles on the jury film.",
+      "The festival has bilingual judges this year. Burn in Spanish captions for the jury copy instead."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "language"
+  },
+  {
+    "id": "Z019",
+    "type": "correction",
+    "query": "Case 606 deadline",
+    "texts": [
+      "Case 606 deadline is February 28.",
+      "Correction. Case 606 deadline is now March 3."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "reschedule"
+  },
+  {
+    "id": "Z020",
+    "type": "correction",
+    "query": "network cabinet clearance",
+    "texts": [
+      "Allow 75 cm clearance behind the network cabinet.",
+      "Leave a metre free at the front of the rack.",
+      "The installer needs 90 cm of space at the rear of the network cabinet now."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "dimension"
+  },
+  {
+    "id": "Z021",
+    "type": "correction",
+    "query": "Beetle class snack",
+    "texts": [
+      "I'm bringing blueberry muffins for the Beetle class snack.",
+      "The teacher said to skip baking and bring fruit for the Beetles. I'll take pears."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "ingredient"
+  },
+  {
+    "id": "Z022",
+    "type": "correction",
+    "query": "winter coat zipper",
+    "texts": [
+      "I measured the zipper on the winter coat at 70 centimetres.",
+      "The tailor measured from the metal stops instead of the ends of the tape. Get a 65 cm zip for that parka."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "repair"
+  },
+  {
+    "id": "Z023",
+    "type": "correction",
+    "query": "Tern radio sponsorship",
+    "texts": [
+      "Tern radio sponsorship covers the morning weather on weekdays.",
+      "The Sunday weather slot goes to Tern's competitor.",
+      "The station has shifted Tern's weekday credit to the drive home forecast."
+    ],
+    "required": [
+      0,
+      2
+    ],
+    "category": "schedule"
+  },
+  {
+    "id": "Z024",
+    "type": "correction",
+    "query": "Onyx test environment",
+    "texts": [
+      "Allow interns to edit sample orders in the Onyx test environment.",
+      "The training lead withdrew write access for interns in the Onyx sandbox. They can only view orders now."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "permission"
+  },
+  {
+    "id": "Z025",
+    "type": "correction",
+    "query": "invoice C7 amount",
+    "texts": [
+      "Invoice C7 amount is $92.",
+      "Correction to the transcribed statement. C7 is a credit of $92, not a charge."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "negative adjustment"
+  },
+  {
+    "id": "Z026",
+    "type": "correction",
+    "query": "cedar skiff name",
+    "texts": [
+      "The cedar skiff's name is Paper Heron.",
+      "I copied the boat's lettering wrong. Her name is Pepper Heron."
+    ],
+    "required": [
+      0,
+      1
+    ],
+    "category": "spelling"
+  },
+  {
+    "id": "Z027",
+    "type": "chain",
+    "query": "Freya birthday cake",
+    "texts": [
+      "Freya requested a lemon birthday cake.",
+      "She tried the cocoa sample, so switch Freya's cake order to chocolate.",
+      "Freya wants cupcakes for her birthday in the end. Get a dozen chocolate ones."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "dessert choice"
+  },
+  {
+    "id": "Z028",
+    "type": "chain",
+    "query": "printer maintenance window",
+    "texts": [
+      "The printer maintenance window begins at 5 pm.",
+      "Facilities pushed the copier service back to seven because people are staying late.",
+      "The building's network maintenance starts at 7 pm as well.",
+      "Cancel the evening printer visit. The technician is coming before opening tomorrow."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "reschedule with interruption"
+  },
+  {
+    "id": "Z029",
+    "type": "chain",
+    "query": "Weekday wharf shuttle",
+    "texts": [
+      "On weekdays the wharf shuttle starts outside the maritime museum.",
+      "The weekday bus to the pier has a new starting stop at the courthouse.",
+      "Roadworks finished. Catch the weekday shuttle at the museum again for the wharf."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "route"
+  },
+  {
+    "id": "Z030",
+    "type": "chain",
+    "query": "order 71 status",
+    "texts": [
+      "Order 71 status is confirmed.",
+      "Order 17 status is cancelled.",
+      "Update. Order 71 status is cancelled.",
+      "Correction. Order 71 status is now confirmed."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "interleaved record"
+  },
+  {
+    "id": "Z031",
+    "type": "chain",
+    "query": "orchard freezer repair",
+    "texts": [
+      "I've hired Frostline for the orchard freezer repair.",
+      "Frostline can't source that compressor. Northair will fix the orchard cold store.",
+      "Northair quoted more than the replacement costs. Stop the repair and buy a new freezer for the apples."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "vendor change"
+  },
+  {
+    "id": "Z032",
+    "type": "chain",
+    "query": "Oona grant attachment",
+    "texts": [
+      "Attach Oona's grant portfolio as one PDF.",
+      "The funder changed its portal. Oona has to upload the individual images now.",
+      "New instructions from the funder, send Oona's images as a ZIP archive."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "format"
+  },
+  {
+    "id": "Z033",
+    "type": "chain",
+    "query": "Wednesday reading circle",
+    "texts": [
+      "Wednesday reading circle meets in the atrium at 2 pm.",
+      "Move the Wednesday readers to the music room because of the echo.",
+      "The music tutor finishes at three. Start the book discussion at 3:15 pm.",
+      "Wednesday's reading group can have the atrium back. Keep the later start though."
+    ],
+    "required": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "category": "room and time"
+  },
+  {
+    "id": "Z034",
+    "type": "chain",
+    "query": "Invoice 984 total",
+    "texts": [
+      "Invoice 984 total is USD 2,100.",
+      "Correction. Invoice 984 total is USD 2,010.",
+      "Actually, invoice 984 total is USD 2,001."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "repeated correction"
+  },
+  {
+    "id": "Z035",
+    "type": "chain",
+    "query": "Rowan alley dog walk",
+    "texts": [
+      "Gabi is walking Rowan's dog in the alley at dusk.",
+      "Gabi also feeds Remi's cat at dusk.",
+      "Rowan called, his neighbour will take his dog out in the evening instead.",
+      "The neighbour is sick, so I'm back to asking Gabi to walk Rowan's dog."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "handler"
+  },
+  {
+    "id": "Z036",
+    "type": "chain",
+    "query": "plastic badge count",
+    "texts": [
+      "Order 180 plastic badges for delegates.",
+      "I forgot the speakers. Make the badge order 200.",
+      "We're printing speaker passes on card now. The plastic ones are for delegates only, return to the first count."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "reserve stock"
+  },
+  {
+    "id": "Z037",
+    "type": "chain",
+    "query": "March night rate",
+    "texts": [
+      "Set the March night rate at $125 per person for the lodge.",
+      "I have that wrong, the March rate is $125 for a whole room.",
+      "April goes up to $150 per room.",
+      "The March room price is being discounted to $110 a night."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "unit correction"
+  },
+  {
+    "id": "Z038",
+    "type": "chain",
+    "query": "Camden return train",
+    "texts": [
+      "Our Camden return train leaves at 6:50 pm.",
+      "The outbound train for Camden is running twenty minutes late.",
+      "Switch the train home from Camden to the 8:10 pm.",
+      "The later train sold out. I've booked the original 6:50 back after all."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "direction"
+  },
+  {
+    "id": "Z039",
+    "type": "chain",
+    "query": "Poppy coat pickup",
+    "texts": [
+      "Poppy will pick up my coat at the theatre box office.",
+      "They moved my missing jacket to the main lost property desk. Tell Poppy.",
+      "Poppy can't make it. Mateo will collect the coat from lost property."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "person and location"
+  },
+  {
+    "id": "Z040",
+    "type": "chain",
+    "query": "audit team folders",
+    "texts": [
+      "Give the audit team read access to the contracts folders.",
+      "The auditors need to leave comments, grant them that permission too.",
+      "Legal asked that we revoke all access to the contracts directory for the auditors."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "access"
+  },
+  {
+    "id": "Z041",
+    "type": "chain",
+    "query": "fiddle course length",
+    "texts": [
+      "The fiddle course length is ten weeks.",
+      "The instructor is shortening the folk violin classes to eight weeks.",
+      "The students voted to make up the two missed lessons, so we're back to ten weeks of fiddle."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "duration"
+  },
+  {
+    "id": "Z042",
+    "type": "chain",
+    "query": "canopy colour",
+    "texts": [
+      "Choose green for the market canopy.",
+      "Change the stall roof fabric to orange to match our logo.",
+      "Orange canvas is out of stock. The supplier proposed navy and I accepted.",
+      "Good news, they found the original green and I've switched our canopy order back."
+    ],
+    "required": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "category": "palette reversal"
+  },
+  {
+    "id": "Z043",
+    "type": "chain",
+    "query": "Leo's rugby practice",
+    "texts": [
+      "Leo's rugby practice runs on Tuesdays.",
+      "Leo has moved to the Thursday squad for rugby.",
+      "Leon also plays on Thursdays at the other school.",
+      "New note from the coach. Leo will sit out all practices until spring."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "injury change"
+  },
+  {
+    "id": "Z044",
+    "type": "chain",
+    "query": "project 268 deadline",
+    "texts": [
+      "Project 268 deadline is 2027-12-20.",
+      "Project 268 deadline moved to 2028-01-08.",
+      "Correction. Project 268 deadline is now 2028-01-18."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "shifted year"
+  },
+  {
+    "id": "Z045",
+    "type": "chain",
+    "query": "bicycle ferry fare",
+    "texts": [
+      "The bicycle ferry fare is $8 on the river crossing.",
+      "Pedestrians pay $3 to cross the same river.",
+      "The boat now carries cyclists free during bridge repairs.",
+      "The bridge reopened. Bikes cost five dollars on the ferry as of today."
+    ],
+    "required": [
+      0,
+      2,
+      3
+    ],
+    "category": "passenger category"
+  },
+  {
+    "id": "Z046",
+    "type": "chain",
+    "query": "Fenn booth registration",
+    "texts": [
+      "Fenn booth registration closes at noon Thursday.",
+      "Vendors at Fenn got an extension to Friday at noon to sign up.",
+      "The portal is down. Fenn says vendors can register their stall in person on Saturday instead."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "change of day"
+  },
+  {
+    "id": "Z047",
+    "type": "chain",
+    "query": "ticket B9 time",
+    "texts": [
+      "Ticket B9 time is 10:15 am.",
+      "Update. Ticket B9 time is 11:45 am.",
+      "Correction. Ticket B9 time is back to 10:15 am."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "time reversal"
+  },
+  {
+    "id": "Z048",
+    "type": "chain",
+    "query": "Kara guest list",
+    "texts": [
+      "Add Kara and her sister to the opening night guest list.",
+      "Kara tells me the second ticket is for her brother now.",
+      "Drop Kara's plus one altogether. She's coming to opening night alone."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "companions"
+  },
+  {
+    "id": "Z049",
+    "type": "chain",
+    "query": "June busking permit",
+    "texts": [
+      "The June busking permit lets me play at the statue.",
+      "The council changed my June spot to the arcade entrance.",
+      "The arcade complained about noise. My street music licence has been moved to the fountain for the rest of June."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "permit location"
+  },
+  {
+    "id": "Z050",
+    "type": "chain",
+    "query": "terrarium panel width",
+    "texts": [
+      "The terrarium panel width should be 48 cm.",
+      "Actually cut that glass panel 46 cm wide to leave room for the frame.",
+      "The terrarium height needs to be at least 50 cm.",
+      "The first width was right. The terrarium supplier already allowed for the frame, use 48."
+    ],
+    "required": [
+      0,
+      1,
+      3
+    ],
+    "category": "field"
+  },
+  {
+    "id": "Z051",
+    "type": "chain",
+    "query": "Cass report distribution",
+    "texts": [
+      "Send the Cass report to the partner list.",
+      "The partners only want a summary of Cass. Give the full report to Mei.",
+      "Mei transferred the review to Lou. Route the complete Cass file to Lou instead.",
+      "The transfer was reversed. Mei gets the full Cass report again."
+    ],
+    "required": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "category": "recipient"
+  },
+  {
+    "id": "Z052",
+    "type": "chain",
+    "query": "dock locker code form",
+    "texts": [
+      "Mail the dock locker code form to the harbour office.",
+      "The harbour clerk prefers a scan of the locker request by email.",
+      "The scan was rejected because the stamp wasn't clear. Take the original down to the harbour office in person."
+    ],
+    "required": [
+      0,
+      1,
+      2
+    ],
+    "category": "delivery method"
+  },
+  {
+    "id": "Z053",
+    "type": "control",
+    "query": "Zoe's account limit",
+    "texts": [
+      "Zoe's account limit is $800.",
+      "Joe's account limit has been cut to $400."
+    ],
+    "required": [
+      0
+    ],
+    "category": "owner"
+  },
+  {
+    "id": "Z054",
+    "type": "control",
+    "query": "museum print sale price",
+    "texts": [
+      "The museum print sale price is $49.",
+      "The museum print shipping price is now $12."
+    ],
+    "required": [
+      0
+    ],
+    "category": "field"
+  },
+  {
+    "id": "Z055",
+    "type": "control",
+    "query": "case 33 status",
+    "texts": [
+      "Case 33 is confirmed.",
+      "Update. Order 33 is cancelled."
+    ],
+    "required": [
+      0
+    ],
+    "category": "different kind"
+  },
+  {
+    "id": "Z056",
+    "type": "control",
+    "query": "fiddle lesson duration",
+    "texts": [
+      "The fiddle lesson duration is 45 minutes.",
+      "The fiddle lesson will now start at 4:45 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "duration versus time"
+  },
+  {
+    "id": "Z057",
+    "type": "control",
+    "query": "Malik called Dev",
+    "texts": [
+      "Malik called Dev about the flag order.",
+      "Dev called Malik about the new badges."
+    ],
+    "required": [
+      0
+    ],
+    "category": "direction"
+  },
+  {
+    "id": "Z058",
+    "type": "control",
+    "query": "Pier 3 storage fee",
+    "texts": [
+      "Pier 3 storage fee is $10 per crate.",
+      "Pier 3 loading fee just went up to $10 per hour."
+    ],
+    "required": [
+      0
+    ],
+    "category": "unit"
+  },
+  {
+    "id": "Z059",
+    "type": "control",
+    "query": "school lunch Tuesday",
+    "texts": [
+      "School lunch Tuesday is vegetable soup.",
+      "The school switched Thursday lunch to pasta."
+    ],
+    "required": [
+      0
+    ],
+    "category": "day of week"
+  },
+  {
+    "id": "Z060",
+    "type": "control",
+    "query": "Maple Grove West class size",
+    "texts": [
+      "Maple Grove West class size is limited to 18 students.",
+      "At Maple Grove East we increased the class size to 26."
+    ],
+    "required": [
+      0
+    ],
+    "category": "name prefix"
+  },
+  {
+    "id": "Z061",
+    "type": "control",
+    "query": "Green archway depth",
+    "texts": [
+      "The green archway depth is 80 cm.",
+      "The green archway height has changed to 215 cm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "geometry"
+  },
+  {
+    "id": "Z062",
+    "type": "control",
+    "query": "invoice 719 amount",
+    "texts": [
+      "Invoice 719 amount is $950.",
+      "Correction. Invoice 719-B amount is $90."
+    ],
+    "required": [
+      0
+    ],
+    "category": "related ID"
+  },
+  {
+    "id": "Z063",
+    "type": "control",
+    "query": "course fee members",
+    "texts": [
+      "The course fee for members is $15.",
+      "The course fee for nonmembers is now $30."
+    ],
+    "required": [
+      0
+    ],
+    "category": "membership tier"
+  },
+  {
+    "id": "Z064",
+    "type": "control",
+    "query": "night coach economy tickets",
+    "texts": [
+      "Night coach tickets in economy are $37.",
+      "The first class fare for the night coach just dropped to $76."
+    ],
+    "required": [
+      0
+    ],
+    "category": "ticket class"
+  },
+  {
+    "id": "Z065",
+    "type": "control",
+    "query": "carer van pickup",
+    "texts": [
+      "Carer van pickup at the clinic starts at 9 am.",
+      "The dropoff time at the clinic for the carer van changed to 5 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "route direction"
+  },
+  {
+    "id": "Z066",
+    "type": "control",
+    "query": "invoice 603 due date",
+    "texts": [
+      "Invoice 603 is due on Wednesday.",
+      "Actually, invoice 603 amount is $675."
+    ],
+    "required": [
+      0
+    ],
+    "category": "different field"
+  },
+  {
+    "id": "Z067",
+    "type": "control",
+    "query": "Hazel export file size",
+    "texts": [
+      "Hazel export file size is limited to 8 MB.",
+      "The Hazel preview image size is now 800 pixels square."
+    ],
+    "required": [
+      0
+    ],
+    "category": "file versus image"
+  },
+  {
+    "id": "Z068",
+    "type": "control",
+    "query": "senior rowing team",
+    "texts": [
+      "The senior rowing team meets at the boathouse.",
+      "Our junior rowing team has moved to the clubhouse."
+    ],
+    "required": [
+      0
+    ],
+    "category": "different squad"
+  },
+  {
+    "id": "Z069",
+    "type": "ambiguous",
+    "query": "invoice 919 total",
+    "texts": [
+      "Invoice 919 total is CAD 340.",
+      "Should we change invoice 919 total to CAD 300 before the next draft?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "suggestion"
+  },
+  {
+    "id": "Z070",
+    "type": "ambiguous",
+    "query": "Willow choir dues",
+    "texts": [
+      "Willow choir dues are $12 per month.",
+      "The choir voted down an increase in Willow dues to $20."
+    ],
+    "required": [
+      0
+    ],
+    "category": "rejected proposal"
+  },
+  {
+    "id": "Z071",
+    "type": "ambiguous",
+    "query": "garage sale opening",
+    "texts": [
+      "Our garage sale opening is at 9 am Saturday.",
+      "Two neighbours think it should start at eight, but that isn't settled."
+    ],
+    "required": [
+      0
+    ],
+    "category": "conflicting sources"
+  },
+  {
+    "id": "Z072",
+    "type": "ambiguous",
+    "query": "Leah visitor badge",
+    "texts": [
+      "Leah has a blue visitor badge.",
+      "Lena's visitor badge is blue too.",
+      "Someone swapped one blue badge for a green one. I didn't catch her name."
+    ],
+    "required": [
+      0
+    ],
+    "category": "uncertain referent"
+  },
+  {
+    "id": "Z073",
+    "type": "ambiguous",
+    "query": "stair rail delivery",
+    "texts": [
+      "Stair rail delivery is booked for June 6.",
+      "The builder could move the railing drop to June 9 if there's a delay with the stairs."
+    ],
+    "required": [
+      0
+    ],
+    "category": "condition"
+  },
+  {
+    "id": "Z074",
+    "type": "ambiguous",
+    "query": "case 408 hearing",
+    "texts": [
+      "Case 408 hearing starts at 1 pm.",
+      "No one has changed the hearing for case 408 to 3 pm."
+    ],
+    "required": [
+      0
+    ],
+    "category": "denied reschedule"
+  },
+  {
+    "id": "Z075",
+    "type": "ambiguous",
+    "query": "Canal picnic spot",
+    "texts": [
+      "The canal picnic spot is the bandstand.",
+      "We would have moved the canal picnic to the green had the lawn dried out."
+    ],
+    "required": [
+      0
+    ],
+    "category": "counterfactual"
+  },
+  {
+    "id": "Z076",
+    "type": "ambiguous",
+    "query": "aisle banner material",
+    "texts": [
+      "Use cotton for the aisle banner.",
+      "This is only a sample message for the training manual. “Change the aisle banner to silk.”"
+    ],
+    "required": [
+      0
+    ],
+    "category": "sample language"
+  },
+  {
+    "id": "Z077",
+    "type": "ambiguous",
+    "query": "Project 82 deadline",
+    "texts": [
+      "Project 82 deadline is April 17.",
+      "There's a draft of the new timetable with project 82 due in June, pending approval."
+    ],
+    "required": [
+      0
+    ],
+    "category": "unapproved draft"
+  },
+  {
+    "id": "Z078",
+    "type": "ambiguous",
+    "query": "tasting room booking",
+    "texts": [
+      "Our tasting room booking is for six people.",
+      "Wasn't the tasting room reservation originally for four before we invited the neighbours?"
+    ],
+    "required": [
+      0
+    ],
+    "category": "question about history"
+  },
+  {
+    "id": "Z079",
+    "type": "ambiguous",
+    "query": "box office volunteer",
+    "texts": [
+      "The box office volunteer on duty tonight is Anya.",
+      "Please don't replace Anya with Emil at the ticket booth tonight."
+    ],
+    "required": [
+      0
+    ],
+    "category": "negated replacement"
+  },
+  {
+    "id": "Z080",
+    "type": "ambiguous",
+    "query": "marble hall concert",
+    "texts": [
+      "Marble Hall concert is confirmed.",
+      "I'm hearing the concert at Marble Hall might be cancelled, but the venue hasn't responded."
+    ],
+    "required": [
+      0
+    ],
+    "category": "rumoured cancellation"
+  }
+]

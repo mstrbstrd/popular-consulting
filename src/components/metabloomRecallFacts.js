@@ -98,4 +98,18 @@ function describeFacts(text) {
   return facts;
 }
 
-module.exports = { describeFacts, normalizeSpokenTime };
+// A field in a reviewed check must consume the entire value. The looser
+// conversation parser can find a valid price or date within ambiguous prose.
+function exactFact(text) {
+  if (/^(?:confirmed|cancell?ed)$/.test(text)) return { field: 'status', value: describeFacts(text).status };
+  for (const [field, pattern, parse] of [
+    ['date', calendar, calendarValue], ['time', clock, clockValue], ['amount', money, moneyValue],
+  ]) {
+    const match = text.matchAll(pattern).next().value;
+    if (!match || match[0] !== text) continue;
+    const value = parse(match);
+    if (value !== undefined) return { field, value };
+  }
+}
+
+module.exports = { describeFacts, normalizeSpokenTime, exactFact };

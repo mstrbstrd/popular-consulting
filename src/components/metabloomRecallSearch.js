@@ -3,7 +3,7 @@ const { MAX_METABLOOM_THREAD_MESSAGES } = require('./metabloomThreadProtocol');
 const { describeFacts, normalizeSpokenTime } = require('./metabloomRecallFacts');
 const { describeSubject, createSubjectIndex } = require('./metabloomRecallSubjects');
 const { related, reviewEvidence, unsure, validSemantic, facets, differentSubject, reversedRoles } = require('./metabloomRecallEvidence');
-const MAX_RECALL_CHARS = 1600;
+const { MAX_RECALL_CHARS } = require('./metabloomRecallReflection');
 const MAX_QUOTES = 6;
 const ignored = new Set(('a an and are did do does for how i in is it of on our should the to was we what '
   + 'when which will with about decide decided has have this that at by my please would could you me tell show remind find were').split(' '));

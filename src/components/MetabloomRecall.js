@@ -1,5 +1,7 @@
 import React from 'react';
 import { getRecallNotes, createRecallSearch, MAX_RECALL_CHARS } from './metabloomRecallSearch';
+import MetabloomRecallReview from './MetabloomRecallReview';
+import { readStatement } from './metabloomRecallReflection';
 import useRecallMeaning from './useRecallMeaning';
 import './MetabloomRecall.css';
 
@@ -21,6 +23,7 @@ function RecallSearch({ notes, onJump }) {
   const [query, setQuery] = React.useState('');
   const [limit, setLimit] = React.useState(2);
   const [byMeaning, setByMeaning] = React.useState(false);
+  const [checks, setChecks] = React.useState(() => new Map());
   const [review, setReview] = React.useState(null);
   const search = React.useRef(null);
   const status = React.useRef(null);
@@ -54,6 +57,7 @@ function RecallSearch({ notes, onJump }) {
   if (!notes.length) return <p>No messages you typed in this chat are available to search.</p>;
 
   const changeSelection = next => {
+    setChecks(new Map());
     setReview(null);
     setLimit(2);
     if (!next.size) setByMeaning(false);
@@ -124,6 +128,7 @@ function RecallSearch({ notes, onJump }) {
       <small>{byMeaning ? 'On for this selection. Turn off to use keywords only.'
         : 'Optional · About 35 MB on first use. Messages stay on this device.'}</small>
     </div>
+    <MetabloomRecallReview chosen={chosen} checks={checks} onChecks={setChecks} onJump={onJump} />
     <div role="status" ref={status} tabIndex={-1}>
       {local.status && <div className="metabloom-recall__progress">{local.status}</div>}
       {query.trim() && result.status === 'none' && 'Select at least one message to search.'}
@@ -159,13 +164,16 @@ function RecallSearch({ notes, onJump }) {
       const link = result.links?.find(item => item.to === note.id);
       const earlier = link && result.quotes.find(item => item.id === link.from && item.position < note.position);
       const restored = link?.restored && result.quotes.find(item => item.id === link.restored);
-      const labelId = result.quotes.length > 1 ? previewId + '-' + note.position : undefined;
+      const statement = checks.size ? readStatement(note.text) : null;
+      const check = statement && checks.get(statement.key);
+      const labelId = result.quotes.length > 1 || check ? previewId + '-' + note.position : undefined;
       return <div key={note.id} className="metabloom-recall__result">
         {labelId && <div id={labelId} className="metabloom-recall__label">
-          <strong>
+          {check && <strong>{check.value === statement.value ? 'Matches' : 'Conflicts with'} your check from message {check.note.position}.</strong>}
+          {result.quotes.length > 1 && <strong>
             {index === 0 ? 'Earlier message' : link?.verified ? 'Verified correction link'
               : result.updates.includes(note.id) ? 'Possible update' : 'Later message'}
-          </strong>
+          </strong>}
           {earlier && <span> {connection[link.reason]} {earlier.position}.</span>}
           {link?.verified && <span>Explicit change to the {link.field}. Check the value in the source.</span>}
           {restored && <span>Same {link.field} as message {restored.position} again.</span>}
